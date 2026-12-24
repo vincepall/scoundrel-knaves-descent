@@ -1,0 +1,762 @@
+// Modals: Customize Gallery, Save Slots Manager, Rules Guide, and Run Result Summary (Zero Emojis)
+import {
+  CARD_DECKS,
+  BACKGROUNDS,
+  HUD_THEMES,
+  getDungeonById,
+  isUnlocked,
+  getUnlockProgressText,
+} from '../data/catalog.js';
+import { getCardsRemainingCount } from '../game/engine.js';
+import { getCardFlavorName } from './cardArt.js';
+import { CODEX_ENTRIES, getCodexRarity } from '../data/codexLore.js';
+import { STORY_SEALS, ENDGAME_EPILOGUE, WORLD_LORE_CHAPTERS } from '../data/storyLore.js';
+import { iconSvg } from './icons.js';
+
+function esc(str) {
+  return String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function formatTime(ts) {
+  if (!ts) return '';
+  try {
+    return new Date(ts).toLocaleString([], {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return '';
+  }
+}
+
+export function renderCustomizeModal({ bodyEl, profile, activeTab, onSwitchTab, onSelectCosmetic }) {
+  const tabs = [
+    { id: 'decks', label: 'Card Decks' },
+    { id: 'backgrounds', label: 'Backgrounds' },
+    { id: 'huds', label: 'HUD Styles' },
+  ];
+
+  let items = CARD_DECKS;
+  let currentId = profile.selectedDeck;
+  let kind = 'deck';
+
+  if (activeTab === 'backgrounds') {
+    items = BACKGROUNDS;
+    currentId = profile.selectedBackground;
+    kind = 'background';
+  } else if (activeTab === 'huds') {
+    items = HUD_THEMES;
+    currentId = profile.selectedHud;
+    kind = 'hud';
+  }
+
+  const tabsHtml = tabs
+    .map(
+      (t) =>
+        `<button type="button" class="seg-tab ${t.id === activeTab ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`
+    )
+    .join('');
+
+  const cardsHtml = items
+    .map((item) => {
+      const unlocked = isUnlocked(item.unlock, profile);
+      const selected = item.id === currentId;
+      const thumbImg = item.frameImg || item.bgImg || item.hudImg;
+      const preview = thumbImg
+        ? `<img src="${esc(thumbImg)}" alt="" class="cosmetic-thumb" />`
+        : `<div class="swatch-stack">${item.swatch
+            .map((hex) => `<span class="swatch-dot" style="background:${hex}"></span>`)
+            .join('')}</div>`;
+      const badge = selected
+        ? '<span class="cosmetic-status status-equipped">Equipped</span>'
+        : unlocked
+        ? '<span class="cosmetic-status status-available">Select</span>'
+        : `<span class="cosmetic-status status-locked">${iconSvg('lock', 'inline-ico')} Locked</span>`;
+
+      return `
+        <button
+          type="button"
+          class="cosmetic-card ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'}"
+          data-cosmetic-kind="${kind}"
+          data-cosmetic-id="${esc(item.id)}"
+          ${unlocked ? '' : 'disabled'}
+        >
+          ${preview}
+          <div class="cosmetic-info">
+            <div class="cosmetic-name">${esc(item.name)}</div>
+            <div class="cosmetic-tagline">${
+              unlocked ? esc(item.tagline) : esc(getUnlockProgressText(item.unlock, profile))
+            }</div>
+          </div>
+          ${badge}
+        </button>
+      `;
+    })
+    .join('');
+
+  bodyEl.innerHTML = `
+    <div class="seg-tabs">${tabsHtml}</div>
+    <div class="cosmetic-grid">${cardsHtml}</div>
+  `;
+
+  bodyEl.querySelectorAll('[data-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => onSwitchTab(btn.dataset.tab));
+  });
+
+  bodyEl.querySelectorAll('[data-cosmetic-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      onSelectCosmetic(btn.dataset.cosmeticKind, btn.dataset.cosmeticId);
+    });
+  });
+}
+
+export function renderSavesModal({
+  bodyEl,
+  mode = 'both',
+  lastPlayed,
+  quickSave,
+  slots,
+  activeRun,
+  onLoadLastPlayed,
+  onLoadQuickSave,
+  onSaveSlot,
+  onLoadSlot,
+  onDeleteSlot,
+}) {
+  const canSaveActive = Boolean(activeRun && activeRun.status === 'playing');
+
+  const summarizeRun = (run) => {
+    if (!run) return 'Empty slot';
+    const cardsLeft = getCardsRemainingCount(run);
+    const weapon = run.weapon ? `ATK ${run.weapon.card.value}` : 'Unarmed';
+    const statusLabel =
+      run.status === 'playing' ? `Room ${run.roomNumber}` : run.status === 'won' ? 'Victory' : 'Defeat';
+    return `${run.dungeonName} • ${statusLabel} • HP ${run.hp}/${run.maxHp} • ${weapon} • ${cardsLeft} cards left`;
+  };
+
+  const quickAndAutoHtml =
+    mode !== 'save'
+      ? `
+        <div class="save-card auto-save">
+          <div class="save-head">
+            <span class="save-title">${iconSvg('bolt', 'inline-ico')} Quick Save</span>
+            <span class="save-time">${quickSave ? esc(formatTime(quickSave.savedAt || quickSave.updatedAt)) : 'None yet'}</span>
+          </div>
+          <div class="save-meta">${esc(summarizeRun(quickSave))}</div>
+          <div class="save-actions">
+            <button type="button" class="primary-btn" data-action="load-quick" ${quickSave ? '' : 'disabled'}>
+              Quick Load
+            </button>
+          </div>
+        </div>
+        <div class="save-card auto-save">
+          <div class="save-head">
+            <span class="save-title">${iconSvg('play', 'inline-ico')} Last Played (Auto-Save)</span>
+            <span class="save-time">${lastPlayed ? esc(formatTime(lastPlayed.savedAt || lastPlayed.updatedAt)) : 'None yet'}</span>
+          </div>
+          <div class="save-meta">${esc(summarizeRun(lastPlayed))}</div>
+          <div class="save-actions">
+            <button type="button" class="metal-btn" data-action="load-auto" ${lastPlayed ? '' : 'disabled'}>
+              Resume Last Played
+            </button>
+          </div>
+        </div>
+      `
+      : '';
+
+  const slotsHtml = slots
+    .map((entry, idx) => {
+      const hasData = Boolean(entry && entry.state);
+      const saveBtn =
+        mode !== 'load'
+          ? `<button type="button" class="primary-btn" data-save-slot="${idx}" ${canSaveActive ? '' : 'disabled'}>
+              ${hasData ? 'Overwrite' : 'Save Here'}
+            </button>`
+          : '';
+      const loadBtn =
+        mode !== 'save'
+          ? `<button type="button" class="primary-btn" data-load-slot="${idx}" ${hasData ? '' : 'disabled'}>
+              Load
+            </button>`
+          : '';
+      return `
+        <div class="save-card">
+          <div class="save-head">
+            <span class="save-title">${iconSvg('save', 'inline-ico')} Save Slot ${idx + 1}</span>
+            <span class="save-time">${hasData ? esc(formatTime(entry.savedAt)) : 'Empty'}</span>
+          </div>
+          <div class="save-meta">${esc(hasData ? summarizeRun(entry.state) : 'Store up to 3 runs in browser memory.')}</div>
+          <div class="save-actions">
+            ${saveBtn}
+            ${loadBtn}
+            <button type="button" class="metal-btn" data-delete-slot="${idx}" ${hasData ? '' : 'disabled'}>
+              Delete
+            </button>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  bodyEl.innerHTML = `
+    <p style="margin:0; font-size:12.5px; color:#b7a996; line-height:1.45;">
+      Your current run is always auto-saved to <strong>Last Played</strong>. Use <strong>Quick Save</strong> or up to 3 manual slots anytime.
+    </p>
+    ${quickAndAutoHtml}
+    ${slotsHtml}
+  `;
+
+  const loadQuickBtn = bodyEl.querySelector('[data-action="load-quick"]');
+  if (loadQuickBtn && quickSave && onLoadQuickSave) {
+    loadQuickBtn.addEventListener('click', onLoadQuickSave);
+  }
+  const loadAutoBtn = bodyEl.querySelector('[data-action="load-auto"]');
+  if (loadAutoBtn && lastPlayed) {
+    loadAutoBtn.addEventListener('click', onLoadLastPlayed);
+  }
+
+  bodyEl.querySelectorAll('[data-save-slot]').forEach((btn) => {
+    btn.addEventListener('click', () => onSaveSlot(Number(btn.dataset.saveSlot)));
+  });
+  bodyEl.querySelectorAll('[data-load-slot]').forEach((btn) => {
+    btn.addEventListener('click', () => onLoadSlot(Number(btn.dataset.loadSlot)));
+  });
+  bodyEl.querySelectorAll('[data-delete-slot]').forEach((btn) => {
+    btn.addEventListener('click', () => onDeleteSlot(Number(btn.dataset.deleteSlot)));
+  });
+}
+
+export function renderRulesModal(bodyEl) {
+  bodyEl.innerHTML = `
+    <div class="rule-block">
+      <h3>1. The 44-Card Dungeon</h3>
+      <p>Scoundrel uses a standard deck with all red face cards & red Aces removed (44 cards total). You begin with <strong>20 Health</strong> (your maximum cap).</p>
+      <ul>
+        <li><strong>Spades & Clubs (2–14): Monsters</strong> — Jack = 11, Queen = 12, King = 13, Ace = 14.</li>
+        <li><strong>Diamonds (2–10): Weapons</strong> — Reduce damage taken when slaying monsters.</li>
+        <li><strong>Hearts (2–10): Health Potions</strong> — Restore health up to 20.</li>
+      </ul>
+    </div>
+
+    <div class="rule-block">
+      <h3>2. Exploring Encounters (Resolve 3 of 4)</h3>
+      <p>Each encounter reveals <strong>4 cards</strong>. You must interact with <strong>3 cards</strong> in any order. The 4th unplayed card carries over into the next encounter, joined by 3 new cards from the deck.</p>
+    </div>
+
+    <div class="rule-block">
+      <h3>3. Weapons, Durability &amp; Barehanded Combat</h3>
+      <ul>
+        <li><strong>Binding:</strong> Picking up a new Weapon immediately replaces and discards your old weapon.</li>
+        <li><strong>Safe Kill vs. Taking Damage:</strong> Every monster you fight is slain. If your weapon's <strong>DEF/ATK</strong> is greater than or equal to the monster's value, it is a <strong>Safe Kill</strong> (0 damage taken). Otherwise you take only the difference.</li>
+        <li><strong>Descending MAX Limit:</strong> A fresh weapon has <strong>MAX: ANY</strong>. After slaying a monster, your weapon's <strong>MAX</strong> drops strictly below that monster's value.</li>
+        <li><strong>Weapon vs. Barehanded Buttons:</strong> Every monster card displays both choices directly at the bottom—tap the <strong>Weapon</strong> button (shows damage &amp; new MAX) or the <strong>Barehanded</strong> button (takes full damage to keep your weapon's MAX intact).</li>
+      </ul>
+    </div>
+
+    <div class="rule-block">
+      <h3>4. Potions &amp; Slide to Flee</h3>
+      <ul>
+        <li><strong>1 Potion Per Encounter:</strong> Only the first Potion you drink in an encounter heals you. Any additional potion selected in the same encounter is discarded with no effect.</li>
+        <li><strong>Slide to Flee:</strong> Before touching any card in an encounter, slide the <strong>Slide to Flee</strong> bar to return all 4 cards to the bottom of the deck and draw a fresh encounter. You <strong>cannot flee twice in a row</strong>.</li>
+      </ul>
+    </div>
+
+    <div class="rule-block">
+      <h3>5. Bosses, Endless Mode &amp; Scoring</h3>
+      <p>Boss dungeons crown the Ace of Spades as a Boss guarding the final depths. Clearing dungeons and defeating bosses unlocks new <strong>Card Decks</strong>, <strong>Backgrounds</strong>, and <strong>HUD Styles</strong>.</p>
+      <ul>
+        <li><strong>Always-Positive Scoring:</strong> Earn points for every card cleared, every monster slain (higher strength = more points), bosses defeated, and remaining HP on victory.</li>
+        <li><strong>Infinite Abyss (Endless):</strong> An infinite reshuffling deck with selectable difficulty, escalating wave multipliers, Rare &amp; Mythic chase monsters, and a Top-10 Leaderboard.</li>
+      </ul>
+    </div>
+
+    <div class="rule-block">
+      <h3>Credits &amp; Inspiration</h3>
+      <p>
+        <strong>Scoundrel: Knave's Descent</strong> is a free fan-made digital adaptation heavily inspired by the classic 2011 solo dungeon-crawl card game <strong>Scoundrel</strong> created by <strong>Zach Gage &amp; Kurt Bieg</strong>.
+      </p>
+    </div>
+  `;
+}
+
+export function renderTutorialPromptModal({ bodyEl, onStartTutorial, onSkip }) {
+  bodyEl.innerHTML = `
+    <div style="text-align:center; padding:4px 0;">
+      <div style="color:var(--gold); margin-bottom:8px;">${iconSvg('book', 'result-ico')}</div>
+      <h2 style="margin:0 0 6px; font-family:var(--font-display); color:#fff3da;">New to Scoundrel?</h2>
+      <p style="margin:0 0 14px; font-size:13px; line-height:1.5; color:#d2c3ad;">
+        Play a quick <strong>1-minute guided tutorial</strong> (3 short encounters) to learn Weapons, DEF/ATK vs. MAX durability, why Barehanded combat saves runs, Potions, and Fleeing.
+      </p>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:9px;">
+      <button type="button" class="primary-btn" data-tut="play">Play Interactive Tutorial</button>
+      <button type="button" class="metal-btn" data-tut="skip">Skip — Enter Dungeon Now</button>
+    </div>
+  `;
+
+  bodyEl.querySelector('[data-tut="play"]').addEventListener('click', onStartTutorial);
+  bodyEl.querySelector('[data-tut="skip"]').addEventListener('click', onSkip);
+}
+
+export function renderShrineModal({ bodyEl, runState, onChoose }) {
+  const hasWeapon = Boolean(runState.weapon);
+  const nextAtk = hasWeapon ? Math.min(10, runState.weapon.card.value + 2) : 6;
+  const weaponTitle = hasWeapon ? getCardFlavorName(runState.weapon.card) : 'Sanctuary Blade';
+  const healAmt = Math.max(0, runState.maxHp - runState.hp);
+
+  bodyEl.innerHTML = `
+    <div class="defeat-banner-wrap" style="border-color: rgba(234, 185, 92, 0.55);">
+      <img class="defeat-banner-img" src="./assets/art/shrine-0.webp" alt="Ancient Sanctuary Shrine" />
+      <div class="defeat-banner-overlay">
+        <div class="defeat-kicker" style="color:#ffe28a;">ANCIENT SANCTUARY</div>
+        <h2 class="defeat-title">Choose Your Blessing</h2>
+        <div class="defeat-epitaph">The shrine grants one boon before fading into the stone.</div>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button type="button" class="primary-btn shrine-choice-btn" data-shrine="heal">
+        <span style="display:inline-flex;align-items:center;gap:7px;">${iconSvg('heart', 'btn-ico')} Restore Full HP (${runState.maxHp}/${runState.maxHp})</span>
+        <small style="display:block;font-family:var(--font-ui);font-size:11px;font-weight:600;opacity:0.9;margin-top:2px;">
+          ${healAmt > 0 ? `Heals +${healAmt} HP immediately (ignores 1-potion limit)` : 'Already at full health'}
+        </small>
+      </button>
+
+      <button type="button" class="metal-btn shrine-choice-btn" data-shrine="reforge" style="flex-direction:column;gap:2px;padding:12px 14px;">
+        <span style="display:inline-flex;align-items:center;gap:7px;">${iconSvg('sword', 'btn-ico')} ${
+          hasWeapon ? `Reforge ${esc(weaponTitle)}` : 'Forge Sanctuary Blade'
+        }</span>
+        <small style="display:block;font-family:var(--font-ui);font-size:11px;font-weight:600;color:#ffe28a;">
+          ${
+            hasWeapon
+              ? `Resets MAX to ANY and sharpens to DEF/ATK ${nextAtk}`
+              : 'Equips a fresh DEF/ATK 6 blade (MAX ANY)'
+          }
+        </small>
+      </button>
+    </div>
+  `;
+
+  bodyEl.querySelectorAll('[data-shrine]').forEach((btn) => {
+    btn.addEventListener('click', () => onChoose(btn.dataset.shrine));
+  });
+}
+
+export function renderResultModal({
+  bodyEl,
+  runState,
+  newUnlocks,
+  endlessBoard = null,
+  endlessEntryId = null,
+  isNewEndlessRecord = false,
+  onPlayAgain,
+  onReturnMap,
+  onShareResult,
+}) {
+  const won = runState.status === 'won';
+  const killerName =
+    !won && runState.lastCardResolved ? getCardFlavorName(runState.lastCardResolved) : null;
+  const seed = runState.seed || 'RANDOM';
+
+  const unlockHtml =
+    newUnlocks.length > 0
+      ? `
+        <div class="unlock-list">
+          <div style="font-size:12px; font-weight:800; text-transform:uppercase; color:#a7f3d0;">New Unlocks</div>
+          ${newUnlocks.map((u) => `<div class="unlock-item">${iconSvg('sparkle', 'inline-ico')} ${esc(u)}</div>`).join('')}
+        </div>
+      `
+      : '';
+
+  const thirdStatVal = runState.isEndless
+    ? `Wave ${runState.waveNumber || 1}`
+    : `${runState.cardsCleared || 0}/44`;
+  const thirdStatLbl = runState.isEndless ? 'Depth' : 'Cleared';
+
+  const statsGridHtml = `
+    <div class="result-stats-grid">
+      <div class="result-stat-cell">
+        <span class="rstat-val ${won || isNewEndlessRecord ? 'rstat-win' : 'rstat-score'}">${runState.score.toLocaleString()}</span>
+        <span class="rstat-lbl">${isNewEndlessRecord ? 'New Record!' : 'Score'}</span>
+      </div>
+      <div class="result-stat-cell">
+        <span class="rstat-val">${runState.monstersSlain || 0}</span>
+        <span class="rstat-lbl">Slain</span>
+      </div>
+      <div class="result-stat-cell">
+        <span class="rstat-val">${thirdStatVal}</span>
+        <span class="rstat-lbl">${thirdStatLbl}</span>
+      </div>
+    </div>
+    <div class="result-seed-strip">
+      <span>Dungeon Seed: <strong>${esc(seed)}</strong></span>
+      <button type="button" class="share-btn" data-action="share-result">
+        ${iconSvg('share', 'inline-ico')} Share Card
+      </button>
+    </div>
+  `;
+
+  const leaderboardHtml =
+    runState.isEndless && Array.isArray(endlessBoard) && endlessBoard.length > 0
+      ? `
+        <div class="endless-board">
+          <div class="endless-board-head">
+            <span>${iconSvg('trophy', 'inline-ico')} Endless Leaderboard</span>
+            <span class="endless-board-sub">Top ${endlessBoard.length} Runs</span>
+          </div>
+          <div class="endless-board-rows">
+            ${endlessBoard
+              .map(
+                (row, i) => `
+                  <div class="endless-row ${row.id === endlessEntryId ? 'is-current' : ''}">
+                    <span class="endless-rank">#${i + 1}</span>
+                    <span class="endless-score">${Number(row.score || 0).toLocaleString()}</span>
+                    <span class="endless-meta">W${row.wave || 1} · ${row.slain || 0} slain</span>
+                    <span class="endless-seed">${esc(row.seed || '')}</span>
+                  </div>
+                `
+              )
+              .join('')}
+          </div>
+        </div>
+      `
+      : '';
+
+  if (!won) {
+    bodyEl.innerHTML = `
+      <div class="defeat-banner-wrap">
+        <img class="defeat-banner-img" src="./assets/art/defeat-banner.webp" alt="Fallen in the dungeon" />
+        <div class="defeat-banner-overlay">
+          <div class="defeat-kicker">${
+            isNewEndlessRecord
+              ? 'NEW ENDLESS RECORD'
+              : runState.isEndless
+              ? 'ENDLESS DESCENT ENDED'
+              : 'YOU HAVE FALLEN'
+          }</div>
+          <h2 class="defeat-title">${esc(runState.dungeonName)}</h2>
+          ${
+            killerName
+              ? `<div class="defeat-epitaph">Slain by <strong>${esc(killerName)}</strong> on Encounter ${runState.roomNumber}</div>`
+              : `<div class="defeat-epitaph">Claimed by the dark on Encounter ${runState.roomNumber}</div>`
+          }
+        </div>
+      </div>
+
+      ${statsGridHtml}
+      ${leaderboardHtml}
+
+      <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:10px; margin-top:2px;">
+        <button type="button" class="metal-btn" data-action="back-map">${iconSvg('map', 'btn-ico')} Map</button>
+        <button type="button" class="primary-btn" data-action="retry-run">Rise Again</button>
+      </div>
+    `;
+  } else {
+    const dungeon = getDungeonById(runState.dungeonId);
+    const victorySrc = dungeon?.victoryImg || './assets/art/victory-crypt.webp';
+    const victoryKicker = runState.isTutorial
+      ? 'TRAINING COMPLETE'
+      : runState.bossDefeated && runState.boss
+      ? `${runState.boss.name.toUpperCase()} SLAIN`
+      : 'DUNGEON CONQUERED';
+    const sealReclaimed = runState.bossDefeated
+      ? STORY_SEALS.find((s) => s.dungeonId === runState.dungeonId)
+      : null;
+    const isEndgameWin = runState.bossDefeated && runState.dungeonId === 'obsidian-throne';
+    const storyEpilogueHtml = isEndgameWin
+      ? `<div class="victory-epilogue-box is-endgame">
+           <div class="epilogue-head">${iconSvg('crown', 'inline-ico')} ${esc(ENDGAME_EPILOGUE.title)}</div>
+           <p>${esc(ENDGAME_EPILOGUE.text)}</p>
+         </div>`
+      : sealReclaimed
+      ? `<div class="victory-epilogue-box">
+           <div class="epilogue-head">${iconSvg(sealReclaimed.icon, 'inline-ico')} ${esc(sealReclaimed.name)} Reclaimed!</div>
+           <p>${esc(sealReclaimed.epilogue)}</p>
+         </div>`
+      : '';
+    bodyEl.innerHTML = `
+      <div class="defeat-banner-wrap victory-banner-wrap">
+        <img class="defeat-banner-img" src="${esc(victorySrc)}" alt="Victory in ${esc(runState.dungeonName)}" />
+        <div class="defeat-banner-overlay victory-banner-overlay">
+          <div class="defeat-kicker victory-kicker">${esc(victoryKicker)}</div>
+          <h2 class="defeat-title">${esc(runState.dungeonName)}</h2>
+          <div class="defeat-epitaph">
+            Cleared on Encounter ${runState.roomNumber} with <strong>${runState.hp}/${runState.maxHp} HP</strong> remaining
+          </div>
+        </div>
+      </div>
+      ${storyEpilogueHtml}
+      ${statsGridHtml}
+      ${unlockHtml}
+      <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:10px; margin-top:4px;">
+        <button type="button" class="metal-btn" data-action="back-map">${iconSvg('map', 'btn-ico')} Map</button>
+        <button type="button" class="primary-btn" data-action="retry-run">${
+          runState.isTutorial ? 'Replay Tutorial' : 'Play Again'
+        }</button>
+      </div>
+    `;
+  }
+
+  bodyEl.querySelector('[data-action="retry-run"]').addEventListener('click', onPlayAgain);
+  bodyEl.querySelector('[data-action="back-map"]').addEventListener('click', onReturnMap);
+  const shareBtn = bodyEl.querySelector('[data-action="share-result"]');
+  if (shareBtn && onShareResult) {
+    shareBtn.addEventListener('click', () => onShareResult(shareBtn));
+  }
+}
+
+export function renderCodexModal({
+  bodyEl,
+  profile,
+  activeTab = 'monsters',
+  rarityFilter = 'all',
+  selectedId = null,
+  onSwitchTab,
+  onSwitchRarity,
+  onSelectEntry,
+}) {
+  const tabs = [
+    { id: 'monsters', label: 'Monsters' },
+    { id: 'weapons', label: 'Weapons' },
+    { id: 'relics', label: 'Potions & Relics' },
+  ];
+
+  const discoveredSet = new Set(profile.discoveredArt || []);
+  const defeatedMap = profile.defeatedMonsters || {};
+  const defeatedBossSet = new Set(profile.bossesDefeated || []);
+  const getKills = (entry) => {
+    const direct = defeatedMap[entry.id] || 0;
+    if (entry.bossId && defeatedBossSet.has(entry.bossId)) return Math.max(1, direct);
+    return direct;
+  };
+  const isSeen = (entry) =>
+    discoveredSet.has(entry.id) || (entry.bossId && defeatedBossSet.has(entry.bossId));
+  const tabItems = CODEX_ENTRIES.filter((e) => e.category === activeTab);
+  const items =
+    activeTab === 'monsters' && rarityFilter !== 'all'
+      ? tabItems.filter((e) => getCodexRarity(e) === rarityFilter)
+      : tabItems;
+  const discoveredInTab = tabItems.filter(isSeen).length;
+  const totalDiscovered = CODEX_ENTRIES.filter(isSeen).length;
+  const defeatedInTab =
+    activeTab === 'monsters' ? tabItems.filter((e) => getKills(e) > 0).length : 0;
+
+  const selectedEntry = selectedId ? CODEX_ENTRIES.find((e) => e.id === selectedId) : null;
+
+  if (selectedEntry) {
+    const kills = getKills(selectedEntry);
+    const rarity = getCodexRarity(selectedEntry);
+    const artFile = selectedEntry.img || selectedEntry.id;
+    const rarityPillHtml =
+      rarity && rarity !== 'common'
+        ? `<div class="codex-rarity-pill rarity-${rarity}">${esc(rarity)}</div>`
+        : '';
+    const slayBadgeHtml =
+      selectedEntry.category === 'monsters'
+        ? kills > 0
+          ? `<div class="codex-slain-pill is-slain">${iconSvg('swords', 'inline-ico')} Defeated ×${kills}</div>`
+          : `<div class="codex-slain-pill">Not Yet Defeated</div>`
+        : '';
+    bodyEl.innerHTML = `
+      <div class="codex-detail">
+        <button type="button" class="metal-btn codex-back-btn" data-codex-back>
+          ${iconSvg('undo', 'btn-ico')} Back to ${esc(tabs.find((t) => t.id === activeTab)?.label || 'Codex')}
+        </button>
+        <div class="codex-hero-card ${rarity ? `rarity-${rarity}` : ''}">
+          <img class="codex-hero-img" src="./assets/art/${esc(artFile)}" alt="${esc(selectedEntry.name)}" />
+        </div>
+        <div class="codex-detail-meta">
+          <div class="codex-badges-row">
+            <div class="codex-tier-badge">${esc(selectedEntry.tier)}</div>
+            ${rarityPillHtml}
+            ${slayBadgeHtml}
+          </div>
+          <h3 class="codex-detail-title">${esc(selectedEntry.name)}</h3>
+          <p class="codex-detail-lore">${esc(selectedEntry.lore)}</p>
+        </div>
+      </div>
+    `;
+    bodyEl.querySelector('[data-codex-back]').addEventListener('click', () => onSelectEntry(null));
+    return;
+  }
+
+  const tabsHtml = tabs
+    .map(
+      (t) =>
+        `<button type="button" class="seg-tab ${t.id === activeTab ? 'active' : ''}" data-codex-tab="${t.id}">${t.label}</button>`
+    )
+    .join('');
+
+  const rarityFiltersHtml =
+    activeTab === 'monsters'
+      ? `
+        <div class="codex-filter-row">
+          ${[
+            { id: 'all', label: 'All' },
+            { id: 'common', label: 'Common' },
+            { id: 'rare', label: 'Rare' },
+            { id: 'mythic', label: 'Mythic' },
+            { id: 'boss', label: 'Boss' },
+          ]
+            .map(
+              (f) =>
+                `<button type="button" class="codex-filter-pill ${f.id === rarityFilter ? 'active' : ''} rarity-${f.id}" data-codex-rarity="${f.id}">${f.label}</button>`
+            )
+            .join('')}
+        </div>
+      `
+      : '';
+
+  const gridHtml = items
+    .map((entry) => {
+      const seen = isSeen(entry);
+      const rarity = getCodexRarity(entry);
+      const artFile = entry.img || entry.id;
+      if (!seen) {
+        return `
+          <div class="codex-tile is-unknown ${rarity ? `rarity-${rarity}` : ''}" aria-label="Undiscovered entry">
+            <div class="codex-tile-art codex-mystery">${iconSvg('lock', 'btn-ico')}</div>
+            <div class="codex-tile-name">???</div>
+          </div>
+        `;
+      }
+      const kills = entry.category === 'monsters' ? getKills(entry) : 0;
+      const slainTag =
+        kills > 0
+          ? `<span class="codex-slain-tag" title="Defeated ${kills} time${kills === 1 ? '' : 's'}">${iconSvg('check', 'codex-tag-ico')}${kills > 1 ? `×${kills}` : ''}</span>`
+          : '';
+      const rarityTag =
+        rarity && rarity !== 'common'
+          ? `<span class="codex-rarity-tag rarity-${rarity}">${
+              rarity === 'boss'
+                ? iconSvg('crown', 'codex-tag-ico')
+                : rarity === 'mythic'
+                ? '★'
+                : '✦'
+            }</span>`
+          : '';
+      return `
+        <button type="button" class="codex-tile ${kills > 0 ? 'is-defeated' : ''} ${rarity ? `rarity-${rarity}` : ''}" data-codex-id="${esc(entry.id)}">
+          <div class="codex-tile-art">
+            <img src="./assets/art/${esc(artFile)}" alt="${esc(entry.name)}" loading="lazy" />
+            ${rarityTag}
+            ${slainTag}
+          </div>
+          <div class="codex-tile-name">${esc(entry.name)}</div>
+        </button>
+      `;
+    })
+    .join('');
+
+  const summaryRight =
+    activeTab === 'monsters'
+      ? `<span class="codex-defeated-summary">${iconSvg('swords', 'inline-ico')} Defeated: <strong>${defeatedInTab} / ${tabItems.length}</strong></span>`
+      : `<span class="codex-total">Total Codex: ${totalDiscovered} / ${CODEX_ENTRIES.length}</span>`;
+
+  bodyEl.innerHTML = `
+    <div class="codex-summary">
+      <span>Discovered: <strong>${discoveredInTab} / ${tabItems.length}</strong></span>
+      ${summaryRight}
+    </div>
+    <div class="seg-tabs">${tabsHtml}</div>
+    ${rarityFiltersHtml}
+    <div class="codex-grid">${gridHtml}</div>
+  `;
+
+  bodyEl.querySelectorAll('[data-codex-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => onSwitchTab(btn.dataset.codexTab));
+  });
+  bodyEl.querySelectorAll('[data-codex-rarity]').forEach((btn) => {
+    btn.addEventListener('click', () => onSwitchRarity && onSwitchRarity(btn.dataset.codexRarity));
+  });
+  bodyEl.querySelectorAll('[data-codex-id]').forEach((btn) => {
+    btn.addEventListener('click', () => onSelectEntry(btn.dataset.codexId));
+  });
+}
+
+export function renderStoryModal({ bodyEl, profile, onWatchCinematic }) {
+  const defeatedBossSet = new Set(profile.bossesDefeated || []);
+  const claimedCount = STORY_SEALS.filter((s) => defeatedBossSet.has(s.bossId)).length;
+  const endgameWon = defeatedBossSet.has('crimson-scoundrel');
+
+  const loreHtml = WORLD_LORE_CHAPTERS.map(
+    (ch) => `
+      <div class="rule-block">
+        <h3>${esc(ch.title)}</h3>
+        <p>${esc(ch.text)}</p>
+      </div>
+    `
+  ).join('');
+
+  const sealsHtml = STORY_SEALS.map((s) => {
+    const claimed = defeatedBossSet.has(s.bossId);
+    return `
+      <div class="story-seal-card ${claimed ? 'is-claimed' : ''}">
+        <div class="story-seal-ico" style="--seal-color:${s.color}">
+          ${iconSvg(claimed ? 'check' : s.icon, 'btn-ico')}
+        </div>
+        <div class="story-seal-body">
+          <div class="story-seal-head">
+            <strong>${esc(s.name)}</strong>
+            <span class="story-seal-status ${claimed ? 'is-claimed' : ''}">${claimed ? 'Reclaimed' : 'Guarded'}</span>
+          </div>
+          <div class="story-seal-sub">${esc(s.dungeonName)} · ${esc(s.bossName)}</div>
+          <p class="story-seal-text">${
+            claimed
+              ? esc(s.epilogue)
+              : `Defeat ${esc(s.bossName)} in ${esc(s.dungeonName)} to reclaim this Seal.`
+          }</p>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  bodyEl.innerHTML = `
+    <div class="story-hero-banner">
+      <img class="story-hero-img" src="./assets/art/story-scene-0.webp" alt="The Shattered Deck" />
+      <div class="story-hero-overlay">
+        <div class="story-hero-kicker">CHRONICLE · ${claimedCount} / ${STORY_SEALS.length} SEALS</div>
+        <button type="button" class="primary-btn story-watch-btn" data-action="watch-cinematic">
+          ${iconSvg('play', 'inline-ico')} Watch Intro Cinematic
+        </button>
+      </div>
+    </div>
+
+    ${loreHtml}
+
+    <div class="story-section-title">${iconSvg('crown', 'inline-ico')} The Five Seals of the Sovereign Deck</div>
+    <div class="story-seals-list">
+      ${sealsHtml}
+      <div class="story-seal-card is-endgame ${endgameWon ? 'is-claimed' : ''}">
+        <div class="story-seal-ico" style="--seal-color:#e6455d">
+          ${iconSvg('crown', 'btn-ico')}
+        </div>
+        <div class="story-seal-body">
+          <div class="story-seal-head">
+            <strong>Endgame: Obsidian Throne</strong>
+            <span class="story-seal-status ${endgameWon ? 'is-claimed' : ''}">${
+              endgameWon ? 'Conquered' : `${claimedCount}/5 Seals`
+            }</span>
+          </div>
+          <div class="story-seal-sub">The Crimson Scoundrel · Sovereign of the Deck</div>
+          <p class="story-seal-text">${
+            endgameWon
+              ? esc(ENDGAME_EPILOGUE.text)
+              : 'Reclaim all Five Seals from the Guardians to shatter the throne wards and face the Crimson Scoundrel.'
+          }</p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  bodyEl.querySelector('[data-action="watch-cinematic"]').addEventListener('click', () => {
+    if (onWatchCinematic) onWatchCinematic();
+  });
+}

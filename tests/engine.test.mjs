@@ -1,0 +1,246 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  createStandardDeck,
+  createNewRun,
+  resolveCard,
+  fleeRoom,
+  canFlee,
+  canUseWeaponOnMonster,
+  getWeaponMaxTarget,
+  calculateScore,
+  MAX_HP,
+} from '../src/game/engine.js';
+import { DUNGEONS, CARD_DECKS, BACKGROUNDS, HUD_THEMES, isUnlocked } from '../src/data/catalog.js';
+
+test('standard deck has exactly 44 cards with no red face cards or red aces', () => {
+  const deck = createStandardDeck();
+  assert.equal(deck.length, 44);
+  const redHigh = deck.filter(
+    (c) => (c.suit === 'hearts' || c.suit === 'diamonds') && c.value > 10
+  );
+  assert.equal(redHigh.length, 0);
+  const monsters = deck.filter((c) => c.type === 'monster');
+  const weapons = deck.filter((c) => c.type === 'weapon');
+  const potions = deck.filter((c) => c.type === 'potion');
+  assert.equal(monsters.length, 26);
+  assert.equal(weapons.length, 9);
+  assert.equal(potions.length, 9);
+});
+
+test('new purist run starts at 20 HP with 4 cards in room and 40 in deck', () => {
+  const run = createNewRun('whispering-crypt', () => 0.5, { puristMode: true });
+  assert.equal(run.hp, MAX_HP);
+  assert.equal(run.room.length, 4);
+  assert.equal(run.deck.length, 40);
+  assert.equal(run.weapon, null);
+  assert.equal(run.roomNumber, 1);
+  assert.equal(canFlee(run), true);
+});
+
+test('boss dungeon crowns Ace of Spades and places it in the final third of the deck', () => {
+  const run = createNewRun('sunken-reliquary', () => 0.5, { puristMode: true });
+  const allCards = [...run.room, ...run.deck];
+  assert.equal(allCards.length, 44);
+  const bossCard = allCards.find((c) => c.isBoss);
+  assert.ok(bossCard);
+  assert.equal(bossCard.suit, 'spades');
+  assert.equal(bossCard.value, 14);
+  const idxInDeck = run.deck.findIndex((c) => c.isBoss);
+  assert.ok(idxInDeck >= 27, `Expected boss in final third, got deck index ${idxInDeck}`);
+});
+
+test('fleeing sends 4 cards to bottom of deck and forbids back-to-back fleeing', () => {
+  const run = createNewRun('whispering-crypt', () => 0.25);
+  const firstRoomIds = run.room.map((c) => c.id);
+  const fled = fleeRoom(run);
+  assert.equal(fled.ok, true);
+  assert.equal(fled.state.fledLastRoom, true);
+  assert.equal(canFlee(fled.state), false);
+  const bottomFour = fled.state.deck.slice(-4).map((c) => c.id);
+  assert.deepEqual(bottomFour, firstRoomIds);
+});
+
+test('weapon durability enforces strictly descending monster values and allows barehanded choice', () => {
+  const run = createNewRun('whispering-crypt', () => 0.5, { puristMode: true });
+  // Craft a controlled room
+  run.room = [
+    { id: 'diamonds-7', suit: 'diamonds', value: 7, rank: '7', type: 'weapon', isBoss: false },
+    { id: 'spades-10', suit: 'spades', value: 10, rank: '10', type: 'monster', isBoss: false },
+    { id: 'clubs-10', suit: 'clubs', value: 10, rank: '10', type: 'monster', isBoss: false },
+    { id: 'clubs-6', suit: 'clubs', value: 6, rank: '6', type: 'monster', isBoss: false },
+  ];
+
+  // Equip 7♦
+  let res = resolveCard(run, 'diamonds-7');
+  assert.equal(res.state.weapon.card.value, 7);
+  assert.equal(getWeaponMaxTarget(res.state.weapon), Infinity);
+
+  // Strike 10♠ with 7♦ -> takes 3 damage, weapon cap drops to <= 9
+  res = resolveCard(res.state, 'spades-10', { mode: 'weapon' });
+  assert.equal(res.state.hp, 17);
+  assert.equal(getWeaponMaxTarget(res.state.weapon), 9);
+
+  // Cannot use weapon on 10♣ (equal to 10)
+  const clubs10 = res.state.room.find((c) => c && c.id === 'clubs-10');
+  assert.equal(canUseWeaponOnMonster(res.state.weapon, clubs10), false);
+
+  // Can use weapon on 6♣ (strictly lower than 10)
+  const clubs6 = res.state.room.find((c) => c && c.id === 'clubs-6');
+  assert.equal(canUseWeaponOnMonster(res.state.weapon, clubs6), true);
+
+  // Verify fixed 4-slot stability: slot 0 & 1 are now null, slots 2 & 3 kept their exact indices
+  assert.equal(res.state.room[0], null);
+  assert.equal(res.state.room[1], null);
+  assert.equal(res.state.room[2].id, 'clubs-10');
+  assert.equal(res.state.room[3].id, 'clubs-6');
+
+  // Fighting 6♣ barehanded takes 6 dmg and preserves weapon cap at 9
+  res = resolveCard(res.state, 'clubs-6', { mode: 'barehanded' });
+  assert.equal(res.state.hp, 11);
+  assert.equal(getWeaponMaxTarget(res.state.weapon), 9);
+});
+
+test('only one potion heals per room and HP caps at 20', () => {
+  const run = createNewRun('whispering-crypt', () => 0.5, { puristMode: true });
+  run.hp = 15;
+  run.room = [
+    { id: 'hearts-8', suit: 'hearts', value: 8, rank: '8', type: 'potion', isBoss: false },
+    { id: 'hearts-5', suit: 'hearts', value: 5, rank: '5', type: 'potion', isBoss: false },
+    { id: 'spades-4', suit: 'spades', value: 4, rank: '4', type: 'monster', isBoss: false },
+    { id: 'clubs-2', suit: 'clubs', value: 2, rank: '2', type: 'monster', isBoss: false },
+  ];
+
+  // 1st potion heals from 15 to 20 (capped)
+  let res = resolveCard(run, 'hearts-8');
+  assert.equal(res.state.hp, 20);
+  assert.equal(res.state.potionUsedThisRoom, true);
+
+  // Take 4 damage barehanded -> 16 HP
+  res = resolveCard(res.state, 'spades-4', { mode: 'barehanded' });
+  assert.equal(res.state.hp, 16);
+
+  // 2nd potion in same room is wasted -> HP stays 16 (and advances room since 3 cards resolved)
+  res = resolveCard(res.state, 'hearts-5');
+  assert.equal(res.state.hp, 16);
+  assert.equal(res.state.lastEvent.type, 'potion-wasted');
+});
+
+test('scoring is always positive and rewards kills, boss, and victory HP', () => {
+  const winState = {
+    status: 'won',
+    hp: 20,
+    maxHp: 20,
+    cardsCleared: 44,
+    monstersSlain: 26,
+    monsterValueSlain: 208,
+    bossDefeated: true,
+    lastCardResolved: { type: 'potion', value: 6 },
+    deck: [],
+    room: [],
+  };
+  // 44*10 + 208*15 + 300 + 500 + 20*35 + 6*25 = 440 + 3120 + 300 + 500 + 700 + 150 = 5210
+  assert.equal(calculateScore(winState), 5210);
+
+  const lossState = {
+    status: 'lost',
+    hp: -2,
+    maxHp: 20,
+    cardsCleared: 14,
+    monstersSlain: 6,
+    monsterValueSlain: 42,
+    bossDefeated: false,
+    deck: [{ type: 'monster', value: 10 }],
+    room: [{ type: 'monster', value: 4 }],
+  };
+  // 14*10 + 42*15 = 140 + 630 = 770 (positive!)
+  assert.equal(calculateScore(lossState), 770);
+});
+
+test('same dungeon and seed produce identical shuffled deck and art variants', () => {
+  const runA = createNewRun('sunscorched-necropolis', 'FRIEND99');
+  const runB = createNewRun('sunscorched-necropolis', 'FRIEND99');
+  const runC = createNewRun('sunscorched-necropolis', 'OTHER123');
+  assert.equal(runA.seed, 'FRIEND99');
+  assert.deepEqual(
+    runA.room.map((c) => `${c.id}:${c.artVariant}:${c.biome}`),
+    runB.room.map((c) => `${c.id}:${c.artVariant}:${c.biome}`)
+  );
+  assert.deepEqual(
+    runA.deck.map((c) => c.id),
+    runB.deck.map((c) => c.id)
+  );
+  assert.notDeepEqual(
+    runA.deck.map((c) => c.id),
+    runC.deck.map((c) => c.id)
+  );
+});
+
+test('dungeon difficulty tiers apply distinct max HP, starter blades, shrines, and boss power', () => {
+  const novice = createNewRun('whispering-crypt', 'NOVICE1');
+  assert.equal(novice.maxHp, 24);
+  assert.equal(novice.weapon.card.value, 4);
+  const noviceShrines = [...novice.room, ...novice.deck].filter((c) => c && c.type === 'shrine');
+  assert.equal(noviceShrines.length, 3);
+
+  // Test Shrine reforge & full heal
+  novice.hp = 10;
+  novice.weapon.slain = [{ id: 'spades-5', suit: 'spades', value: 5, rank: '5', type: 'monster' }];
+  novice.room[0] = noviceShrines[0];
+  const reforged = resolveCard(novice, noviceShrines[0].id, { shrineChoice: 'reforge' });
+  assert.equal(reforged.state.weapon.card.value, 6); // 4 + 2
+  assert.equal(reforged.state.weapon.slain.length, 0); // CAP reset to ANY!
+
+  const healed = resolveCard(novice, noviceShrines[0].id, { shrineChoice: 'heal' });
+  assert.equal(healed.state.hp, 24);
+
+  const master = createNewRun('astral-observatory', 'MASTER1');
+  const masterShrines = [...master.room, ...master.deck].filter((c) => c && c.type === 'shrine');
+  assert.equal(masterShrines.length, 2);
+
+  const legend = createNewRun('obsidian-throne', 'LEGEND1');
+  assert.equal(legend.maxHp, 20);
+  assert.equal(legend.hp, 20);
+  assert.equal(legend.weapon, null);
+  assert.equal(legend.scoreMultiplier, 1.25);
+  const boss = [...legend.room, ...legend.deck].find((c) => c && c.isBoss);
+  assert.equal(boss.value, 18);
+});
+
+test('cosmetic and dungeon unlocks progress accurately', () => {
+  const fresh = { dungeonsCleared: 0, bossesDefeated: [] };
+  assert.equal(CARD_DECKS.filter((d) => isUnlocked(d.unlock, fresh)).length, 9);
+  assert.equal(BACKGROUNDS.filter((b) => isUnlocked(b.unlock, fresh)).length, 7);
+  assert.equal(HUD_THEMES.filter((h) => isUnlocked(h.unlock, fresh)).length, 7);
+  assert.equal(DUNGEONS.filter((d) => isUnlocked(d.unlock, fresh)).length, 7);
+
+  const veteran = {
+    dungeonsCleared: 5,
+    bossesDefeated: ['pharaoh-khepri', 'drowned-warden', 'ignis-ironclad', 'briar-queen', 'star-eater'],
+  };
+  assert.equal(DUNGEONS.filter((d) => isUnlocked(d.unlock, veteran)).length, 9);
+  assert.equal(HUD_THEMES.filter((h) => isUnlocked(h.unlock, veteran)).length, 10);
+});
+
+test('tutorial dungeon deals scripted 3-encounter training deck', () => {
+  const tut = createNewRun('tutorial-grounds');
+  assert.equal(tut.isTutorial, true);
+  assert.equal(tut.room[0].id, 'diamonds-6');
+  assert.equal(tut.room[1].id, 'spades-9');
+  assert.equal(tut.room[2].id, 'clubs-3');
+  assert.equal(tut.room[3].id, 'hearts-5');
+  assert.equal(tut.deck.length, 5);
+});
+
+test('endless mode replenishes infinite waves and awards scaled monster slay points', () => {
+  let run = createNewRun('infinite-abyss', 'ENDLESS1');
+  assert.equal(run.isEndless, true);
+  assert.equal(run.waveNumber, 1);
+  // Trim deck down to 10 cards and resolve one card -> should append Wave 2 automatically!
+  run.deck = run.deck.slice(0, 10);
+  const firstCard = run.room.find(Boolean);
+  const res = resolveCard(run, firstCard.id, { mode: 'weapon' });
+  assert.equal(res.ok, true);
+  assert.equal(res.state.waveNumber, 2);
+  assert.ok(res.state.deck.length >= 40);
+});

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#15100d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Scoundrel: Knave's Descent — Solo roguelike dungeon-crawl card game built for mobile & offline play." />
+  <title>Scoundrel: Knave's Descent</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <link rel="stylesheet" href="./styles/themes.css" />
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body data-bg="torchlit-vault" data-deck="gilded-arcana" data-hud="gilded-arcana">
+  <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
+  <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+  <div id="app">
+    <!-- DUNGEON REALM MAP VIEW -->
+    <main id="map-view" class="view map-view active" aria-label="Dungeon Map"></main>
+
+    <!-- ACTIVE DUNGEON TABLE VIEW -->
+    <main id="game-view" class="view game-view" aria-label="Dungeon Table">
+      <section id="hud-panel" class="hud-panel" aria-label="Player Status HUD"></section>
+
+      <div class="event-strip" role="status" aria-live="polite">
+        <span id="event-text" class="event-text">Draw your fate.</span>
+        <div id="encounter-meta" class="encounter-meta"></div>
+      </div>
+
+      <section id="room-stage" class="room-stage" aria-label="Current Encounter Cards"></section>
+      <div id="boss-entrance" class="boss-entrance" role="status" aria-live="assertive"></div>
+
+      <section class="action-bar">
+        <div class="table-controls">
+          <button type="button" class="metal-btn menu-dock-btn" id="btn-menu-toggle" aria-label="Open Menu" aria-expanded="false"></button>
+          <button type="button" class="metal-btn map-compact-btn" id="btn-table-map"></button>
+          <button type="button" class="metal-btn undo-dock-btn" id="btn-table-undo" aria-label="Undo Last Move" title="Undo Last Move"></button>
+          <div class="slide-flee" id="slide-flee" role="slider" aria-label="Slide to Flee" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="slide-flee-fill" id="slide-flee-fill"></div>
+            <div class="slide-flee-label" id="slide-flee-label">
+              <span>Slide to Flee</span>
+              <span class="slide-chevrons" aria-hidden="true"><span>›</span><span>›</span><span>›</span></span>
+            </div>
+            <div class="slide-flee-thumb" id="slide-flee-thumb"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- POP-UP GAME MENU -->
+  <div id="popup-menu-backdrop" class="popup-backdrop" role="dialog" aria-modal="true" aria-label="Game Menu">
+    <nav class="popup-menu" id="popup-menu"></nav>
+  </div>
+
+  <!-- MODAL SHEET -->
+  <div id="modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title">Modal</h2>
+        <button type="button" class="close-btn" id="modal-close" aria-label="Close"></button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- PORTRAIT-ONLY ORIENTATION GUARD -->
+  <div id="landscape-guard" class="landscape-guard" role="alert" aria-live="polite">
+    <div class="landscape-guard-card">
+      <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+        <rect x="14" y="6" width="20" height="34" rx="4" fill="none" stroke="#eab95c" stroke-width="2.5"/>
+        <circle cx="24" cy="35" r="1.8" fill="#eab95c"/>
+        <path d="M8 22a16 16 0 0 1 6-12" fill="none" stroke="#eab95c" stroke-width="2" stroke-linecap="round"/>
+        <path d="M11 8l4 1-1 4" fill="none" stroke="#eab95c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h2>Rotate to Portrait</h2>
+      <p>Scoundrel: Knave's Descent is designed for upright portrait play.</p>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

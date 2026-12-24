@@ -1,0 +1,211 @@
+// Living Ambient Backdrop + Balatro-Style Combat Particle FX Canvas
+
+const BG_PARTICLE_STYLES = {
+  'torchlit-vault': { colors: ['#ff9d3b', '#ff5a1f', '#ffd27d'], count: 34, rise: -0.45, sway: 0.4, glow: true },
+  'velvet-tavern': { colors: ['#f5c76b', '#d99a38', '#ffe7a8'], count: 26, rise: -0.18, sway: 0.25, glow: true },
+  'moonlit-courtyard': { colors: ['#b8d8ff', '#7aa7e0', '#e3f0ff'], count: 30, rise: -0.15, sway: 0.55, glow: true },
+  'sunken-abyss': { colors: ['#45e6dd', '#1ca8b8', '#9cf7f2'], count: 36, rise: -0.35, sway: 0.6, glow: true },
+  'molten-forge': { colors: ['#ff6a1a', '#ffaa2b', '#ff3b1f'], count: 48, rise: -0.85, sway: 0.5, glow: true },
+  'astral-void': { colors: ['#b99cff', '#70b7ff', '#ffe28a'], count: 44, rise: -0.08, sway: 0.2, glow: true },
+};
+
+export class ScroundrelFX {
+  constructor(bgCanvas, fxCanvas) {
+    this.bgCanvas = bgCanvas;
+    this.fxCanvas = fxCanvas;
+    this.bgCtx = bgCanvas?.getContext('2d') || null;
+    this.fxCtx = fxCanvas?.getContext('2d') || null;
+    this.theme = 'torchlit-vault';
+    this.ambient = [];
+    this.bursts = [];
+    this.slashes = [];
+    this.width = 412;
+    this.height = 915;
+    this.rafId = null;
+    this.time = 0;
+
+    if (this.bgCtx && this.fxCtx) {
+      this.resize();
+      window.addEventListener('resize', () => this.resize());
+      this.seedAmbient();
+      this.start();
+    }
+  }
+
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.width = window.innerWidth;
+    this.height = window.innerHeight;
+    for (const c of [this.bgCanvas, this.fxCanvas]) {
+      if (!c) continue;
+      c.width = Math.floor(this.width * dpr);
+      c.height = Math.floor(this.height * dpr);
+      c.style.width = `${this.width}px`;
+      c.style.height = `${this.height}px`;
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  }
+
+  setTheme(bgId) {
+    this.theme = BG_PARTICLE_STYLES[bgId] ? bgId : 'torchlit-vault';
+    this.seedAmbient();
+  }
+
+  seedAmbient() {
+    const cfg = BG_PARTICLE_STYLES[this.theme] || BG_PARTICLE_STYLES['torchlit-vault'];
+    this.ambient = Array.from({ length: cfg.count }, () => ({
+      x: Math.random() * this.width,
+      y: Math.random() * this.height,
+      r: 1 + Math.random() * 2.6,
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: cfg.rise * (0.5 + Math.random() * 1.1),
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.2 + Math.random() * 0.6,
+      color: cfg.colors[Math.floor(Math.random() * cfg.colors.length)],
+    }));
+  }
+
+  spawnBurst(x, y, kind = 'slash') {
+    const palettes = {
+      slash: ['#ffd56b', '#ff8c38', '#fff4d2', '#ff3b5c'],
+      hit: ['#ff3b5c', '#ff6e40', '#ffd166'],
+      weapon: ['#ffd86b', '#fff1b8', '#e5a43b'],
+      potion: ['#ff4d6d', '#ff8fa3', '#fff0f3', '#6ee7b7'],
+      boss: ['#ffd86b', '#ff4769', '#b88aff', '#ffffff'],
+      flee: ['#94b8e8', '#e2eeff', '#cbd5e1'],
+    };
+    const colors = palettes[kind] || palettes.slash;
+    const count = kind === 'boss' ? 38 : 22;
+
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const speed = 1.8 + Math.random() * (kind === 'boss' ? 7 : 5.2);
+      this.bursts.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 1.2,
+        r: 2 + Math.random() * 3.5,
+        life: 1,
+        decay: 0.025 + Math.random() * 0.02,
+        color: colors[Math.floor(Math.random() * colors.length)],
+      });
+    }
+
+    if (kind === 'slash' || kind === 'boss') {
+      this.slashes.push({
+        x,
+        y,
+        angle: -0.65 + (Math.random() - 0.5) * 0.4,
+        life: 1,
+        color: kind === 'boss' ? '#ffd86b' : '#fff0c2',
+      });
+    }
+  }
+
+  start() {
+    const loop = () => {
+      this.time += 0.016;
+      this.drawAmbient();
+      this.drawBursts();
+      this.rafId = requestAnimationFrame(loop);
+    };
+    this.rafId = requestAnimationFrame(loop);
+  }
+
+  drawAmbient() {
+    const ctx = this.bgCtx;
+    if (!ctx) return;
+    ctx.clearRect(0, 0, this.width, this.height);
+
+    // Subtle undulating Balatro-inspired atmospheric aurora glow
+    const pulseX = this.width * (0.5 + Math.sin(this.time * 0.45) * 0.14);
+    const pulseY = this.height * (0.32 + Math.cos(this.time * 0.35) * 0.08);
+    const cfg = BG_PARTICLE_STYLES[this.theme] || BG_PARTICLE_STYLES['torchlit-vault'];
+    const grad = ctx.createRadialGradient(pulseX, pulseY, 10, pulseX, pulseY, Math.max(this.width, 360) * 0.72);
+    grad.addColorStop(0, `${cfg.colors[0]}1c`);
+    grad.addColorStop(0.55, `${cfg.colors[1]}0a`);
+    grad.addColorStop(1, 'transparent');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    for (const p of this.ambient) {
+      p.x += p.vx + Math.sin(this.time * 1.4 + p.phase) * cfg.sway * 0.35;
+      p.y += p.vy;
+      if (p.y < -10) {
+        p.y = this.height + 10;
+        p.x = Math.random() * this.width;
+      }
+      if (p.x < -10) p.x = this.width + 10;
+      if (p.x > this.width + 10) p.x = -10;
+
+      const flicker = 0.65 + Math.sin(this.time * 3.2 + p.phase) * 0.35;
+      ctx.globalAlpha = p.alpha * flicker;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  drawBursts() {
+    const ctx = this.fxCtx;
+    if (!ctx) return;
+    ctx.clearRect(0, 0, this.width, this.height);
+
+    // Slash arcs
+    for (let i = this.slashes.length - 1; i >= 0; i--) {
+      const s = this.slashes[i];
+      s.life -= 0.075;
+      if (s.life <= 0) {
+        this.slashes.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.angle);
+      ctx.globalAlpha = s.life;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 4 * s.life;
+      ctx.shadowColor = '#ffaa33';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.moveTo(-64, 0);
+      ctx.quadraticCurveTo(0, -16 * s.life, 64, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Sparks / particles
+    for (let i = this.bursts.length - 1; i >= 0; i--) {
+      const b = this.bursts[i];
+      b.x += b.vx;
+      b.y += b.vy;
+      b.vy += 0.14; // gravity
+      b.vx *= 0.97;
+      b.life -= b.decay;
+      if (b.life <= 0) {
+        this.bursts.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = b.life;
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r * b.life, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+export function spawnFloatingCallout(x, y, text, tone = 'dmg') {
+  const el = document.createElement('div');
+  el.className = `floating-callout tone-${tone}`;
+  el.textContent = text;
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 860);
+}

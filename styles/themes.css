@@ -1,0 +1,329 @@
+/* ==========================================================================
+   SCROUNDREL THEMES: 6 Backgrounds, 6 Card Decks, 4 HUD Styles
+   ========================================================================== */
+
+/* --------------------------
+   BACKGROUNDS (data-bg="...") — Textured Dark-Fantasy Plates
+   -------------------------- */
+body[data-bg="torchlit-vault"] {
+  --bg-base: #130d0a;
+  --bg-layer: url('../assets/art/bg-torchlit-vault.webp');
+  --table-border: rgba(234, 185, 92, 0.34);
+}
+
+body[data-bg="velvet-tavern"] {
+  --bg-base: #091d15;
+  --bg-layer: url('../assets/art/bg-velvet-tavern.webp');
+  --table-border: rgba(214, 162, 82, 0.42);
+}
+
+body[data-bg="moonlit-courtyard"] {
+  --bg-base: #0d1421;
+  --bg-layer: url('../assets/art/bg-moonlit-courtyard.webp');
+  --table-border: rgba(154, 192, 236, 0.32);
+}
+
+body[data-bg="sunken-abyss"] {
+  --bg-base: #05161f;
+  --bg-layer: url('../assets/art/bg-sunken-abyss.webp');
+  --table-border: rgba(74, 224, 218, 0.36);
+}
+
+body[data-bg="molten-forge"] {
+  --bg-base: #180907;
+  --bg-layer: url('../assets/art/bg-molten-forge.webp');
+  --table-border: rgba(255, 126, 56, 0.42);
+}
+
+body[data-bg="astral-void"] {
+  --bg-base: #09081a;
+  --bg-layer: url('../assets/art/bg-astral-void.webp');
+  --table-border: rgba(176, 142, 255, 0.38);
+}
+
+body[data-bg="sunscorched-sands"] {
+  --bg-base: #1a1108;
+  --bg-layer: url('../assets/art/bg-sunscorched-sands.webp');
+  --table-border: rgba(240, 190, 91, 0.42);
+}
+
+body[data-bg="bloodmoon-cathedral"] {
+  --bg-base: #16070d;
+  --bg-layer: url('../assets/art/bg-bloodmoon-cathedral.webp');
+  --table-border: rgba(230, 69, 93, 0.42);
+}
+
+body[data-bg="frozen-cavern"] {
+  --bg-base: #07121e;
+  --bg-layer: url('../assets/art/bg-frozen-cavern.webp');
+  --table-border: rgba(155, 226, 255, 0.42);
+}
+
+body[data-bg="emerald-overgrowth"] {
+  --bg-base: #06170f;
+  --bg-layer: url('../assets/art/bg-emerald-overgrowth.webp');
+  --table-border: rgba(95, 209, 136, 0.42);
+}
+
+/* --------------------------
+   CARD DECKS (data-deck="...")
+   -------------------------- */
+body[data-deck="borderless-canvas"] {
+  --deck-frame-img: none;
+  --card-border: rgba(255, 240, 210, 0.22);
+  --card-inner-border: rgba(255, 255, 255, 0.14);
+  --card-text: #faf2e4;
+  --card-suit-monster: #f5ecdc;
+  --card-suit-weapon: #ffd26b;
+  --card-suit-potion: #ff5c74;
+}
+
+body[data-deck="gilded-arcana"] {
+  --deck-frame-img: url('../assets/art/deck-gilded-arcana.webp');
+  --card-border: #dfa94a;
+  --card-inner-border: rgba(234, 185, 92, 0.55);
+  --card-text: #f7eedc;
+  --card-suit-monster: #f2e8d4;
+  --card-suit-weapon: #ffd26b;
+  --card-suit-potion: #ff566e;
+}
+
+body[data-deck="druid-wilds"] {
+  --deck-frame-img: url('../assets/art/deck-druid-wilds.webp');
+  --card-border: #5fd188;
+  --card-inner-border: rgba(114, 224, 152, 0.52);
+  --card-text: #e9faf0;
+  --card-suit-monster: #def7e8;
+  --card-suit-weapon: #f2d574;
+  --card-suit-potion: #ff697e;
+}
+
+body[data-deck="infernal-abyss"] {
+  --deck-frame-img: url('../assets/art/deck-infernal-abyss.webp');
+  --card-border: #ff6224;
+  --card-inner-border: rgba(255, 138, 56, 0.58);
+  --card-text: #fff0e6;
+  --card-suit-monster: #ffe3d4;
+  --card-suit-weapon: #ffc452;
+  --card-suit-potion: #ff4766;
+}
+
+body[data-deck="bloodmoon-gothic"] {
+  --deck-frame-img: url('../assets/art/deck-bloodmoon-gothic.webp');
+  --card-border: #e6455d;
+  --card-inner-border: rgba(255, 130, 148, 0.48);
+  --card-text: #fff0f2;
+  --card-suit-monster: #fae6e9;
+  --card-suit-weapon: #ffbe6e;
+  --card-suit-potion: #ff4766;
+}
+
+body[data-deck="celestial-astrolabe"] {
+  --deck-frame-img: url('../assets/art/deck-celestial-astrolabe.webp');
+  --card-border: #e2be6c;
+  --card-inner-border: rgba(128, 190, 255, 0.52);
+  --card-text: #eef4ff;
+  --card-suit-monster: #dce9ff;
+  --card-suit-weapon: #ffd275;
+  --card-suit-potion: #ff6b8f;
+}
+
+body[data-deck="obsidian-crown"] {
+  --deck-frame-img: url('../assets/art/deck-obsidian-crown.webp');
+  --card-border: #ffc247;
+  --card-inner-border: rgba(255, 186, 72, 0.65);
+  --card-text: #fff5dc;
+  --card-suit-monster: #ffefc9;
+  --card-suit-weapon: #ffb845;
+  --card-suit-potion: #ff4d62;
+}
+
+body[data-deck="frostbound-rune"] {
+  --deck-frame-img: url('../assets/art/deck-frostbound-rune.webp');
+  --deck-frame-inset: -1%;
+  --card-border: #9be2ff;
+  --card-inner-border: rgba(155, 226, 255, 0.56);
+  --card-text: #eef8ff;
+  --card-suit-monster: #e0f3ff;
+  --card-suit-weapon: #ffe08a;
+  --card-suit-potion: #ff6b8b;
+}
+
+body[data-deck="sunken-coral"] {
+  --deck-frame-img: url('../assets/art/deck-sunken-coral.webp');
+  --deck-frame-inset: -1%;
+  --card-border: #48d6c4;
+  --card-inner-border: rgba(72, 214, 196, 0.52);
+  --card-text: #e6faf8;
+  --card-suit-monster: #d8f5f2;
+  --card-suit-weapon: #f5cd73;
+  --card-suit-potion: #ff6b81;
+}
+
+body[data-deck="sunscorched-relic"] {
+  --deck-frame-img: url('../assets/art/deck-sunscorched-relic.webp');
+  --deck-frame-inset: -1%;
+  --card-border: #f0be5b;
+  --card-inner-border: rgba(240, 190, 91, 0.58);
+  --card-text: #fff4df;
+  --card-suit-monster: #fae8c8;
+  --card-suit-weapon: #ffd166;
+  --card-suit-potion: #ff5c70;
+}
+
+body[data-deck="ivory-tarot"] {
+  --deck-frame-img: url('../assets/art/deck-ivory-tarot.webp');
+  --deck-frame-inset: -1%;
+  --card-border: #f0e2c4;
+  --card-inner-border: rgba(240, 226, 196, 0.55);
+  --card-text: #fff8ea;
+  --card-suit-monster: #f5ebd6;
+  --card-suit-weapon: #f2c86b;
+  --card-suit-potion: #ff637a;
+}
+
+body[data-deck="wrought-iron"] {
+  --deck-frame-img: url('../assets/art/deck-wrought-iron.webp');
+  --deck-frame-inset: -1%;
+  --card-border: #8d93a1;
+  --card-inner-border: rgba(160, 168, 184, 0.44);
+  --card-text: #f2f4f8;
+  --card-suit-monster: #e6e9f0;
+  --card-suit-weapon: #e5b864;
+  --card-suit-potion: #ff5c74;
+}
+
+body[data-deck="emerald-deco"] {
+  --deck-frame-img: url('../assets/art/deck-emerald-deco.webp');
+  --deck-frame-inset: -1%;
+  --card-border: #e6c57a;
+  --card-inner-border: rgba(74, 214, 148, 0.52);
+  --card-text: #eefaf4;
+  --card-suit-monster: #def5ea;
+  --card-suit-weapon: #f5d073;
+  --card-suit-potion: #ff647c;
+}
+
+/* --------------------------
+   PAINTED NANO BANANA HUD THEMES (data-hud="...") — Matched to Card Decks
+   -------------------------- */
+body[data-hud="gilded-arcana"],
+body[data-hud="heraldic-crest"] {
+  --hud-bg-img: url('../assets/art/hud-gilded-arcana.webp');
+  --hud-border: rgba(234, 185, 92, 0.55);
+  --hud-text: #faf0de;
+  --hud-subtext: #cbb89d;
+  --hud-hp-bg: rgba(0, 0, 0, 0.56);
+  --hud-hp-fill: linear-gradient(90deg, #9c1a30, #e63950, #ff6b7d);
+  --hud-weapon-bg: rgba(12, 9, 16, 0.62);
+  --hud-accent: #f0be5b;
+  --hud-radius: 14px;
+}
+
+body[data-hud="druid-wilds"] {
+  --hud-bg-img: url('../assets/art/hud-druid-wilds.webp');
+  --hud-border: rgba(102, 212, 138, 0.5);
+  --hud-text: #eaf9ef;
+  --hud-subtext: #a8d4b7;
+  --hud-hp-bg: rgba(0, 0, 0, 0.56);
+  --hud-hp-fill: linear-gradient(90deg, #16804b, #38c97a, #8af2b2);
+  --hud-weapon-bg: rgba(10, 18, 12, 0.62);
+  --hud-accent: #7ce8a3;
+  --hud-radius: 14px;
+}
+
+body[data-hud="infernal-abyss"] {
+  --hud-bg-img: url('../assets/art/hud-infernal-abyss.webp');
+  --hud-border: rgba(255, 110, 42, 0.55);
+  --hud-text: #fff0e6;
+  --hud-subtext: #d9a590;
+  --hud-hp-bg: rgba(0, 0, 0, 0.62);
+  --hud-hp-fill: linear-gradient(90deg, #a61c12, #f04b1f, #ffb838);
+  --hud-weapon-bg: rgba(16, 6, 5, 0.65);
+  --hud-accent: #ff9c38;
+  --hud-radius: 12px;
+}
+
+body[data-hud="bloodmoon-gothic"] {
+  --hud-bg-img: url('../assets/art/hud-bloodmoon-gothic.webp');
+  --hud-border: rgba(224, 62, 82, 0.55);
+  --hud-text: #fff0f2;
+  --hud-subtext: #cfa2ab;
+  --hud-hp-bg: rgba(0, 0, 0, 0.6);
+  --hud-hp-fill: linear-gradient(90deg, #881337, #e11d48, #fb7185);
+  --hud-weapon-bg: rgba(16, 6, 10, 0.64);
+  --hud-accent: #ff6b81;
+  --hud-radius: 14px;
+}
+
+body[data-hud="celestial-astrolabe"] {
+  --hud-bg-img: url('../assets/art/hud-celestial-astrolabe.webp');
+  --hud-border: rgba(226, 190, 108, 0.55);
+  --hud-text: #eef4ff;
+  --hud-subtext: #a2badc;
+  --hud-hp-bg: rgba(0, 0, 0, 0.58);
+  --hud-hp-fill: linear-gradient(90deg, #2563eb, #60a5fa, #a5f3fc);
+  --hud-weapon-bg: rgba(8, 12, 26, 0.64);
+  --hud-accent: #ffd275;
+  --hud-radius: 14px;
+}
+
+body[data-hud="obsidian-crown"] {
+  --hud-bg-img: url('../assets/art/hud-obsidian-crown.webp');
+  --hud-border: rgba(255, 194, 71, 0.62);
+  --hud-text: #fff5de;
+  --hud-subtext: #dcbfa3;
+  --hud-hp-bg: rgba(0, 0, 0, 0.6);
+  --hud-hp-fill: linear-gradient(90deg, #be185d, #f43f5e, #fbbf24);
+  --hud-weapon-bg: rgba(14, 8, 14, 0.64);
+  --hud-accent: #ffd266;
+  --hud-radius: 14px;
+}
+
+body[data-hud="wrought-iron"] {
+  --hud-bg-img: url('../assets/art/hud-wrought-iron.webp');
+  --hud-border: rgba(160, 168, 184, 0.45);
+  --hud-text: #f2f4f8;
+  --hud-subtext: #a9b1bf;
+  --hud-hp-bg: rgba(10, 12, 16, 0.72);
+  --hud-hp-fill: linear-gradient(90deg, #8e1e30, #dc3a52 60%, #f56c7e);
+  --hud-weapon-bg: rgba(12, 13, 18, 0.68);
+  --hud-accent: #d9b061;
+  --hud-radius: 10px;
+}
+
+body[data-hud="frostbound-rune"] {
+  --hud-bg-img: url('../assets/art/hud-frostbound-rune.webp');
+  --hud-border: rgba(155, 226, 255, 0.52);
+  --hud-text: #eef8ff;
+  --hud-subtext: #9bc0db;
+  --hud-hp-bg: rgba(8, 16, 28, 0.72);
+  --hud-hp-fill: linear-gradient(90deg, #27689e, #48a7e0 60%, #9be2ff);
+  --hud-weapon-bg: rgba(8, 14, 24, 0.68);
+  --hud-accent: #9be2ff;
+  --hud-radius: 10px;
+}
+
+body[data-hud="ivory-tarot"] {
+  --hud-bg-img: url('../assets/art/hud-ivory-tarot.webp');
+  --hud-border: rgba(234, 196, 124, 0.55);
+  --hud-text: #fff8ea;
+  --hud-subtext: #cbb99e;
+  --hud-hp-bg: rgba(18, 10, 10, 0.72);
+  --hud-hp-fill: linear-gradient(90deg, #961b2f, #d93c52 60%, #ff7383);
+  --hud-weapon-bg: rgba(18, 12, 10, 0.68);
+  --hud-accent: #f0cf82;
+  --hud-radius: 10px;
+}
+
+body[data-hud="emerald-deco"] {
+  --hud-bg-img: url('../assets/art/hud-emerald-deco.webp');
+  --hud-border: rgba(230, 197, 122, 0.52);
+  --hud-text: #eefaf4;
+  --hud-subtext: #9bc4b0;
+  --hud-hp-bg: rgba(8, 22, 16, 0.72);
+  --hud-hp-fill: linear-gradient(90deg, #1b784e, #37bd7e 60%, #7df5b8);
+  --hud-weapon-bg: rgba(8, 20, 14, 0.68);
+  --hud-accent: #e6c57a;
+  --hud-radius: 10px;
+}

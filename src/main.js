@@ -1,0 +1,1552 @@
+// Scroundrel App Controller (Zero Emojis, Pop-up Menu, 1-Tap Combat + Stance Toggle)
+import {
+  DUNGEONS,
+  CARD_DECKS,
+  BACKGROUNDS,
+  HUD_THEMES,
+  getDungeonById,
+  isUnlocked,
+} from './data/catalog.js';
+import { CODEX_ENTRIES } from './data/codexLore.js';
+import { STORY_SEALS } from './data/storyLore.js';
+import { playStoryCinematic } from './ui/cinematic.js';
+import {
+  createNewRun,
+  generateRandomSeed,
+  getTutorialCoach,
+  resolveCard,
+  fleeRoom,
+  canFlee,
+  canUseWeaponOnMonster,
+  getWeaponMaxTarget,
+  getCardsRemainingCount,
+  previewMonsterDamage,
+} from './game/engine.js';
+import {
+  loadProfile,
+  saveProfile,
+  loadLastPlayed,
+  saveLastPlayed,
+  loadQuickSave,
+  saveQuickSave,
+  loadSaveSlots,
+  saveToSlot,
+  loadFromSlot,
+  deleteSaveSlot,
+  recordEndlessRun,
+} from './game/storage.js';
+import { playSfx, startBackgroundMusic, stopBackgroundMusic, setMusicBiome, triggerHaptic } from './game/audio.js';
+import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
+import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
+
+const preloadedArt = new Set();
+function preloadUpcomingCards(run) {
+  if (!run || !Array.isArray(run.deck)) return;
+  const upcoming = run.deck.slice(0, 6);
+  for (const card of upcoming) {
+    const src = getCardArtPath(card);
+    if (!src || preloadedArt.has(src)) continue;
+    preloadedArt.add(src);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+  }
+}
+import { iconSvg } from './ui/icons.js';
+import { shareRunResult } from './ui/shareCard.js';
+import { renderMapView } from './ui/mapView.js';
+import { renderHud } from './ui/hudView.js';
+import {
+  renderCustomizeModal,
+  renderSavesModal,
+  renderRulesModal,
+  renderShrineModal,
+  renderTutorialPromptModal,
+  renderResultModal,
+  renderCodexModal,
+  renderStoryModal,
+} from './ui/modals.js';
+
+function esc(str) {
+  return String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+const appState = {
+  profile: loadProfile(),
+  activeRun: null,
+  view: 'map', // 'map' | 'game'
+  selectedDungeonId: 'whispering-crypt',
+  endlessDifficulty: 'adventurer',
+  pendingSeed: generateRandomSeed(),
+  barehandedMode: false,
+  customizeTab: 'decks',
+  codexTab: 'monsters',
+  codexRarity: 'all',
+  codexSelectedId: null,
+  menuTab: 'game',
+  undoSnapshot: null,
+  openModal: null,
+  menuOpen: false,
+};
+
+const dom = {
+  mapView: document.getElementById('map-view'),
+  gameView: document.getElementById('game-view'),
+  hudPanel: document.getElementById('hud-panel'),
+  eventText: document.getElementById('event-text'),
+  encounterMeta: document.getElementById('encounter-meta'),
+  roomStage: document.getElementById('room-stage'),
+  bossEntrance: document.getElementById('boss-entrance'),
+  slideFlee: document.getElementById('slide-flee'),
+  slideFleeFill: document.getElementById('slide-flee-fill'),
+  slideFleeLabel: document.getElementById('slide-flee-label'),
+  slideFleeThumb: document.getElementById('slide-flee-thumb'),
+  btnTableMap: document.getElementById('btn-table-map'),
+  btnTableUndo: document.getElementById('btn-table-undo'),
+  btnMenuToggle: document.getElementById('btn-menu-toggle'),
+  popupBackdrop: document.getElementById('popup-menu-backdrop'),
+  popupMenu: document.getElementById('popup-menu'),
+  modalBackdrop: document.getElementById('modal-backdrop'),
+  modalTitle: document.getElementById('modal-title'),
+  modalBody: document.getElementById('modal-body'),
+  modalClose: document.getElementById('modal-close'),
+  toast: document.getElementById('toast'),
+  bgCanvas: document.getElementById('bg-canvas'),
+  fxCanvas: document.getElementById('fx-canvas'),
+};
+
+const fx = new ScroundrelFX(dom.bgCanvas, dom.fxCanvas);
+let lastTapCoords = { x: window.innerWidth / 2, y: window.innerHeight * 0.52 };
+let toastTimer = null;
+
+function showToast(msg) {
+  dom.toast.textContent = msg;
+  dom.toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => dom.toast.classList.remove('show'), 2400);
+}
+
+function applyCosmetics() {
+  document.body.dataset.deck = appState.profile.selectedDeck || 'gilded-arcana';
+  document.body.dataset.bg = appState.profile.selectedBackground || 'torchlit-vault';
+  document.body.dataset.hud = appState.profile.selectedHud || 'gilded-arcana';
+  fx.setTheme(document.body.dataset.bg);
+  if (appState.menuOpen) renderPopupMenu();
+}
+
+function getUnlockedSnapshot(profile) {
+  const names = new Set();
+  for (const d of DUNGEONS) if (isUnlocked(d.unlock, profile)) names.add(`Dungeon: ${d.name}`);
+  for (const c of CARD_DECKS) if (isUnlocked(c.unlock, profile)) names.add(`Deck: ${c.name}`);
+  for (const b of BACKGROUNDS) if (isUnlocked(b.unlock, profile)) names.add(`Background: ${b.name}`);
+  for (const h of HUD_THEMES) if (isUnlocked(h.unlock, profile)) names.add(`HUD: ${h.name}`);
+  return names;
+}
+
+function setView(viewName) {
+  appState.view = viewName;
+  dom.mapView.classList.toggle('active', viewName === 'map');
+  dom.gameView.classList.toggle('active', viewName === 'game');
+  if (viewName === 'game' && appState.activeRun) {
+    const d = getDungeonById(appState.activeRun.dungeonId);
+    setMusicBiome(d?.biome || 'crypt');
+  } else {
+    setMusicBiome('crypt');
+  }
+  renderCurrentView();
+}
+
+function renderCurrentView() {
+  if (appState.view === 'map') {
+    renderMapView({
+      container: dom.mapView,
+      profile: appState.profile,
+      selectedDungeonId: appState.selectedDungeonId,
+      endlessDifficulty: appState.endlessDifficulty,
+      seedValue: appState.pendingSeed,
+      activeRun: appState.activeRun,
+      onSelectDungeon: (id) => {
+        appState.selectedDungeonId = id;
+        playSfx('card', appState.profile.soundEnabled);
+        renderCurrentView();
+      },
+      onSelectEndlessDiff: (diffId) => {
+        appState.endlessDifficulty = diffId;
+        playSfx('card', appState.profile.soundEnabled);
+        renderCurrentView();
+      },
+      onChangeSeed: (val) => {
+        appState.pendingSeed = val;
+      },
+      onCopySeed: (val) => {
+        const s = (val || appState.pendingSeed || '').trim();
+        if (!s) return;
+        navigator.clipboard?.writeText(s).catch(() => {});
+        playSfx('card', appState.profile.soundEnabled);
+        showToast(`Copied Seed: ${s}`);
+      },
+      onRerollSeed: () => {
+        appState.pendingSeed = generateRandomSeed();
+        playSfx('card', appState.profile.soundEnabled);
+        renderCurrentView();
+      },
+      onStartDungeon: (id, seed) => {
+        if (id !== 'tutorial-grounds' && !appState.profile.tutorialPrompted) {
+          openModal('tutorial-prompt', 'Welcome, Scoundrel', () => {
+            renderTutorialPromptModal({
+              bodyEl: dom.modalBody,
+              onStartTutorial: () => {
+                appState.profile.tutorialPrompted = true;
+                saveProfile(appState.profile);
+                closeModal();
+                startNewDungeon('tutorial-grounds');
+              },
+              onSkip: () => {
+                appState.profile.tutorialPrompted = true;
+                saveProfile(appState.profile);
+                closeModal();
+                startNewDungeon(id, seed);
+              },
+            });
+          });
+          return;
+        }
+        startNewDungeon(id, seed);
+      },
+      onResumeRun: () => {
+        if (appState.activeRun && appState.activeRun.status === 'playing') {
+          setView('game');
+        }
+      },
+      onOpenMenu: () => setMenuOpen(true),
+    });
+  } else if (appState.activeRun) {
+    renderGameTable();
+  }
+}
+
+function startNewDungeon(dungeonId, seedInput = null) {
+  appState.selectedDungeonId = dungeonId;
+  appState.barehandedMode = false;
+  appState.undoSnapshot = null;
+  const chosenSeed = seedInput || appState.pendingSeed || generateRandomSeed();
+  appState.activeRun = createNewRun(dungeonId, chosenSeed, {
+    puristMode: Boolean(appState.profile.puristMode),
+    endlessDifficulty: appState.endlessDifficulty,
+  });
+  appState.pendingSeed = generateRandomSeed(); // Fresh seed ready for next visit to Map
+  appState.profile.gamesPlayed = (appState.profile.gamesPlayed || 0) + 1;
+  saveProfile(appState.profile);
+  saveLastPlayed(appState.activeRun);
+  playSfx('card', appState.profile.soundEnabled);
+  setView('game');
+}
+
+function formatEventText(ev, run) {
+  if (!ev) return 'Choose a card from the encounter.';
+  const card = ev.card;
+  if (!card) return ev.text || 'Choose a card from the encounter.';
+  const name = getCardFlavorName(card);
+  if (ev.type === 'weapon') return `Equipped ${name} (DEF/ATK ${card.value}).`;
+  if (ev.type === 'potion') {
+    return ev.deltaHp > 0 ? `Drank ${name} (+${ev.deltaHp} HP).` : `Drank ${name} (Full HP).`;
+  }
+  if (ev.type === 'potion-wasted') return `${name} wasted — 1 potion per encounter.`;
+  if (ev.type === 'combat-weapon') {
+    const wName = run.weapon ? getCardFlavorName(run.weapon.card) : 'weapon';
+    return ev.damage === 0
+      ? `Cleanly slew ${name} with ${wName}!`
+      : `Slew ${name} with ${wName} (-${ev.damage} HP).`;
+  }
+  if (ev.type === 'combat-bare') return `Fought ${name} barehanded (-${ev.damage} HP).`;
+  return ev.text || 'Choose a card from the encounter.';
+}
+
+function renderGameTable() {
+  const run = appState.activeRun;
+  if (!run) return;
+
+  renderHud(dom.hudPanel, run, {
+    numericFaceCards: Boolean(appState.profile.numericFaceCards),
+  });
+
+  const coach = getTutorialCoach(run);
+
+  const remaining = getCardsRemainingCount(run);
+  const clearedCount = Math.min(run.resolvedInRoom, 3);
+  const isLastPick = clearedCount === 2 && run.deck.length > 0 && run.status === 'playing';
+  const pipsHtml =
+    run.deck.length > 0
+      ? `<span class="meta-pips" title="Clear 3 cards to advance">${[0, 1, 2]
+          .map((i) => `<span class="enc-pip ${i < clearedCount ? 'filled' : ''} ${isLastPick && i === 2 ? 'is-last-pick' : ''}"></span>`)
+          .join('')}</span>`
+      : `<span class="meta-chip" style="color:var(--gold)">Final</span>`;
+  const baseEventMsg = formatEventText(run.lastEvent, run);
+  const eventMsg = isLastPick
+    ? `${baseEventMsg} · 1 move left — the last card stays`
+    : baseEventMsg;
+  dom.eventText.classList.remove('is-scrolling');
+  dom.eventText.innerHTML = `<span class="event-text-inner">${esc(eventMsg)}</span>`;
+  dom.encounterMeta.innerHTML = run.isEndless
+    ? `
+      <span class="meta-chip endless-score-chip">${iconSvg('trophy', 'meta-ico')} ${Number(run.score || 0).toLocaleString()}</span>
+      <span class="meta-chip" id="deck-stack-chip">${iconSvg('infinity', 'meta-ico')} W${run.waveNumber || 1}</span>
+      ${pipsHtml}
+    `
+    : `
+      <span class="meta-chip">Enc ${run.roomNumber}</span>
+      <span class="meta-chip" id="deck-stack-chip">${iconSvg('cards', 'meta-ico')} ${remaining}</span>
+      ${pipsHtml}
+    `;
+
+  // Track newly discovered artwork for the Bestiary & Armory Codex
+  let discoveredChanged = false;
+  if (!Array.isArray(appState.profile.discoveredArt)) appState.profile.discoveredArt = [];
+  for (const c of run.room) {
+    if (!c) continue;
+    const p = getCardArtPath(c);
+    const file = p ? p.split('/').pop() : null;
+    const key = c.isBoss && run.boss?.id ? `boss-${run.boss.id}` : file;
+    if (key && !appState.profile.discoveredArt.includes(key)) {
+      appState.profile.discoveredArt.push(key);
+      discoveredChanged = true;
+    }
+    if (file && !appState.profile.discoveredArt.includes(file)) {
+      appState.profile.discoveredArt.push(file);
+      discoveredChanged = true;
+    }
+  }
+  if (discoveredChanged) saveProfile(appState.profile);
+
+  // Trigger dramatic Boss Entrance Banner + Deep War-Horn once when Boss arrives!
+  const bossCard = run.room.find((c) => c && c.isBoss);
+  if (bossCard && !run.bossAnnounced && run.status === 'playing') {
+    run.bossAnnounced = true;
+    saveLastPlayed(run);
+    triggerBossEntrance(bossCard, run);
+  }
+  requestAnimationFrame(() => {
+    const inner = dom.eventText.querySelector('.event-text-inner');
+    if (!inner) return;
+    const overflow = inner.scrollWidth - dom.eventText.clientWidth;
+    if (overflow > 4) {
+      dom.eventText.style.setProperty('--ticker-dist', `-${overflow + 10}px`);
+      dom.eventText.style.setProperty('--ticker-dur', `${Math.max(5.5, Math.min(12, 3.6 + overflow / 32)).toFixed(2)}s`);
+      dom.eventText.classList.add('is-scrolling');
+    }
+  });
+
+  // Render or clear live Tutorial Coach Banner
+  let coachEl = document.getElementById('tutorial-coach-banner');
+  if (coach) {
+    if (!coachEl) {
+      coachEl = document.createElement('div');
+      coachEl.id = 'tutorial-coach-banner';
+      coachEl.className = 'tutorial-coach';
+      dom.roomStage.parentNode.insertBefore(coachEl, dom.roomStage);
+    }
+    coachEl.innerHTML = `
+      <div class="coach-step">${iconSvg('book', 'inline-ico')} ${esc(coach.step)}</div>
+      <div class="coach-text">${esc(coach.text)}</div>
+    `;
+  } else if (coachEl) {
+    coachEl.remove();
+  }
+
+  const slotsHtml = [];
+  for (let i = 0; i < 4; i++) {
+    const card = run.room[i];
+    if (!card) {
+      slotsHtml.push(`
+        <div class="empty-slot" aria-label="Cleared slot">
+          <div class="empty-slot-sigil" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="38" height="38">
+              <path d="M32 6 L58 32 L32 58 L6 32 Z" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.55"/>
+              <path d="M32 14 L50 32 L32 50 L14 32 Z" fill="none" stroke="currentColor" stroke-width="1" opacity="0.35"/>
+              <path d="M32 22 L37 32 L32 42 L27 32 Z" fill="currentColor" opacity="0.32"/>
+            </svg>
+            <span>Cleared</span>
+          </div>
+        </div>
+      `);
+      continue;
+    }
+
+    const displayRank = appState.profile.numericFaceCards ? String(card.value) : card.rank;
+    const cardName = getCardFlavorName(card);
+    const isTutCard = Boolean(coach && coach.highlightCardId === card.id);
+    const rarityTag = card.isBoss
+      ? `${iconSvg('crown', 'badge-ico')} `
+      : card.rarity === 'mythic'
+      ? `${iconSvg('sparkle', 'badge-ico')} `
+      : card.rarity === 'rare'
+      ? `✦ `
+      : '';
+    const rarityCardCls = card.isBoss
+      ? 'is-boss'
+      : card.rarity === 'mythic'
+      ? 'is-mythic'
+      : card.rarity === 'rare'
+      ? 'is-rare'
+      : '';
+    const rarityNameCls = card.isBoss
+      ? 'is-boss-name'
+      : card.rarity === 'mythic'
+      ? 'is-mythic-name'
+      : card.rarity === 'rare'
+      ? 'is-rare-name'
+      : '';
+
+    if (card.type === 'monster') {
+      const canUseWep = canUseWeaponOnMonster(run.weapon, card);
+      const wepDmg = canUseWep ? previewMonsterDamage(run, card, true) : null;
+      const nextMax = Math.max(0, card.value - 1);
+      const curMax = getWeaponMaxTarget(run.weapon);
+
+      let wepMain = 'No Blade';
+      let wepSub = 'Equip ♦';
+      let wepClass = 'is-locked';
+      let wepLethal = false;
+      if (canUseWep) {
+        wepLethal = wepDmg >= run.hp;
+        wepMain = wepDmg === 0 ? 'Safe' : `-${wepDmg} HP`;
+        wepSub = wepLethal ? 'Lethal' : `MAX→${nextMax}`;
+        wepClass = wepLethal ? 'is-lethal' : wepDmg === 0 ? 'is-safe' : 'is-armed';
+      } else if (run.weapon) {
+        wepMain = `MAX ≤${curMax}`;
+        wepSub = 'Too Strong';
+      }
+
+      const bareLethal = card.value >= run.hp;
+      const bareSub = bareLethal ? 'Lethal' : run.weapon ? 'Keep MAX' : 'Barehand';
+      const pulseWep = isTutCard && coach.highlightAction === 'weapon';
+      const pulseBare = isTutCard && coach.highlightAction === 'barehanded';
+
+      slotsHtml.push(`
+        <div
+          class="play-card type-monster ${rarityCardCls}"
+          data-card-id="${esc(card.id)}"
+        >
+          <div class="card-scene-wrap">
+            ${getCardArtSvg(card)}
+          </div>
+          <div class="card-deck-frame" aria-hidden="true"></div>
+          <div class="card-foil" aria-hidden="true"></div>
+
+          <div class="card-top-overlay">
+            <div class="card-power-shield">
+              <span class="card-power-num">${esc(displayRank)}</span>
+              ${getSuitSvg(card.suit)}
+            </div>
+            <div class="card-top-name ${rarityNameCls}" title="${esc(cardName)}">
+              ${rarityTag}${esc(cardName)}
+            </div>
+          </div>
+
+          <div class="card-dual-actions">
+            <button
+              type="button"
+              class="card-act-btn act-weapon ${wepClass} ${pulseWep ? 'tutorial-pulse' : ''}"
+              data-card-id="${esc(card.id)}"
+              data-mode="weapon"
+              ${canUseWep ? '' : 'disabled'}
+              aria-label="Fight ${esc(cardName)} with weapon (${esc(wepMain)}${wepLethal ? ' lethal' : ''})"
+            >
+              <span class="act-main">${iconSvg(wepLethal ? 'skull' : 'sword', 'act-ico')}${esc(wepMain)}</span>
+              <span class="act-sub">${esc(wepSub)}</span>
+            </button>
+            <button
+              type="button"
+              class="card-act-btn act-bare ${bareLethal ? 'is-lethal' : ''} ${pulseBare ? 'tutorial-pulse' : ''}"
+              data-card-id="${esc(card.id)}"
+              data-mode="barehanded"
+              aria-label="Fight ${esc(cardName)} barehanded (-${card.value} HP${bareLethal ? ' lethal' : ''})"
+            >
+              <span class="act-main">${iconSvg(bareLethal ? 'skull' : 'fist', 'act-ico')}-${card.value} HP</span>
+              <span class="act-sub">${esc(bareSub)}</span>
+            </button>
+          </div>
+        </div>
+      `);
+    } else {
+      let statTone = 'tone-equip';
+      let statHtml = '';
+      if (card.type === 'shrine') {
+        statTone = 'tone-safe';
+        statHtml = `${iconSvg('sparkle', 'badge-ico')} Choose Blessing`;
+      } else if (card.type === 'weapon') {
+        statTone = 'tone-equip';
+        statHtml = `${iconSvg('sword', 'badge-ico')} Equip · DEF/ATK ${card.value}`;
+      } else if (card.type === 'potion') {
+        if (run.potionUsedThisRoom) {
+          statTone = 'tone-wasted';
+          statHtml = `Wasted (1/Enc)`;
+        } else {
+          const healAmt = Math.min(run.maxHp - run.hp, card.value);
+          statTone = 'tone-heal';
+          statHtml =
+            healAmt > 0
+              ? `${iconSvg('heart', 'badge-ico')} Heal +${healAmt} HP`
+              : `${iconSvg('heart', 'badge-ico')} Full HP`;
+        }
+      }
+
+      slotsHtml.push(`
+        <button
+          type="button"
+          class="play-card type-${card.type} ${isTutCard ? 'tutorial-pulse' : ''}"
+          data-card-id="${esc(card.id)}"
+          data-mode="single"
+          aria-label="${esc(cardName)} ${esc(displayRank)} ${esc(card.suit)}"
+        >
+          <div class="card-scene-wrap">
+            ${getCardArtSvg(card)}
+          </div>
+          <div class="card-deck-frame" aria-hidden="true"></div>
+          <div class="card-foil" aria-hidden="true"></div>
+
+          <div class="card-top-overlay">
+            <div class="card-power-shield">
+              <span class="card-power-num">${esc(displayRank)}</span>
+              ${getSuitSvg(card.suit)}
+            </div>
+            <div class="card-top-name" title="${esc(cardName)}">${esc(cardName)}</div>
+          </div>
+
+          <div class="card-bottom-banner">
+            <span class="card-stat-line ${statTone}">${statHtml}</span>
+          </div>
+        </button>
+      `);
+    }
+  }
+
+  dom.roomStage.innerHTML = slotsHtml.join('');
+  preloadUpcomingCards(run);
+
+  // Wire single-action cards (weapons, potions, shrines)
+  dom.roomStage.querySelectorAll('button.play-card[data-card-id]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      const rect = btn.getBoundingClientRect();
+      lastTapCoords = {
+        x: e.clientX || rect.left + rect.width / 2,
+        y: e.clientY || rect.top + rect.height / 2,
+      };
+      handleCardTap(btn.dataset.cardId, 'single');
+    });
+  });
+
+  // Wire dual-action monster buttons (Weapon vs Barehanded directly on each monster card!)
+  dom.roomStage.querySelectorAll('.card-act-btn[data-card-id]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (btn.disabled) return;
+      const rect = btn.getBoundingClientRect();
+      lastTapCoords = {
+        x: e.clientX || rect.left + rect.width / 2,
+        y: e.clientY || rect.top + rect.height / 2,
+      };
+      handleCardTap(btn.dataset.cardId, btn.dataset.mode);
+    });
+  });
+
+  // 3D Balatro-style tilt on all cards
+  dom.roomStage.querySelectorAll('.play-card').forEach((cardEl) => {
+    cardEl.addEventListener('pointermove', (e) => {
+      const rect = cardEl.getBoundingClientRect();
+      const px = (e.clientX - rect.left) / rect.width - 0.5;
+      const py = (e.clientY - rect.top) / rect.height - 0.5;
+      cardEl.style.transform = `rotateY(${(px * 12).toFixed(1)}deg) rotateX(${(-py * 12).toFixed(1)}deg) scale(1.015)`;
+    });
+    cardEl.addEventListener('pointerleave', () => {
+      cardEl.style.transform = '';
+    });
+  });
+
+  // Bottom bar: compact Map on left + Slide-to-Flee on right
+  const fleeAllowed = canFlee(run);
+  dom.btnTableMap.innerHTML = `${iconSvg('map', 'btn-ico')} <span>Map</span>`;
+  updateSlideFleeState(fleeAllowed, run);
+}
+
+const isDesktopLayout = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia('(min-width: 860px) and (min-height: 560px)').matches;
+
+function updateSlideFleeState(fleeAllowed, run) {
+  const desktop = isDesktopLayout();
+  dom.slideFlee.classList.toggle('disabled', !fleeAllowed);
+  dom.slideFlee.classList.toggle('is-click-btn', desktop);
+  dom.slideFlee.setAttribute('role', desktop ? 'button' : 'slider');
+  dom.slideFlee.setAttribute('aria-label', desktop ? 'Flee Encounter' : 'Slide to Flee');
+  dom.slideFlee.setAttribute('aria-disabled', String(!fleeAllowed));
+  dom.slideFleeThumb.style.transition = 'transform 0.22s ease';
+  dom.slideFleeFill.style.transition = 'width 0.22s ease';
+  dom.slideFleeThumb.style.transform = 'translateX(0px)';
+  dom.slideFleeFill.style.width = '0%';
+  dom.slideFleeThumb.innerHTML = iconSvg('flee', 'btn-ico');
+
+  if (fleeAllowed) {
+    dom.slideFleeLabel.innerHTML = desktop
+      ? `${iconSvg('flee', 'btn-ico')}<span>Flee Encounter</span>`
+      : `<span>Slide to Flee</span><span class="slide-chevrons" aria-hidden="true"><span>›</span><span>›</span><span>›</span></span>`;
+  } else {
+    const reason = run.fledLastRoom ? 'Fled Last Encounter' : 'Encounter Engaged';
+    dom.slideFleeLabel.innerHTML = `<span>${reason}</span>`;
+  }
+
+  // Sync 1-Step Undo Dock Button (respects menu toggle)
+  if (dom.btnTableUndo) {
+    const allowUndo = appState.profile.allowUndo !== false;
+    dom.btnTableUndo.style.display = allowUndo ? '' : 'none';
+    dom.btnTableUndo.disabled = !allowUndo || !appState.undoSnapshot || run.status !== 'playing';
+  }
+}
+
+let bossBannerTimer = null;
+function triggerBossEntrance(bossCard, run) {
+  if (!dom.bossEntrance) return;
+  playSfx('boss', appState.profile.soundEnabled);
+  triggerHaptic([40, 60, 80], appState.profile.hapticsEnabled);
+  const artSrc = getCardArtPath(bossCard);
+  const quote = run.boss?.quote || 'Your fate is sealed.';
+  const title = bossCard.bossTitle || run.boss?.title || 'Dungeon Sovereign';
+  dom.bossEntrance.innerHTML = `
+    <div class="boss-entrance-card">
+      <img class="boss-entrance-portrait" src="${esc(artSrc)}" alt="${esc(bossCard.bossName || 'Boss')}" />
+      <div class="boss-entrance-info">
+        <div class="boss-entrance-kicker">${iconSvg('crown', 'inline-ico')} BOSS ENCOUNTER</div>
+        <div class="boss-entrance-name">${esc(bossCard.bossName || 'Dungeon Boss')}</div>
+        <div class="boss-entrance-title">${esc(title)}</div>
+        <div class="boss-entrance-quote">“${esc(quote)}”</div>
+      </div>
+    </div>
+  `;
+  dom.bossEntrance.classList.add('show');
+  clearTimeout(bossBannerTimer);
+  bossBannerTimer = setTimeout(() => {
+    dom.bossEntrance.classList.remove('show');
+  }, 3000);
+}
+
+function handleUndo() {
+  if (appState.profile.allowUndo === false || !appState.undoSnapshot) return;
+  if (!appState.activeRun || appState.activeRun.status !== 'playing') return;
+  appState.activeRun = appState.undoSnapshot;
+  appState.undoSnapshot = null;
+  saveLastPlayed(appState.activeRun);
+  playSfx('undo', appState.profile.soundEnabled);
+  triggerHaptic(10, appState.profile.hapticsEnabled);
+  renderGameTable();
+  showToast('Undid last move');
+}
+
+function wireSlideToFlee() {
+  let dragging = false;
+  let startX = 0;
+  let maxTravel = 0;
+  let currentX = 0;
+
+  const getMaxTravel = () => {
+    const trackW = dom.slideFlee.clientWidth;
+    const thumbW = dom.slideFleeThumb.clientWidth || 44;
+    return Math.max(1, trackW - thumbW - 8);
+  };
+
+  const onDown = (e) => {
+    if (isDesktopLayout()) return;
+    if (!appState.activeRun || !canFlee(appState.activeRun)) return;
+    dragging = true;
+    startX = e.clientX;
+    maxTravel = getMaxTravel();
+    currentX = 0;
+    dom.slideFlee.classList.add('dragging');
+    dom.slideFleeThumb.style.transition = 'none';
+    dom.slideFleeFill.style.transition = 'none';
+    dom.slideFlee.setPointerCapture?.(e.pointerId);
+  };
+
+  const onMove = (e) => {
+    if (!dragging) return;
+    currentX = Math.max(0, Math.min(maxTravel, e.clientX - startX));
+    const pct = Math.round((currentX / maxTravel) * 100);
+    dom.slideFleeThumb.style.transform = `translateX(${currentX}px)`;
+    dom.slideFleeFill.style.width = `${Math.min(100, pct + 12)}%`;
+    dom.slideFlee.setAttribute('aria-valuenow', String(pct));
+  };
+
+  const onUp = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    dom.slideFlee.classList.remove('dragging');
+    dom.slideFlee.releasePointerCapture?.(e.pointerId);
+    const ratio = currentX / maxTravel;
+    if (ratio >= 0.76) {
+      handleFlee();
+    } else {
+      dom.slideFleeThumb.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+      dom.slideFleeFill.style.transition = 'width 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+      dom.slideFleeThumb.style.transform = 'translateX(0px)';
+      dom.slideFleeFill.style.width = '0%';
+      dom.slideFlee.setAttribute('aria-valuenow', '0');
+    }
+  };
+
+  dom.slideFlee.addEventListener('pointerdown', onDown);
+  dom.slideFlee.addEventListener('pointermove', onMove);
+  dom.slideFlee.addEventListener('pointerup', onUp);
+  dom.slideFlee.addEventListener('pointercancel', onUp);
+  dom.slideFlee.addEventListener('click', () => {
+    if (!isDesktopLayout()) return;
+    if (!appState.activeRun || !canFlee(appState.activeRun)) return;
+    handleFlee();
+  });
+
+  const mq = window.matchMedia('(min-width: 860px) and (min-height: 560px)');
+  mq.addEventListener?.('change', () => {
+    if (appState.activeRun && appState.view === 'game') {
+      updateSlideFleeState(canFlee(appState.activeRun), appState.activeRun);
+    }
+  });
+}
+
+function handleCardTap(cardId, mode = 'weapon') {
+  const run = appState.activeRun;
+  if (!run || run.status !== 'playing') return;
+  const card = run.room.find((c) => c && c.id === cardId);
+  if (!card) return;
+
+  if (card.type === 'shrine') {
+    playSfx('unlock', appState.profile.soundEnabled);
+    openModal('shrine', 'Sanctuary Shrine', () => {
+      renderShrineModal({
+        bodyEl: dom.modalBody,
+        runState: run,
+        onChoose: (shrineChoice) => {
+          closeModal();
+          executeCard(cardId, { shrineChoice });
+        },
+      });
+    });
+    return;
+  }
+
+  const useWeapon = mode === 'weapon' && canUseWeaponOnMonster(run.weapon, card);
+  executeCard(cardId, { mode: useWeapon ? 'weapon' : 'barehanded' });
+}
+
+function executeCard(cardId, options) {
+  const run = appState.activeRun;
+  if (!run || run.status !== 'playing') return;
+
+  const prevSnapshot = JSON.parse(JSON.stringify(run));
+  const result = resolveCard(run, cardId, options);
+  if (!result.ok) return;
+
+  appState.undoSnapshot = result.state.status === 'playing' ? prevSnapshot : null;
+  appState.activeRun = result.state;
+  // Equipping a new weapon resets stance back to Armed
+  if (result.state.lastEvent?.type === 'weapon') {
+    appState.barehandedMode = false;
+  }
+  saveLastPlayed(appState.activeRun);
+
+  const ev = result.state.lastEvent;
+  const { x, y } = lastTapCoords;
+  if (ev?.type === 'shrine-heal') {
+    playSfx('potion', appState.profile.soundEnabled);
+    triggerHaptic([15, 25, 20], appState.profile.hapticsEnabled);
+    fx.spawnBurst(x, y, 'potion');
+    spawnFloatingCallout(x, y, 'FULL HP!', 'safe');
+  } else if (ev?.type === 'shrine-reforge') {
+    playSfx('weapon', appState.profile.soundEnabled);
+    triggerHaptic([15, 25, 20], appState.profile.hapticsEnabled);
+    fx.spawnBurst(x, y, 'weapon');
+    spawnFloatingCallout(x, y, 'REFORGED!', 'weapon');
+  } else if (ev?.type === 'weapon') {
+    playSfx('weapon', appState.profile.soundEnabled);
+    triggerHaptic(12, appState.profile.hapticsEnabled);
+    fx.spawnBurst(x, y, 'weapon');
+    spawnFloatingCallout(x, y, `DEF/ATK ${ev.card.value}`, 'weapon');
+  } else if (ev?.type === 'potion') {
+    playSfx('potion', appState.profile.soundEnabled);
+    triggerHaptic(15, appState.profile.hapticsEnabled);
+    fx.spawnBurst(x, y, 'potion');
+    spawnFloatingCallout(x, y, ev.deltaHp > 0 ? `+${ev.deltaHp} HP` : 'FULL HP', 'heal');
+  } else if (ev?.type === 'potion-wasted') {
+    playSfx('wasted', appState.profile.soundEnabled);
+    spawnFloatingCallout(x, y, 'WASTED', 'wasted');
+  } else if (ev?.type === 'combat-weapon') {
+    recordMonsterDefeat(ev.card);
+    playSfx('slash', appState.profile.soundEnabled);
+    fx.spawnBurst(x, y, ev.isBoss ? 'boss' : 'slash');
+    const ptsTag = result.state.isEndless && ev.killPoints ? ` · +${ev.killPoints}` : '';
+    if (ev.damage > 0) {
+      setTimeout(() => playSfx('hit', appState.profile.soundEnabled), 90);
+      pulseDamage();
+      spawnFloatingCallout(x, y, `-${ev.damage} HP${ptsTag}`, 'dmg');
+    } else {
+      triggerHaptic(18, appState.profile.hapticsEnabled);
+      spawnFloatingCallout(x, y, `SLAIN!${ptsTag}`, 'safe');
+    }
+  } else if (ev?.type === 'combat-bare') {
+    recordMonsterDefeat(ev.card);
+    playSfx('hit', appState.profile.soundEnabled);
+    fx.spawnBurst(x, y, 'hit');
+    pulseDamage();
+    const ptsTag = result.state.isEndless && ev.killPoints ? ` · +${ev.killPoints}` : '';
+    spawnFloatingCallout(x, y, `-${ev.damage} HP${ptsTag}`, 'dmg');
+  }
+
+  renderGameTable();
+
+  if (result.state.status !== 'playing') {
+    handleRunFinished(result.state);
+  }
+}
+
+function recordMonsterDefeat(card) {
+  if (!card) return;
+  const p = getCardArtPath(card);
+  const file = p ? p.split('/').pop() : null;
+  if (!appState.profile.defeatedMonsters || typeof appState.profile.defeatedMonsters !== 'object') {
+    appState.profile.defeatedMonsters = {};
+  }
+  if (file) {
+    appState.profile.defeatedMonsters[file] = (appState.profile.defeatedMonsters[file] || 0) + 1;
+  }
+  if (card.isBoss && appState.activeRun?.boss?.id) {
+    const bossKey = `boss-${appState.activeRun.boss.id}`;
+    appState.profile.defeatedMonsters[bossKey] = (appState.profile.defeatedMonsters[bossKey] || 0) + 1;
+  }
+  saveProfile(appState.profile);
+}
+
+function pulseDamage() {
+  triggerHaptic([28, 30, 28], appState.profile.hapticsEnabled);
+  dom.hudPanel.classList.remove('shake-hit');
+  void dom.hudPanel.offsetWidth;
+  dom.hudPanel.classList.add('shake-hit');
+}
+
+function animateCardsToDeck(onDone) {
+  const deckChip = document.getElementById('deck-stack-chip');
+  const cards = [...dom.roomStage.querySelectorAll('.play-card')];
+  if (!deckChip || cards.length === 0) {
+    onDone();
+    return;
+  }
+
+  const target = deckChip.getBoundingClientRect();
+  const tx = target.left + target.width / 2;
+  const ty = target.top + target.height / 2;
+
+  cards.forEach((cardEl, idx) => {
+    const r = cardEl.getBoundingClientRect();
+    const ghost = cardEl.cloneNode(true);
+    ghost.className = 'flying-card-ghost';
+    ghost.style.left = `${r.left}px`;
+    ghost.style.top = `${r.top}px`;
+    ghost.style.width = `${r.width}px`;
+    ghost.style.height = `${r.height}px`;
+    ghost.style.transform = 'translate(0, 0) scale(1) rotate(0deg)';
+    ghost.style.opacity = '1';
+    document.body.appendChild(ghost);
+    cardEl.style.opacity = '0';
+
+    const dx = tx - (r.left + r.width / 2);
+    const dy = ty - (r.top + r.height / 2);
+    const rot = (idx % 2 === 0 ? -1 : 1) * (10 + idx * 3);
+
+    setTimeout(() => {
+      ghost.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(0.14) rotate(${rot}deg)`;
+      ghost.style.opacity = '0.25';
+    }, 20 + idx * 55);
+
+    setTimeout(() => {
+      ghost.remove();
+      const chip = document.getElementById('deck-stack-chip');
+      if (chip) {
+        chip.classList.remove('deck-pulse');
+        void chip.offsetWidth;
+        chip.classList.add('deck-pulse');
+      }
+    }, 380 + idx * 55);
+  });
+
+  setTimeout(onDone, 360);
+}
+
+function handleFlee() {
+  if (!appState.activeRun) return;
+  const prevSnapshot = JSON.parse(JSON.stringify(appState.activeRun));
+  const res = fleeRoom(appState.activeRun);
+  if (!res.ok) return;
+  appState.undoSnapshot = prevSnapshot;
+  playSfx('flee', appState.profile.soundEnabled);
+  triggerHaptic(14, appState.profile.hapticsEnabled);
+  fx.spawnBurst(window.innerWidth / 2, window.innerHeight * 0.55, 'flee');
+  spawnFloatingCallout(window.innerWidth / 2, window.innerHeight * 0.5, 'RETURNED TO DECK', 'wasted');
+
+  animateCardsToDeck(() => {
+    appState.activeRun = res.state;
+    saveLastPlayed(appState.activeRun);
+    renderGameTable();
+  });
+}
+
+function handleRunFinished(runState) {
+  const beforeUnlocks = getUnlockedSnapshot(appState.profile);
+
+  if (runState.status === 'won') {
+    if (runState.isTutorial) {
+      appState.profile.tutorialCompleted = true;
+      appState.profile.tutorialPrompted = true;
+    } else {
+      appState.profile.dungeonsCleared = (appState.profile.dungeonsCleared || 0) + 1;
+      if (!appState.profile.clearedDungeonIds.includes(runState.dungeonId)) {
+        appState.profile.clearedDungeonIds.push(runState.dungeonId);
+      }
+      if (runState.boss && runState.bossDefeated) {
+        if (!appState.profile.bossesDefeated.includes(runState.boss.id)) {
+          appState.profile.bossesDefeated.push(runState.boss.id);
+        }
+      }
+    }
+    playSfx('win', appState.profile.soundEnabled);
+    triggerHaptic([30, 40, 60], appState.profile.hapticsEnabled);
+  } else {
+    playSfx('lose', appState.profile.soundEnabled);
+    triggerHaptic([50, 50, 80], appState.profile.hapticsEnabled);
+  }
+
+  if (appState.profile.bestScore === null || runState.score > appState.profile.bestScore) {
+    appState.profile.bestScore = runState.score;
+  }
+
+  let endlessMeta = null;
+  if (runState.isEndless) {
+    endlessMeta = recordEndlessRun(appState.profile, runState);
+  }
+
+  saveProfile(appState.profile);
+
+  const afterUnlocks = getUnlockedSnapshot(appState.profile);
+  const newUnlocks = [...afterUnlocks].filter((u) => !beforeUnlocks.has(u));
+  if (newUnlocks.length > 0) {
+    setTimeout(() => playSfx('unlock', appState.profile.soundEnabled), 350);
+  }
+
+  openModal(
+    'result',
+    runState.isEndless ? 'Endless Descent' : runState.status === 'won' ? 'Victory' : 'Defeat',
+    () => {
+      renderResultModal({
+        bodyEl: dom.modalBody,
+        runState,
+        newUnlocks,
+        endlessBoard: endlessMeta?.board || null,
+        endlessEntryId: endlessMeta?.entryId || null,
+        isNewEndlessRecord: Boolean(endlessMeta?.isNewRecord),
+        onPlayAgain: () => {
+          closeModal();
+          startNewDungeon(runState.dungeonId, generateRandomSeed());
+        },
+      onReturnMap: () => {
+        closeModal();
+        setView('map');
+      },
+      onShareResult: async (btn) => {
+        btn.disabled = true;
+        const orig = btn.innerHTML;
+        btn.textContent = 'Rendering...';
+        const res = await shareRunResult(runState);
+        btn.disabled = false;
+        btn.innerHTML = orig;
+        if (res.ok) {
+          showToast(
+            res.method === 'native'
+              ? 'Shared run card!'
+              : 'Saved share card PNG & copied summary!'
+          );
+        }
+      },
+    });
+  });
+}
+
+// ---------------- Pop-Up Game Menu ----------------
+function renderPopupMenu() {
+  const soundOn = appState.profile.soundEnabled;
+  const musicOn = appState.profile.musicEnabled;
+  const undoOn = appState.profile.allowUndo !== false;
+  const puristOn = Boolean(appState.profile.puristMode);
+  const numericOn = Boolean(appState.profile.numericFaceCards);
+  const canQuickSave = Boolean(appState.activeRun && appState.activeRun.status === 'playing');
+  const hasQuickSave = Boolean(loadQuickSave());
+  const tab =
+    appState.menuTab === 'settings' || appState.menuTab === 'customize'
+      ? appState.menuTab
+      : 'game';
+
+  const menuTabsHtml = [
+    { id: 'game', label: 'Game' },
+    { id: 'customize', label: 'Customize' },
+    { id: 'settings', label: 'Settings' },
+  ]
+    .map(
+      (t) =>
+        `<button type="button" class="seg-tab ${t.id === tab ? 'active' : ''}" data-menu-tab="${t.id}">${t.label}</button>`
+    )
+    .join('');
+
+  let bodyHtml = '';
+  if (tab === 'game') {
+    bodyHtml = `
+      <div class="popup-grid-2">
+        <button type="button" class="popup-item" data-menu="quicksave" ${canQuickSave ? '' : 'disabled'}>
+          ${iconSvg('bolt', 'menu-ico')}
+          <span>Quick Save</span>
+        </button>
+        <button type="button" class="popup-item" data-menu="quickload" ${hasQuickSave ? '' : 'disabled'}>
+          ${iconSvg('play', 'menu-ico')}
+          <span>Quick Load</span>
+        </button>
+      </div>
+      <div class="popup-grid-2">
+        <button type="button" class="popup-item" data-menu="save" ${canQuickSave ? '' : 'disabled'}>
+          ${iconSvg('save', 'menu-ico')}
+          <span>Save</span>
+        </button>
+        <button type="button" class="popup-item" data-menu="load">
+          ${iconSvg('cards', 'menu-ico')}
+          <span>Load</span>
+        </button>
+      </div>
+      <div class="popup-divider"></div>
+      <button type="button" class="popup-item" data-menu="map">
+        ${iconSvg('map', 'menu-ico')}
+        <span>Dungeon Map</span>
+      </button>
+      <button type="button" class="popup-item" data-menu="codex">
+        ${iconSvg('codex', 'menu-ico')}
+        <span>Bestiary &amp; Armory</span>
+        <span class="menu-pill is-gold">${(appState.profile.discoveredArt || []).length}/${CODEX_ENTRIES.length}</span>
+      </button>
+      <button type="button" class="popup-item" data-menu="story">
+        ${iconSvg('crown', 'menu-ico')}
+        <span>Story &amp; Lore</span>
+        <span class="menu-pill is-gold">${STORY_SEALS.filter((s) => (appState.profile.bossesDefeated || []).includes(s.bossId)).length}/${STORY_SEALS.length} Seals</span>
+      </button>
+      <button type="button" class="popup-item" data-menu="rules">
+        ${iconSvg('book', 'menu-ico')}
+        <span>How to Play</span>
+      </button>
+      ${
+        appState.activeRun?.seed
+          ? `<button type="button" class="popup-item" data-menu="copy-seed">
+               ${iconSvg('copy', 'menu-ico')}
+               <span>Copy Seed</span>
+               <span class="menu-pill is-gold">${esc(appState.activeRun.seed)}</span>
+             </button>`
+          : ''
+      }
+    `;
+  } else if (tab === 'customize') {
+    const curDeck = CARD_DECKS.find((d) => d.id === appState.profile.selectedDeck) || CARD_DECKS[0];
+    const curBg = BACKGROUNDS.find((b) => b.id === appState.profile.selectedBackground) || BACKGROUNDS[0];
+    const curHud = HUD_THEMES.find((h) => h.id === appState.profile.selectedHud) || HUD_THEMES[0];
+    bodyHtml = `
+      <button type="button" class="popup-item popup-customize-card" data-menu="customize-decks">
+        <img class="popup-customize-thumb" src="${esc(curDeck.frameImg)}" alt="" />
+        <span class="menu-rich-text">
+          <strong>Card Deck (${CARD_DECKS.length})</strong>
+          <small>${esc(curDeck.name)}</small>
+        </span>
+        <span class="menu-pill is-gold">Change</span>
+      </button>
+      <button type="button" class="popup-item popup-customize-card" data-menu="customize-backgrounds">
+        <img class="popup-customize-thumb" src="${esc(curBg.bgImg)}" alt="" />
+        <span class="menu-rich-text">
+          <strong>Background (${BACKGROUNDS.length})</strong>
+          <small>${esc(curBg.name)}</small>
+        </span>
+        <span class="menu-pill is-gold">Change</span>
+      </button>
+      <button type="button" class="popup-item popup-customize-card" data-menu="customize-huds">
+        <img class="popup-customize-thumb is-wide" src="${esc(curHud.hudImg)}" alt="" />
+        <span class="menu-rich-text">
+          <strong>HUD Style (${HUD_THEMES.length})</strong>
+          <small>${esc(curHud.name)}</small>
+        </span>
+        <span class="menu-pill is-gold">Change</span>
+      </button>
+    `;
+  } else {
+    bodyHtml = `
+      <button type="button" class="popup-item popup-toggle" data-menu="sound">
+        ${iconSvg(soundOn ? 'soundOn' : 'soundOff', 'menu-ico')}
+        <span>Sound Effects</span>
+        <span class="menu-pill ${soundOn ? 'is-on' : ''}">${soundOn ? 'On' : 'Off'}</span>
+      </button>
+      <button type="button" class="popup-item popup-toggle" data-menu="music">
+        ${iconSvg(musicOn ? 'soundOn' : 'soundOff', 'menu-ico')}
+        <span>Background Music</span>
+        <span class="menu-pill ${musicOn ? 'is-on' : ''}">${musicOn ? 'On' : 'Off'}</span>
+      </button>
+      <div class="popup-divider"></div>
+      <button type="button" class="popup-item popup-toggle" data-menu="allow-undo">
+        ${iconSvg('undo', 'menu-ico')}
+        <span>1-Step Undo</span>
+        <span class="menu-pill ${undoOn ? 'is-on' : ''}">${undoOn ? 'On' : 'Hardcore'}</span>
+      </button>
+      <button type="button" class="popup-item popup-toggle" data-menu="purist-mode">
+        ${iconSvg('shield', 'menu-ico')}
+        <span>Purist Rules</span>
+        <span class="menu-pill ${puristOn ? 'is-on' : ''}">${puristOn ? 'Classic' : 'Shrines'}</span>
+      </button>
+      <button type="button" class="popup-item popup-toggle" data-menu="face-cards">
+        ${iconSvg('cards', 'menu-ico')}
+        <span>Card Ranks</span>
+        <span class="menu-pill is-gold">${numericOn ? '11–14' : 'J, Q, K, A'}</span>
+      </button>
+    `;
+  }
+
+  dom.popupMenu.innerHTML = `
+    <div class="popup-header">
+      <div class="brand-row">
+        <img class="brand-crest-img" src="./assets/art/logo-crest.webp" alt="" />
+        <div class="brand-titles">
+          <span class="brand-title">Scoundrel</span>
+          <span class="brand-subtitle">Knave's Descent</span>
+        </div>
+      </div>
+      <button type="button" class="close-btn" data-menu="close" aria-label="Close Menu">${iconSvg('close', 'btn-ico')}</button>
+    </div>
+    <div class="popup-tabs-wrap">
+      <div class="seg-tabs">${menuTabsHtml}</div>
+    </div>
+    <div class="popup-items">
+      ${bodyHtml}
+    </div>
+  `;
+
+  dom.popupMenu.querySelectorAll('[data-menu-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      appState.menuTab = btn.dataset.menuTab;
+      renderPopupMenu();
+    });
+  });
+
+  dom.popupMenu.querySelectorAll('[data-menu]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const action = btn.dataset.menu;
+      if (action === 'copy-seed') {
+        const seed = appState.activeRun?.seed || '';
+        if (seed) {
+          navigator.clipboard?.writeText(seed).catch(() => {});
+          showToast(`Copied Seed: ${seed}`);
+        }
+        setMenuOpen(false);
+        return;
+      }
+      if (action === 'allow-undo') {
+        appState.profile.allowUndo = appState.profile.allowUndo === false;
+        if (!appState.profile.allowUndo) appState.undoSnapshot = null;
+        saveProfile(appState.profile);
+        renderPopupMenu();
+        renderCurrentView();
+        showToast(
+          appState.profile.allowUndo
+            ? '1-Step Undo enabled'
+            : 'Hardcore Mode: Undo disabled'
+        );
+        return;
+      }
+      if (action === 'customize-decks' || action === 'customize-backgrounds' || action === 'customize-huds') {
+        appState.customizeTab = action.replace('customize-', '');
+        setMenuOpen(false);
+        openCustomizeModal();
+        return;
+      }
+      if (action === 'codex') {
+        setMenuOpen(false);
+        openCodexModal();
+        return;
+      }
+      if (action === 'story') {
+        setMenuOpen(false);
+        openStoryModal();
+        return;
+      }
+      if (action === 'purist-mode') {
+        appState.profile.puristMode = !appState.profile.puristMode;
+        saveProfile(appState.profile);
+        renderPopupMenu();
+        renderCurrentView();
+        showToast(
+          appState.profile.puristMode
+            ? 'Purist Mode On: Classic 44-card rules (next run)'
+            : 'Adventure Mode On: Shrines & Starter Blades enabled'
+        );
+        return;
+      }
+      if (action === 'face-cards') {
+        appState.profile.numericFaceCards = !appState.profile.numericFaceCards;
+        saveProfile(appState.profile);
+        renderPopupMenu();
+        if (appState.view === 'game' && appState.activeRun) renderGameTable();
+        showToast(
+          appState.profile.numericFaceCards
+            ? 'Showing numeric values (11, 12, 13, 14)'
+            : 'Showing classic ranks (J, Q, K, A)'
+        );
+        return;
+      }
+      if (action === 'sound') {
+        appState.profile.soundEnabled = !appState.profile.soundEnabled;
+        saveProfile(appState.profile);
+        applyCosmetics();
+        showToast(appState.profile.soundEnabled ? 'SFX On' : 'SFX Muted');
+        return;
+      }
+      if (action === 'music') {
+        appState.profile.musicEnabled = !appState.profile.musicEnabled;
+        saveProfile(appState.profile);
+        if (appState.profile.musicEnabled) startBackgroundMusic();
+        else stopBackgroundMusic();
+        renderPopupMenu();
+        showToast(appState.profile.musicEnabled ? 'Music On' : 'Music Muted');
+        return;
+      }
+      if (action === 'quicksave') {
+        if (!appState.activeRun || appState.activeRun.status !== 'playing') return;
+        saveQuickSave(appState.activeRun);
+        playSfx('potion', appState.profile.soundEnabled);
+        setMenuOpen(false);
+        showToast('Quick Saved!');
+        return;
+      }
+      if (action === 'quickload') {
+        const qs = loadQuickSave();
+        if (!qs) return;
+        appState.activeRun = qs;
+        appState.barehandedMode = false;
+        saveLastPlayed(qs);
+        playSfx('card', appState.profile.soundEnabled);
+        setMenuOpen(false);
+        setView('game');
+        showToast(`Quick Loaded ${qs.dungeonName} (Rm ${qs.roomNumber})`);
+        return;
+      }
+      setMenuOpen(false);
+      if (action === 'map') setView('map');
+      else if (action === 'customize') openCustomizeModal();
+      else if (action === 'save') openSavesModal('save');
+      else if (action === 'load') openSavesModal('load');
+      else if (action === 'rules') openRulesModal();
+    });
+  });
+}
+
+function setMenuOpen(open) {
+  appState.menuOpen = open;
+  dom.btnMenuToggle.setAttribute('aria-expanded', String(open));
+  dom.btnMenuToggle.innerHTML = iconSvg(open ? 'close' : 'menu', 'fab-ico');
+  if (open) {
+    renderPopupMenu();
+    dom.popupBackdrop.classList.add('open');
+  } else {
+    dom.popupBackdrop.classList.remove('open');
+  }
+}
+
+// ---------------- Modal Management ----------------
+function openModal(id, title, renderFn) {
+  appState.openModal = id;
+  dom.modalTitle.textContent = title;
+  renderFn();
+  dom.modalBackdrop.classList.add('open');
+}
+
+function closeModal() {
+  appState.openModal = null;
+  dom.modalBackdrop.classList.remove('open');
+}
+
+function openCustomizeModal() {
+  const render = () => {
+    renderCustomizeModal({
+      bodyEl: dom.modalBody,
+      profile: appState.profile,
+      activeTab: appState.customizeTab,
+      onSwitchTab: (tab) => {
+        appState.customizeTab = tab;
+        render();
+      },
+      onSelectCosmetic: (kind, id) => {
+        if (kind === 'deck') appState.profile.selectedDeck = id;
+        if (kind === 'background') appState.profile.selectedBackground = id;
+        if (kind === 'hud') appState.profile.selectedHud = id;
+        saveProfile(appState.profile);
+        applyCosmetics();
+        playSfx('card', appState.profile.soundEnabled);
+        render();
+        if (appState.view === 'game' && appState.activeRun) renderGameTable();
+      },
+    });
+  };
+  openModal('customize', 'Customize Themes', render);
+}
+
+function openSavesModal(mode = 'both') {
+  const title = mode === 'save' ? 'Save Game' : mode === 'load' ? 'Load Game' : 'Save Slots & Resume';
+  const render = () => {
+    renderSavesModal({
+      bodyEl: dom.modalBody,
+      mode,
+      lastPlayed: loadLastPlayed(),
+      quickSave: loadQuickSave(),
+      slots: loadSaveSlots(),
+      activeRun: appState.activeRun,
+      onLoadLastPlayed: () => {
+        const last = loadLastPlayed();
+        if (!last) return;
+        appState.activeRun = last;
+        appState.barehandedMode = false;
+        closeModal();
+        setView('game');
+        showToast('Resumed Last Played run');
+      },
+      onLoadQuickSave: () => {
+        const qs = loadQuickSave();
+        if (!qs) return;
+        appState.activeRun = qs;
+        appState.barehandedMode = false;
+        saveLastPlayed(qs);
+        playSfx('card', appState.profile.soundEnabled);
+        closeModal();
+        setView('game');
+        showToast('Loaded Quick Save');
+      },
+      onSaveSlot: (idx) => {
+        if (!appState.activeRun || appState.activeRun.status !== 'playing') return;
+        saveToSlot(idx, appState.activeRun);
+        playSfx('potion', appState.profile.soundEnabled);
+        showToast(`Saved to Slot ${idx + 1}`);
+        render();
+      },
+      onLoadSlot: (idx) => {
+        const loaded = loadFromSlot(idx);
+        if (!loaded) return;
+        appState.activeRun = loaded;
+        appState.barehandedMode = false;
+        saveLastPlayed(loaded);
+        playSfx('card', appState.profile.soundEnabled);
+        closeModal();
+        setView('game');
+        showToast(`Loaded Save Slot ${idx + 1}`);
+      },
+      onDeleteSlot: (idx) => {
+        deleteSaveSlot(idx);
+        showToast(`Cleared Save Slot ${idx + 1}`);
+        render();
+      },
+    });
+  };
+  openModal('saves', title, render);
+}
+
+function openRulesModal() {
+  openModal('rules', 'How to Play Scoundrel', () => renderRulesModal(dom.modalBody));
+}
+
+function openStoryModal() {
+  openModal('story', 'Chronicle of the Knave', () => {
+    renderStoryModal({
+      bodyEl: dom.modalBody,
+      profile: appState.profile,
+      onWatchCinematic: () => {
+        closeModal();
+        if (appState.profile.musicEnabled) startBackgroundMusic('crypt');
+        playStoryCinematic();
+      },
+    });
+  });
+}
+
+function openCodexModal() {
+  appState.codexSelectedId = null;
+  const render = () => {
+    renderCodexModal({
+      bodyEl: dom.modalBody,
+      profile: appState.profile,
+      activeTab: appState.codexTab,
+      rarityFilter: appState.codexRarity,
+      selectedId: appState.codexSelectedId,
+      onSwitchTab: (tab) => {
+        appState.codexTab = tab;
+        appState.codexRarity = 'all';
+        appState.codexSelectedId = null;
+        render();
+      },
+      onSwitchRarity: (rarity) => {
+        appState.codexRarity = rarity;
+        render();
+      },
+      onSelectEntry: (id) => {
+        appState.codexSelectedId = id;
+        render();
+      },
+    });
+  };
+  openModal('codex', 'Bestiary & Armory', render);
+}
+
+// ---------------- Event Wiring & Boot ----------------
+function wireEvents() {
+  dom.btnMenuToggle.innerHTML = iconSvg('menu', 'fab-ico');
+  dom.modalClose.innerHTML = iconSvg('close', 'btn-ico');
+  if (dom.btnTableUndo) {
+    dom.btnTableUndo.innerHTML = iconSvg('undo', 'btn-ico');
+    dom.btnTableUndo.addEventListener('click', handleUndo);
+  }
+  if (dom.bossEntrance) {
+    dom.bossEntrance.addEventListener('click', () => {
+      dom.bossEntrance.classList.remove('show');
+    });
+  }
+
+  dom.btnMenuToggle.addEventListener('click', () => setMenuOpen(!appState.menuOpen));
+  dom.popupBackdrop.addEventListener('click', (e) => {
+    if (e.target === dom.popupBackdrop) setMenuOpen(false);
+  });
+
+  wireSlideToFlee();
+  dom.btnTableMap.addEventListener('click', () => setView('map'));
+
+  dom.modalClose.addEventListener('click', closeModal);
+  dom.modalBackdrop.addEventListener('click', (e) => {
+    if (e.target === dom.modalBackdrop) closeModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    // Ignore shortcuts when typing in seed input or during fullscreen intro cinematic
+    if (document.getElementById('story-cinematic-overlay')) return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    if (e.key === 'Escape') {
+      if (appState.menuOpen) setMenuOpen(false);
+      else if (appState.openModal) closeModal();
+      else setMenuOpen(true);
+      return;
+    }
+
+    if (appState.menuOpen || appState.openModal) return;
+    if (appState.view !== 'game' || !appState.activeRun || appState.activeRun.status !== 'playing') return;
+
+    // PC Keyboard Shortcuts: 1-4 play card (Shift+1-4 barehanded), Z undo, F flee, M map
+    if (['1', '2', '3', '4'].includes(e.key)) {
+      const slotIdx = Number(e.key) - 1;
+      const card = appState.activeRun.room[slotIdx];
+      if (!card) return;
+      e.preventDefault();
+      const cardEl = dom.roomStage.querySelector(`[data-card-id="${card.id}"]`);
+      if (cardEl) {
+        const rect = cardEl.getBoundingClientRect();
+        lastTapCoords = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      }
+      if (card.type === 'monster') {
+        handleCardTap(card.id, e.shiftKey ? 'bare' : 'weapon');
+      } else {
+        handleCardTap(card.id, 'single');
+      }
+    } else if (e.key.toLowerCase() === 'z' && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      handleUndo();
+    } else if (e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      handleFlee();
+    } else if (e.key.toLowerCase() === 'm') {
+      e.preventDefault();
+      setView('map');
+    }
+  });
+
+  // Keep mobile screen awake while playing (Screen Wake Lock API)
+  let wakeLockSentinel = null;
+  const requestWakeLock = async () => {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    if (wakeLockSentinel && !wakeLockSentinel.released) return;
+    try {
+      wakeLockSentinel = await navigator.wakeLock.request('screen');
+      wakeLockSentinel.addEventListener('release', () => {
+        wakeLockSentinel = null;
+      });
+    } catch {
+      // Ignore if battery saver or browser denies wake lock
+    }
+  };
+  requestWakeLock();
+
+  // Start ambient dungeon music, wake lock, and portrait lock on first user tap
+  const unlockAudio = () => {
+    if (appState.profile.musicEnabled) {
+      startBackgroundMusic();
+    }
+    requestWakeLock();
+    if (screen.orientation && typeof screen.orientation.lock === 'function') {
+      screen.orientation.lock('portrait').catch(() => {});
+    }
+    window.removeEventListener('pointerdown', unlockAudio);
+    window.removeEventListener('keydown', unlockAudio);
+  };
+  window.addEventListener('pointerdown', unlockAudio, { passive: true });
+  window.addEventListener('keydown', unlockAudio, { passive: true });
+
+  window.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      if (appState.activeRun) saveLastPlayed(appState.activeRun);
+      stopBackgroundMusic();
+    } else {
+      requestWakeLock();
+      if (appState.profile.musicEnabled) {
+        startBackgroundMusic();
+      }
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    if (appState.activeRun) saveLastPlayed(appState.activeRun);
+  });
+}
+
+function registerServiceWorker() {
+  if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
+function boot() {
+  applyCosmetics();
+  wireEvents();
+
+  const last = loadLastPlayed();
+  if (last && last.status === 'playing') {
+    appState.activeRun = last;
+    appState.selectedDungeonId = last.dungeonId || 'whispering-crypt';
+    setView('game');
+    showToast(`Resumed ${last.dungeonName} (Encounter ${last.roomNumber})`);
+  } else {
+    appState.activeRun = last;
+    setView('map');
+  }
+
+  registerServiceWorker();
+}
+
+boot();

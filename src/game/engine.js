@@ -1,0 +1,811 @@
+// Pure Scoundrel Game Engine (44-card solo dungeon crawler + optional Boss Ace)
+import { getDungeonById, getEndlessDifficulty } from '../data/catalog.js';
+
+export const MAX_HP = 20;
+import { TIER_POOL_SIZES } from '../ui/cardArt.js';
+
+export const SUITS = ['spades', 'clubs', 'diamonds', 'hearts'];
+
+const SEED_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+export function normalizeSeed(raw) {
+  const cleaned = String(raw || '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 10);
+  return cleaned || generateRandomSeed();
+}
+
+export function generateRandomSeed(len = 6) {
+  let out = '';
+  for (let i = 0; i < len; i++) {
+    out += SEED_ALPHABET[Math.floor(Math.random() * SEED_ALPHABET.length)];
+  }
+  return out;
+}
+
+// Deterministic Mulberry32 PRNG from a string seed (FNV-1a hash)
+export function createSeededRng(seedStr) {
+  let h = 2166136261 >>> 0;
+  const s = String(seedStr || 'SCROUNDREL');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  let a = h >>> 0;
+  return function rng() {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export const RANK_LABELS = {
+  2: '2',
+  3: '3',
+  4: '4',
+  5: '5',
+  6: '6',
+  7: '7',
+  8: '8',
+  9: '9',
+  10: '10',
+  11: 'J',
+  12: 'Q',
+  13: 'K',
+  14: 'A',
+};
+
+export function getCardType(suit) {
+  if (suit === 'spades' || suit === 'clubs') return 'monster';
+  if (suit === 'diamonds') return 'weapon';
+  return 'potion';
+}
+
+export function createStandardDeck(
+  boss = null,
+  rng = Math.random,
+  biome = 'crypt',
+  bossValue = 14,
+  waveNumber = 1,
+  idPrefix = ''
+) {
+  const deck = [];
+  // Shuffle exact tier-pool sizes without replacement so NO two cards in a run share artwork!
+  const shuffleRange = (count) => {
+    const arr = Array.from({ length: count }, (_, i) => i);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  };
+
+  const tierPools = {
+    monsterLow: shuffleRange(TIER_POOL_SIZES.monsterLow),
+    monsterMid: shuffleRange(TIER_POOL_SIZES.monsterMid),
+    monsterHigh: shuffleRange(TIER_POOL_SIZES.monsterHigh),
+    monsterRare: shuffleRange(TIER_POOL_SIZES.monsterRare),
+    monsterMythic: shuffleRange(TIER_POOL_SIZES.monsterMythic),
+    weaponLow: shuffleRange(TIER_POOL_SIZES.weaponLow),
+    weaponHigh: shuffleRange(TIER_POOL_SIZES.weaponHigh),
+  };
+  const cursors = {
+    monsterLow: 0,
+    monsterMid: 0,
+    monsterHigh: 0,
+    monsterRare: 0,
+    monsterMythic: 0,
+    weaponLow: 0,
+    weaponHigh: 0,
+  };
+
+  const nextArtIndex = (poolKey) => {
+    const idx = tierPools[poolKey][cursors[poolKey] % tierPools[poolKey].length];
+    cursors[poolKey] += 1;
+    return idx;
+  };
+
+  // Higher Endless waves slightly boost Rare & Mythic encounter odds!
+  const waveBoost = Math.min(0.14, Math.max(0, waveNumber - 1) * 0.035);
+  const mythicChance = 0.06 + waveBoost * 0.5;
+  const rareChance = 0.14 + waveBoost;
+
+  for (const suit of SUITS) {
+    const type = getCardType(suit);
+    const maxRank = type === 'monster' ? 14 : 10; // Red J/Q/K/A removed -> 44 cards total
+    for (let value = 2; value <= maxRank; value++) {
+      const isBoss = Boolean(boss && suit === 'spades' && value === 14);
+      const effectiveValue = isBoss ? bossValue : value;
+      const hasBiome = biome && biome !== 'crypt' && biome !== 'throne';
+
+      let rarity = isBoss ? 'boss' : 'common';
+      let artVariant = 0;
+      let useBiomeArt = false;
+
+      if (type === 'monster' && !isBoss) {
+        const roll = rng();
+        if (value >= 10 && roll < mythicChance && cursors.monsterMythic < tierPools.monsterMythic.length) {
+          rarity = 'mythic';
+          artVariant = nextArtIndex('monsterMythic');
+        } else if (value >= 5 && roll < mythicChance + rareChance && cursors.monsterRare < tierPools.monsterRare.length) {
+          rarity = 'rare';
+          artVariant = nextArtIndex('monsterRare');
+        } else {
+          useBiomeArt = hasBiome && rng() < 0.52;
+          if (value <= 5) artVariant = nextArtIndex('monsterLow');
+          else if (value <= 9) artVariant = nextArtIndex('monsterMid');
+          else artVariant = nextArtIndex('monsterHigh');
+        }
+      } else if (type === 'weapon') {
+        useBiomeArt = hasBiome && rng() < 0.42;
+        artVariant = value <= 5 ? nextArtIndex('weaponLow') : nextArtIndex('weaponHigh');
+      }
+
+      deck.push({
+        id: `${idPrefix}${suit}-${value}`,
+        suit,
+        value: effectiveValue,
+        rank: isBoss && effectiveValue > 14 ? String(effectiveValue) : RANK_LABELS[value],
+        type,
+        rarity,
+        biome: useBiomeArt ? biome : null,
+        artVariant,
+        isBoss,
+        bossName: isBoss ? boss.name : null,
+        bossTitle: isBoss ? boss.title : null,
+        bossArtKey: isBoss ? boss.artKey : null,
+      });
+    }
+  }
+  return deck;
+}
+
+export function shuffle(cards, rng = Math.random) {
+  const arr = [...cards];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function makeCard(suit, value, artVariant = 0) {
+  return {
+    id: `${suit}-${value}`,
+    suit,
+    value,
+    rank: RANK_LABELS[value],
+    type: getCardType(suit),
+    biome: null,
+    artVariant,
+    isBoss: false,
+    bossName: null,
+    bossTitle: null,
+    bossArtKey: null,
+  };
+}
+
+/**
+ * Creates a short, hand-crafted 3-encounter scripted Tutorial Dungeon (9 cards total)
+ * teaching Weapons/ATK, CAP durability, Barehanded preservation, 1-Potion rule, and Fleeing.
+ */
+export function createTutorialRun() {
+  const scriptedDeck = [
+    // Encounter 1 (4 cards): Equip 6♦, slay 9♠ (CAP -> ≤8), fight 3♣ BARE to protect CAP, leave 5♥
+    makeCard('diamonds', 6, 0), // Templar Broadsword (ATK 6)
+    makeCard('spades', 9, 0),   // Dread Minotaur (9)
+    makeCard('clubs', 3, 1),    // Mire Slime (3) -> Barehanded lesson!
+    makeCard('hearts', 5, 0),   // Ruby Health Flask (5) -> carries over!
+    // Encounter 2 (3 newly dealt + 5♥ carry-over): 2 Potions lesson + descending CAP ladder (7♠ -> 6♣)
+    makeCard('hearts', 7, 1),   // Sovereign Elixir (7)
+    makeCard('spades', 7, 0),   // Nightwraith (7) -> CAP ≤ 8 allows Armed (-1 HP), CAP -> ≤ 6
+    makeCard('clubs', 6, 1),    // Stone Gargoyle (6) -> CAP ≤ 6 allows Safe Kill (0 HP)!
+    // Encounter 3 (2 final cards + carry-over): Quick finish!
+    makeCard('spades', 4, 0),   // Crypt Spider (4)
+    makeCard('clubs', 2, 1),    // Vampire Bat (2)
+  ];
+
+  const state = {
+    version: 3,
+    seed: 'TUTORIAL',
+    isTutorial: true,
+    puristMode: true,
+    dungeonId: 'tutorial-grounds',
+    dungeonName: 'Proving Grounds',
+    scoreMultiplier: 1.0,
+    boss: null,
+    bossDefeated: false,
+    hp: MAX_HP,
+    maxHp: MAX_HP,
+    deck: scriptedDeck,
+    room: [],
+    discard: [],
+    weapon: null,
+    roomNumber: 0,
+    resolvedInRoom: 0,
+    potionUsedThisRoom: false,
+    fledLastRoom: false,
+    status: 'playing',
+    score: 0,
+    lastCardResolved: null,
+    monstersSlain: 0,
+    monsterValueSlain: 0,
+    cardsCleared: 0,
+    turnsTaken: 0,
+    startedAt: Date.now(),
+    updatedAt: Date.now(),
+    lastEvent: {
+      type: 'start',
+      text: 'Welcome to the Proving Grounds! Follow the guide above the cards.',
+    },
+  };
+
+  return dealRoom(state);
+}
+
+/**
+ * Returns live, adaptive tutorial coaching text and optional target highlight
+ * so the player learns every core rule without ever getting soft-locked.
+ */
+export function getTutorialCoach(state) {
+  if (!state || !state.isTutorial || state.status !== 'playing') return null;
+  const active = getActiveRoomCards(state.room);
+  const hasCard = (id) => active.some((c) => c.id === id);
+
+  // Encounter 1: Equip weapon -> Hit big monster -> Tap Bare directly on weak monster
+  if (state.roomNumber === 1) {
+    if (!state.weapon && hasCard('diamonds-6')) {
+      return {
+        step: 'Lesson 1 · Weapons (DEF/ATK)',
+        text: 'Tap the 6♦ Templar Broadsword to equip it. Your DEF/ATK blocks that much damage from monsters!',
+        highlightCardId: 'diamonds-6',
+      };
+    }
+    if (state.weapon && state.weapon.slain.length === 0 && hasCard('spades-9')) {
+      return {
+        step: 'Lesson 2 · Strike Big First',
+        text: 'A fresh weapon has MAX: ANY. Always hit the biggest foe first—tap the Weapon button (-3 HP) on 9♠!',
+        highlightCardId: 'spades-9',
+        highlightAction: 'weapon',
+      };
+    }
+    if (state.weapon && hasCard('clubs-3')) {
+      return {
+        step: 'Lesson 3 · Why Barehanded Matters',
+        text: 'Look at 3♣: using your sword drops MAX from ≤8 down to 2! Tap its Bare button (-3 HP · Keep MAX) instead to protect your sword.',
+        highlightCardId: 'clubs-3',
+        highlightAction: 'barehanded',
+      };
+    }
+  }
+
+  // Encounter 2: 1-Potion Rule + Descending MAX Ladder
+  if (state.roomNumber === 2) {
+    if (!state.potionUsedThisRoom && hasCard('hearts-7')) {
+      return {
+        step: 'Lesson 4 · 1 Potion Per Encounter',
+        text: 'Only ONE potion heals per encounter—a second is wasted! Drink 7♥ now and leave 5♥ behind as your carry-over card.',
+        highlightCardId: 'hearts-7',
+      };
+    }
+    if (hasCard('spades-7')) {
+      return {
+        step: 'Lesson 5 · Descending MAX Ladder',
+        text: 'Because you protected MAX ≤ 8, tap the Weapon button (-1 HP) on 7♠—lowering MAX to ≤ 6!',
+        highlightCardId: 'spades-7',
+        highlightAction: 'weapon',
+      };
+    }
+    if (hasCard('clubs-6')) {
+      return {
+        step: 'Lesson 5 · Safe Kill',
+        text: 'With DEF/ATK 6 and MAX ≤ 6, tap the Weapon button on 6♣ for a Safe Kill (0 damage taken)!',
+        highlightCardId: 'clubs-6',
+        highlightAction: 'weapon',
+      };
+    }
+  }
+
+  // Encounter 3: Flee tip + Finish
+  return {
+    step: 'Final Lesson · Flee & Victory',
+    text: 'In real dungeons, Slide to Flee before touching any card to send a deadly encounter to the bottom of the deck. Clear the last cards to win!',
+    highlightCardId: null,
+  };
+}
+
+/**
+ * Starts a new Scoundrel dungeon run.
+ * Accepts either a string `seed` (deterministic for sharing with friends!) or a custom RNG function.
+ * When `options.puristMode` is true, enforces strict classic 44-card Scoundrel rules (20 HP, unarmed, no shrines, Boss power 14).
+ */
+export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, options = {}) {
+  if (dungeonId === 'tutorial-grounds') {
+    return createTutorialRun();
+  }
+  const dungeon = getDungeonById(dungeonId);
+  const puristMode = Boolean(options.puristMode);
+  const endlessPreset = dungeon.isEndless ? getEndlessDifficulty(options.endlessDifficulty) : null;
+  let seed;
+  let rng;
+  if (typeof seedOrRng === 'function') {
+    seed = 'CUSTOM';
+    rng = seedOrRng;
+  } else {
+    seed = normalizeSeed(seedOrRng);
+    rng = createSeededRng(`${dungeon.id}:${seed}:${puristMode ? 'purist' : endlessPreset ? endlessPreset.id : 'adv'}`);
+  }
+
+  const runMaxHp = puristMode ? MAX_HP : endlessPreset ? endlessPreset.maxHp : dungeon.maxHp || MAX_HP;
+  const bossValue = puristMode ? 14 : dungeon.bossValue || 14;
+  let deck = createStandardDeck(dungeon.boss, rng, dungeon.biome || 'crypt', bossValue);
+
+  if (dungeon.boss) {
+    const bossIdx = deck.findIndex((c) => c.isBoss);
+    const [bossCard] = deck.splice(bossIdx, 1);
+    deck = shuffle(deck, rng);
+    // Insert boss into the bottom 12 cards (final ~3 encounters)
+    const minPos = Math.max(0, deck.length - 12);
+    const insertPos = minPos + Math.floor(rng() * (deck.length - minPos + 1));
+    deck.splice(insertPos, 0, bossCard);
+  } else {
+    deck = shuffle(deck, rng);
+  }
+
+  // Insert deterministic Sanctuary Shrine cards in Adventure mode (never in Encounter 1)
+  const shrineCount = puristMode ? 0 : endlessPreset ? endlessPreset.shrineCount : dungeon.shrineCount || 0;
+  for (let s = 0; s < shrineCount; s++) {
+    const shrineCard = {
+      id: `shrine-${s + 1}`,
+      suit: 'shrine',
+      value: 0,
+      rank: '✦',
+      type: 'shrine',
+      biome: dungeon.biome || null,
+      artVariant: 0,
+      isBoss: false,
+      bossName: null,
+      bossTitle: null,
+      bossArtKey: null,
+    };
+    // Spread shrines evenly across encounters 2 through final encounters
+    const segSize = Math.floor((deck.length - 6) / Math.max(1, shrineCount));
+    const minIdx = 5 + s * segSize;
+    const maxIdx = Math.min(deck.length - 2, minIdx + Math.max(3, segSize - 1));
+    const pos = minIdx + Math.floor(rng() * (maxIdx - minIdx + 1));
+    deck.splice(pos, 0, shrineCard);
+  }
+
+  // Optional starter blade in Adventure mode on lower difficulties
+  const starterAtk = puristMode ? 0 : endlessPreset ? endlessPreset.starterWeaponAtk : dungeon.starterWeaponAtk || 0;
+  const starterWeapon =
+    starterAtk > 0
+      ? {
+          card: {
+            id: `starter-weapon-${starterAtk}`,
+            suit: 'diamonds',
+            value: starterAtk,
+            rank: String(starterAtk),
+            type: 'weapon',
+            biome: dungeon.biome || null,
+            artVariant: 0,
+            isBoss: false,
+          },
+          slain: [],
+        }
+      : null;
+
+  const state = {
+    version: 3,
+    seed,
+    puristMode,
+    isEndless: Boolean(dungeon.isEndless),
+    endlessDifficulty: endlessPreset ? endlessPreset.id : null,
+    shrinePerWave: shrineCount,
+    waveNumber: 1,
+    endlessScore: 0,
+    dungeonId: dungeon.id,
+    dungeonName: dungeon.name,
+    scoreMultiplier: puristMode ? 1.0 : endlessPreset ? endlessPreset.scoreMultiplier : dungeon.scoreMultiplier || 1.0,
+    boss: dungeon.boss ? { ...dungeon.boss } : null,
+    bossDefeated: false,
+    hp: runMaxHp,
+    maxHp: runMaxHp,
+    deck, // Top of deck is index 0
+    room: [], // Fixed 4-slot encounter array
+    discard: [],
+    weapon: starterWeapon, // { card, slain: [monsterCard, ...] }
+    roomNumber: 0,
+    resolvedInRoom: 0,
+    potionUsedThisRoom: false,
+    fledLastRoom: false,
+    status: 'playing', // 'playing' | 'won' | 'lost'
+    score: 0,
+    lastCardResolved: null,
+    monstersSlain: 0,
+    monsterValueSlain: 0,
+    cardsCleared: 0,
+    turnsTaken: 0,
+    startedAt: Date.now(),
+    updatedAt: Date.now(),
+    lastEvent: {
+      type: 'start',
+      text: starterWeapon
+        ? `Entered ${dungeon.name} with a Starter Blade (ATK ${starterAtk}).`
+        : `Entered ${dungeon.name}. Draw your fate.`,
+    },
+  };
+
+  return dealRoom(state);
+}
+
+export function getActiveRoomCards(room) {
+  return (room || []).filter(Boolean);
+}
+
+export function dealRoom(state) {
+  const next = cloneState(state);
+  // Keep fixed 4-slot array so cards never jump positions when others are cleared
+  const slots = [null, null, null, null];
+  for (let i = 0; i < 4; i++) {
+    if (next.room[i]) slots[i] = next.room[i];
+  }
+  for (let i = 0; i < 4 && next.deck.length > 0; i++) {
+    if (!slots[i]) {
+      slots[i] = next.deck.shift();
+    }
+  }
+  next.room = slots;
+  next.roomNumber += 1;
+  next.resolvedInRoom = 0;
+  next.potionUsedThisRoom = false;
+  next.updatedAt = Date.now();
+  return checkEndCondition(next);
+}
+
+export function canFlee(state) {
+  if (state.status !== 'playing') return false;
+  if (state.fledLastRoom) return false;
+  if (state.resolvedInRoom > 0) return false;
+  // Need a full encounter of 4 active cards and at least 1 card in deck
+  return getActiveRoomCards(state.room).length === 4 && state.deck.length > 0;
+}
+
+export function fleeRoom(state) {
+  if (!canFlee(state)) {
+    return { state, ok: false, reason: 'Cannot flee right now.' };
+  }
+  const next = cloneState(state);
+  // Official rule: place all 4 encounter cards on the bottom of the deck
+  next.deck.push(...getActiveRoomCards(next.room));
+  next.room = [null, null, null, null];
+  next.fledLastRoom = true;
+  next.resolvedInRoom = 0;
+  next.potionUsedThisRoom = false;
+  next.turnsTaken += 1;
+
+  // Deal a brand new encounter of 4
+  for (let i = 0; i < 4 && next.deck.length > 0; i++) {
+    next.room[i] = next.deck.shift();
+  }
+  next.roomNumber += 1;
+  next.lastEvent = {
+    type: 'flee',
+    text: 'You fled! The 4 cards retreat to the bottom of the deck.',
+  };
+  next.updatedAt = Date.now();
+  return { state: next, ok: true };
+}
+
+/**
+ * Returns the maximum monster value the currently equipped weapon can still strike,
+ * or Infinity if the weapon has not yet slain any monster, or null if no weapon is equipped.
+ */
+export function getWeaponMaxTarget(weapon) {
+  if (!weapon) return null;
+  if (!weapon.slain || weapon.slain.length === 0) return Infinity;
+  const lastSlain = weapon.slain[weapon.slain.length - 1];
+  return lastSlain.value - 1; // Strictly lower than the last slain monster
+}
+
+export function canUseWeaponOnMonster(weapon, monsterCard) {
+  if (!weapon || !monsterCard || monsterCard.type !== 'monster') return false;
+  const maxTarget = getWeaponMaxTarget(weapon);
+  return monsterCard.value <= maxTarget;
+}
+
+export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
+  if (!monsterCard || monsterCard.type !== 'monster') return 0;
+  if (useWeapon && canUseWeaponOnMonster(state.weapon, monsterCard)) {
+    return Math.max(0, monsterCard.value - state.weapon.card.value);
+  }
+  return monsterCard.value;
+}
+
+/**
+ * Resolves a card in the current room.
+ * For monsters, `options.mode` can be 'weapon' or 'barehanded'.
+ */
+export function resolveCard(state, cardId, options = {}) {
+  if (state.status !== 'playing') {
+    return { state, ok: false, reason: 'Game is already over.' };
+  }
+
+  const idx = state.room.findIndex((c) => c && c.id === cardId);
+  if (idx === -1) {
+    return { state, ok: false, reason: 'Card not found in encounter.' };
+  }
+
+  const next = cloneState(state);
+  const card = next.room[idx];
+  next.room[idx] = null; // Leave slot empty in place so other cards never shift!
+  next.turnsTaken += 1;
+  next.resolvedInRoom += 1;
+  next.fledLastRoom = false; // Once you act in a room, you may flee the next room
+  next.lastCardResolved = card;
+
+  let deltaHp = 0;
+
+  if (card.type === 'weapon') {
+    if (next.weapon) {
+      next.discard.push(next.weapon.card, ...next.weapon.slain);
+    }
+    next.weapon = { card, slain: [] };
+    next.lastEvent = {
+      type: 'weapon',
+      card,
+      text: `Equipped ${card.rank}♦ Weapon (Power ${card.value}).`,
+    };
+  } else if (card.type === 'potion') {
+    next.discard.push(card);
+    if (next.potionUsedThisRoom) {
+      next.lastEvent = {
+        type: 'potion-wasted',
+        card,
+        deltaHp: 0,
+        text: `Potion wasted! Only one potion heals per room.`,
+      };
+    } else {
+      const prevHp = next.hp;
+      next.hp = Math.min(next.maxHp, next.hp + card.value);
+      deltaHp = next.hp - prevHp;
+      next.potionUsedThisRoom = true;
+      next.lastEvent = {
+        type: 'potion',
+        card,
+        deltaHp,
+        text:
+          deltaHp > 0
+            ? `Drank ${card.rank}♥ Potion (+${deltaHp} HP).`
+            : `Drank ${card.rank}♥ Potion (already at max HP).`,
+      };
+    }
+  } else if (card.type === 'shrine') {
+    next.discard.push(card);
+    if (options.shrineChoice === 'reforge') {
+      if (next.weapon) {
+        const boosted = Math.min(10, next.weapon.card.value + 2);
+        next.weapon.card.value = boosted;
+        next.weapon.card.rank = String(boosted);
+        next.weapon.slain = []; // Reset durability CAP back to ANY!
+        next.lastEvent = {
+          type: 'shrine-reforge',
+          card,
+          text: `Shrine reforged your blade to DEF/ATK ${boosted} (MAX restored to ANY)!`,
+        };
+      } else {
+        next.weapon = {
+          card: {
+            id: `shrine-blade-${next.turnsTaken}`,
+            suit: 'diamonds',
+            value: 6,
+            rank: '6',
+            type: 'weapon',
+            biome: card.biome || null,
+            artVariant: 0,
+            isBoss: false,
+          },
+          slain: [],
+        };
+        next.lastEvent = {
+          type: 'shrine-reforge',
+          card,
+          text: `Shrine forged a Sanctuary Blade (DEF/ATK 6, MAX ANY)!`,
+        };
+      }
+    } else {
+      const prevHp = next.hp;
+      next.hp = next.maxHp;
+      deltaHp = next.hp - prevHp;
+      next.lastEvent = {
+        type: 'shrine-heal',
+        card,
+        deltaHp,
+        text: `Shrine restored your vitality to Full HP (${next.maxHp}/${next.maxHp})!`,
+      };
+    }
+  } else if (card.type === 'monster') {
+    const wantsWeapon = options.mode !== 'barehanded';
+    const eligible = canUseWeaponOnMonster(next.weapon, card);
+    const usedWeapon = wantsWeapon && eligible;
+
+    let damage;
+    if (usedWeapon) {
+      damage = Math.max(0, card.value - next.weapon.card.value);
+      next.weapon.slain.push(card);
+    } else {
+      damage = card.value;
+      next.discard.push(card);
+    }
+
+    next.hp -= damage;
+    deltaHp = -damage;
+    if (next.hp > 0) {
+      next.monstersSlain += 1;
+      next.monsterValueSlain = (next.monsterValueSlain || 0) + card.value;
+    }
+
+    if (card.isBoss && next.hp > 0) {
+      next.bossDefeated = true;
+    }
+
+    const label = card.isBoss ? card.bossName : `${card.rank}${card.suit === 'spades' ? '♠' : '♣'}`;
+    next.lastEvent = {
+      type: usedWeapon ? 'combat-weapon' : 'combat-bare',
+      card,
+      damage,
+      deltaHp,
+      usedWeapon,
+      isBoss: card.isBoss,
+      text: usedWeapon
+        ? damage === 0
+          ? `Cleanly slew ${label} with ${next.weapon.card.rank}♦!`
+          : `Fought ${label} with ${next.weapon.card.rank}♦ (-${damage} HP).`
+        : `Fought ${label} barehanded (-${damage} HP).`,
+    };
+  }
+
+  if (next.hp > 0) {
+    next.cardsCleared = (next.cardsCleared || 0) + 1;
+    if (card.type === 'monster') {
+      const waveMult = next.isEndless ? 1 + ((next.waveNumber || 1) - 1) * 0.2 : 1;
+      const diffMult = next.isEndless ? next.scoreMultiplier || 1.0 : 1.0;
+      const rarityBonus = card.rarity === 'mythic' ? 150 : card.rarity === 'rare' ? 60 : 0;
+      const killPts = Math.round((card.value * (next.isEndless ? 18 : 15) * waveMult + rarityBonus) * diffMult);
+      next.endlessScore = (next.endlessScore || 0) + killPts;
+      if (next.lastEvent) {
+        next.lastEvent.killPoints = killPts;
+      }
+    }
+  }
+
+  // Endless Mode: seamlessly replenish an infinite stack of fresh cards when deck dips below 12!
+  if (next.isEndless && next.hp > 0 && next.deck.length < 12) {
+    appendEndlessWave(next);
+  }
+
+  // Live score update
+  next.score = calculateScore(next);
+
+  // Check defeat immediately
+  if (next.hp <= 0) {
+    next.status = 'lost';
+    next.score = calculateScore(next);
+    next.updatedAt = Date.now();
+    return { state: next, ok: true, deltaHp };
+  }
+
+  // Check if encounter transition or win should happen
+  // Official rule: When 1 card remains in the encounter AND deck still has cards,
+  // carry that 1 card over in its slot and deal 3 new cards into the empty slots.
+  const activeCount = getActiveRoomCards(next.room).length;
+  if (activeCount === 1 && next.deck.length > 0) {
+    const progressed = dealRoom(next);
+    progressed.lastEvent = next.lastEvent;
+    return { state: progressed, ok: true, deltaHp, roomAdvanced: true };
+  }
+
+  // If deck is empty and encounter is empty -> Victory!
+  const checked = checkEndCondition(next);
+  checked.updatedAt = Date.now();
+  return { state: checked, ok: true, deltaHp };
+}
+
+export function checkEndCondition(state) {
+  if (state.status !== 'playing') return state;
+
+  if (state.hp <= 0) {
+    state.status = 'lost';
+    state.score = calculateScore(state);
+    return state;
+  }
+
+  if (!state.isEndless && state.deck.length === 0 && getActiveRoomCards(state.room).length === 0) {
+    state.status = 'won';
+    if (state.boss) {
+      state.bossDefeated = true;
+    }
+    state.score = calculateScore(state);
+    return state;
+  }
+
+  return state;
+}
+
+export function appendEndlessWave(state) {
+  const nextWave = (state.waveNumber || 1) + 1;
+  state.waveNumber = nextWave;
+  const rng = createSeededRng(`${state.dungeonId}:${state.seed}:wave:${nextWave}`);
+  // Rotate biomes across endless waves for maximum visual & Bestiary variety!
+  const biomes = ['crypt', 'desert', 'swamp', 'foundry', 'verdant', 'astral'];
+  const waveBiome = biomes[(nextWave - 1) % biomes.length];
+  let waveDeck = createStandardDeck(null, rng, waveBiome, 14, nextWave, `w${nextWave}-`);
+  waveDeck = shuffle(waveDeck, rng);
+
+  const waveShrines = state.puristMode ? 0 : typeof state.shrinePerWave === 'number' ? state.shrinePerWave : 2;
+  for (let s = 0; s < waveShrines; s++) {
+    const shrineCard = {
+      id: `w${nextWave}-shrine-${s + 1}`,
+      suit: 'shrine',
+      value: 0,
+      rank: '✦',
+      type: 'shrine',
+      rarity: 'common',
+      biome: waveBiome,
+      artVariant: 0,
+      isBoss: false,
+      bossName: null,
+      bossTitle: null,
+      bossArtKey: null,
+    };
+    const segSize = Math.floor((waveDeck.length - 6) / Math.max(1, waveShrines));
+    const pos = 5 + s * segSize + Math.floor(rng() * Math.max(3, segSize - 1));
+    waveDeck.splice(Math.min(waveDeck.length, pos), 0, shrineCard);
+  }
+
+  state.deck.push(...waveDeck);
+  return state;
+}
+
+export function calculateScore(state) {
+  if (state.isEndless) {
+    return Math.max(0, Math.round(state.endlessScore || 0));
+  }
+  // Rewarding, always-positive Roguelike Dungeon Score:
+  // - Cards Cleared: +10 each
+  // - Monsters Slain: +15 per monster strength point (e.g. Ace 14 = +210)
+  // - Boss Defeated Bonus: +300
+  // - Dungeon Victory Bonus: +500 + (35 * remaining HP) + (25 * final potion if ending at 20 HP on a potion)
+  const cardsPts = (state.cardsCleared || 0) * 10;
+  const monsterPts =
+    typeof state.monsterValueSlain === 'number'
+      ? state.monsterValueSlain * 15
+      : (state.monstersSlain || 0) * 80;
+  const bossPts = state.bossDefeated ? 300 : 0;
+
+  let victoryPts = 0;
+  if (state.status === 'won') {
+    victoryPts = 500 + Math.max(0, state.hp) * 35;
+    if (
+      state.hp === state.maxHp &&
+      state.lastCardResolved &&
+      state.lastCardResolved.type === 'potion'
+    ) {
+      victoryPts += state.lastCardResolved.value * 25;
+    }
+  }
+
+  const mult = state.scoreMultiplier || 1.0;
+  return Math.max(0, Math.round((cardsPts + monsterPts + bossPts + victoryPts) * mult));
+}
+
+export function getCardsRemainingCount(state) {
+  return (state.deck?.length || 0) + getActiveRoomCards(state.room).length;
+}
+
+function cloneState(state) {
+  return JSON.parse(JSON.stringify(state));
+}

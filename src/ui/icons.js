@@ -1,0 +1,42 @@
+// Bespoke Dark-Fantasy Inline SVG Icon Library (Zero Emojis / Emoticons)
+
+export function iconSvg(name, className = 'ui-icon') {
+  const paths = {
+    menu: `<path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
+    close: `<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
+    sword: `<path fill="currentColor" d="M19.5 3.5 14 4.5 6.8 11.7 5 9.9 3.6 11.3l2.1 2.1-2.5 2.5 1.9 1.9 2.5-2.5 2.1 2.1 1.4-1.4-1.8-1.8 7.2-7.2 1-5.5Z"/>`,
+    swords: `<path fill="currentColor" d="M20 4l-4.8.8-3.2 3.2-3.2-3.2L4 4l.8 4.8 3.2 3.2-2.2 2.2-1.3-1.3-1.3 1.3 1.8 1.8-1.7 1.7 1.5 1.5 1.7-1.7 1.8 1.8 1.3-1.3-1.3-1.3L12 14.8l3.7 3.7-1.3 1.3 1.3 1.3 1.8-1.8 1.7 1.7 1.5-1.5-1.7-1.7 1.8-1.8-1.3-1.3-1.3 1.3-2.2-2.2 3.2-3.2L20 4Z"/>`,
+    fist: `<path fill="currentColor" d="M7 9V5.5a1.5 1.5 0 0 1 3 0V8h1V4.5a1.5 1.5 0 0 1 3 0V8h1V5.5a1.5 1.5 0 0 1 3 0V9h.5A2.5 2.5 0 0 1 21 11.5v2.2c0 3.5-2.8 6.3-6.3 6.3h-4.4C6.8 20 4 17.2 4 13.7V11a2 2 0 0 1 2-2h1Z"/>`,
+    heart: `<path fill="currentColor" d="M12 21s-8.2-5.3-8.2-11.3A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 8.2 3.5C20.2 15.7 12 21 12 21Z"/>`,
+    shield: `<path fill="currentColor" d="M12 2 4 5.5v5.8c0 5.1 3.4 9.7 8 10.7 4.6-1 8-5.6 8-10.7V5.5L12 2Z"/>`,
+    skull: `<path fill="currentColor" d="M12 2.5c-4.7 0-8.5 3.4-8.5 7.7 0 2.6 1.4 4.9 3.5 6.3V19a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 17 19v-2.5c2.1-1.4 3.5-3.7 3.5-6.3 0-4.3-3.8-7.7-8.5-7.7ZM9 12a1.6 1.6 0 1 1 0-3.2A1.6 1.6 0 0 1 9 12Zm6 0a1.6 1.6 0 1 1 0-3.2A1.6 1.6 0 0 1 15 12Zm-4 5.5v-2h2v2h-2Z"/>`,
+    crown: `<path fill="currentColor" d="M3 18h18v2H3v-2Zm0-2L5 7l4.5 4L12 5l2.5 6L19 7l2 9H3Z"/>`,
+    lock: `<path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v8A1.5 1.5 0 0 1 18.5 21h-13A1.5 1.5 0 0 1 4 19.5v-8A1.5 1.5 0 0 1 5.5 10H7Zm2 0h6V7a3 3 0 0 0-6 0v3Z"/>`,
+    check: `<path d="M5 12.5 9.5 17 19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+    flee: `<path fill="currentColor" d="M13.5 5.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM9.8 9.2l-3.6 2.1 1 1.7 2.4-1.3-.9 4.1-3.2 2.4 1.2 1.6 3.9-2.9.6-2.5 2.4 2.1v4h2v-5.2l-2.8-2.5.7-3 1.9 1.6 2.8-.6-.4-1.9-2 .4-2.5-2.3a2 2 0 0 0-3.5.2Z"/>`,
+    map: `<path fill="currentColor" d="M3 6.2 8.8 4l6.4 2.2L21 4v13.8L15.2 20l-6.4-2.2L3 20V6.2Zm6.8.1v10l4.4 1.5v-10L9.8 6.3Z"/>`,
+    palette: `<path fill="currentColor" d="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 1.8-4.2 1.5 1.5 0 0 1 1.1-2.5H18a3 3 0 0 0 3-3c0-4.6-4-8.3-9-8.3ZM7.5 11a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8Zm3-3a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8Zm4 0a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8Zm2.8 3.2a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8Z"/>`,
+    save: `<path fill="currentColor" d="M5 3h11l3 3v15H5V3Zm3 2v5h8V5H8Zm1 9v5h6v-5H9Z"/>`,
+    book: `<path fill="currentColor" d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v17H6.5A2.5 2.5 0 0 0 4 22V5.5Zm16 0A2.5 2.5 0 0 0 17.5 3H13v17h4.5a2.5 2.5 0 0 1 2.5 2V5.5Z"/>`,
+    soundOn: `<path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4Zm11.5 3a3.5 3.5 0 0 0-1.8-3.1v6.2a3.5 3.5 0 0 0 1.8-3.1Zm0-7.5v2.1a6 6 0 0 1 0 10.8v2.1a8 8 0 0 0 0-15Z"/>`,
+    soundOff: `<path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4Zm12.3 3 2.8-2.8-1.4-1.4-2.8 2.8-2.8-2.8-1.4 1.4 2.8 2.8-2.8 2.8 1.4 1.4 2.8-2.8 2.8 2.8 1.4-1.4-2.8-2.8Z"/>`,
+    cards: `<path fill="currentColor" d="M7 4h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm-3 3H3a1 1 0 0 0-1 1v11a2 2 0 0 0 2 2h9v-1H4V7Z"/>`,
+    trophy: `<path fill="currentColor" d="M6 3h12v3h3v3a4 4 0 0 1-4 4h-.7A5.5 5.5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5.5 5.5 0 0 1 7.7 13H7a4 4 0 0 1-4-4V6h3V3Zm-1 5v1a2 2 0 0 0 2 2V8H5Zm14 0h-2v3a2 2 0 0 0 2-2V8Z"/>`,
+    sparkle: `<path fill="currentColor" d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2Z"/>`,
+    play: `<path fill="currentColor" d="M7 5v14l12-7L7 5Z"/>`,
+    bolt: `<path fill="currentColor" d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/>`,
+    flame: `<path fill="currentColor" d="M12.5 2.5c2.6 3 4.8 5.8 4.8 9.2a5.3 5.3 0 0 1-10.6 0c0-2.1 1-4.1 2.2-5.7.2 1.5 1 2.4 2 2.7-.6-2.2.2-4.5 1.6-6.2Z"/>`,
+    trident: `<path fill="currentColor" d="M12 2l2 3.2-1 .8V11h2.4l.4-4.2-1-.6L17 3l2 3.2-1 .6L17.4 13H13v9h-2v-9H6.6L6 6.8l-1-.6L7 3l2.2 3.2-1 .6.4 4.2H11V6l-1-.8L12 2Z"/>`,
+    sun: `<path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5 1.4 3h-2.8L12 2Zm0 20-1.4-3h2.8L12 22ZM2 12l3-1.4v2.8L2 12Zm20 0-3 1.4v-2.8L22 12ZM4.9 4.9l3.1 1.1-2 2-1.1-3.1Zm14.2 14.2-3.1-1.1 2-2 1.1 3.1Zm0-14.2-1.1 3.1-2-2 3.1-1.1ZM4.9 19.1l1.1-3.1 2 2-3.1 1.1Z"/>`,
+    leaf: `<path fill="currentColor" d="M19.5 4.5C13 4.5 7 7.5 5 14c-.6 1.9-.4 3.8.5 5.3l2.1-2.1c2.4-2.4 5.4-4.2 8.7-5.1-3.1 1.5-5.7 3.7-7.7 6.4 2.8.8 6.1.3 8.4-2 3.1-3.1 3.5-8.2 2.5-12Z"/>`,
+    moon: `<path fill="currentColor" d="M14.8 3.2A8.8 8.8 0 1 0 20.8 15a7 7 0 0 1-6-11.8Z"/>`,
+    gift: `<path fill="currentColor" d="M4 9h16v3H4V9Zm1 4h6v7H5v-7Zm8 0h6v7h-6v-7ZM9.5 4A2.5 2.5 0 0 0 7 6.5c0 .9.5 1.6 1.2 2H11V6.5C11 5.1 10.3 4 9.5 4Zm5 0c-.8 0-1.5 1.1-1.5 2.5v2h2.8c.7-.4 1.2-1.1 1.2-2A2.5 2.5 0 0 0 14.5 4Z"/>`,
+    share: `<path fill="currentColor" d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.9a3 3 0 0 0 0-2.6l6.7-3.9A3 3 0 1 0 15 5a3 3 0 0 0 .1.7L8.4 9.6a3 3 0 1 0 0 4.8l6.7 3.9A3 3 0 1 0 18 16Z"/>`,
+    dice: `<path fill="currentColor" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3.5 5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm7 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM12 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm-3.5 5.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm7 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/>`,
+    copy: `<path fill="currentColor" d="M8 4h10a2 2 0 0 1 2 2v11h-2V6H8V4ZM5 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2Z"/>`,
+    undo: `<path fill="currentColor" d="M9.5 6.5 4 11.5l5.5 5v-3.2c4.1 0 6.8 1.3 8.8 4.2-.6-4.5-3.2-8.2-8.8-8.8V6.5Z"/>`,
+    codex: `<path fill="currentColor" d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm1 3v12h9V6H7Zm2 2.5h5v1.5H9V8.5Zm0 3h5V13H9v-1.5Zm0 3h3.5V16H9v-1.5Z"/>`,
+    infinity: `<path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M18.2 15.8c2 0 3.5-1.7 3.5-3.8s-1.5-3.8-3.5-3.8c-2.8 0-4.7 3.8-6.2 3.8S8.6 8.2 5.8 8.2c-2 0-3.5 1.7-3.5 3.8s1.5 3.8 3.5 3.8c2.8 0 4.7-3.8 6.2-3.8s3.4 3.8 6.2 3.8Z"/>`,
+  };
+  return `<svg class="${className}" viewBox="0 0 24 24" aria-hidden="true">${paths[name] || ''}</svg>`;
+}
