@@ -581,9 +581,8 @@ function renderGameTable() {
     });
   });
 
-  // Bottom bar: compact Map on left + Slide-to-Flee on right
+  // Bottom bar: Menu + Undo + Slide-to-Flee (click button on PC)
   const fleeAllowed = canFlee(run);
-  dom.btnTableMap.innerHTML = `${iconSvg('map', 'btn-ico')} <span>Map</span>`;
   updateSlideFleeState(fleeAllowed, run);
 }
 
