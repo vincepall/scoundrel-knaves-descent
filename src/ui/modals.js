@@ -486,13 +486,17 @@ export function renderResultModal({
     </div>
   `;
 
+  const diffName = runState.puristMode
+    ? 'Purist'
+    : (runState.endlessDifficulty || 'adventurer').replace(/^\w/, (c) => c.toUpperCase());
+
   const leaderboardHtml =
     runState.isEndless && Array.isArray(endlessBoard) && endlessBoard.length > 0
       ? `
         <div class="endless-board">
           <div class="endless-board-head">
-            <span>${iconSvg('trophy', 'inline-ico')} Endless Leaderboard</span>
-            <span class="endless-board-sub">Top ${endlessBoard.length} Runs</span>
+            <span>${iconSvg('trophy', 'inline-ico')} Endless Leaderboard · ${esc(diffName)}</span>
+            <span class="endless-board-sub">Top ${endlessBoard.length}</span>
           </div>
           <div class="endless-board-rows">
             ${endlessBoard

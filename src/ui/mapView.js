@@ -221,7 +221,10 @@ export function renderMapView({
   }
 
   if (selected.isEndless) {
-    const board = Array.isArray(profile.endlessLeaderboard) ? profile.endlessLeaderboard : [];
+    const activeDiff = profile.puristMode ? 'purist' : endlessDifficulty || 'adventurer';
+    const board = (Array.isArray(profile.endlessLeaderboard) ? profile.endlessLeaderboard : [])
+      .filter((row) => (row.difficulty || 'adventurer') === activeDiff)
+      .sort((a, b) => (b.score || 0) - (a.score || 0));
     const topScore = board.length > 0 ? Number(board[0].score || 0).toLocaleString() : null;
     chips.push(`
       <button type="button" class="detail-chip is-gold" data-action="open-endless-board" title="View Endless Leaderboard">

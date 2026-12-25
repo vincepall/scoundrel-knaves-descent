@@ -36,6 +36,7 @@ import {
   loadFromSlot,
   deleteSaveSlot,
   recordEndlessRun,
+  getEndlessBoardForDifficulty,
   resetAllProgress,
 } from './game/storage.js';
 import {
@@ -1495,19 +1496,35 @@ function openSavesModal(mode = 'both') {
 }
 
 function openEndlessBoardModal() {
-  const board = Array.isArray(appState.profile.endlessLeaderboard)
-    ? appState.profile.endlessLeaderboard
-    : [];
-  openModal('endless-board', 'Endless Leaderboard', () => {
+  let activeDiff = appState.profile.puristMode ? 'purist' : appState.endlessDifficulty || 'adventurer';
+  const tabs = appState.profile.puristMode
+    ? [{ id: 'purist', label: 'Purist' }]
+    : [
+        { id: 'novice', label: 'Novice' },
+        { id: 'adventurer', label: 'Adventurer' },
+        { id: 'veteran', label: 'Veteran' },
+        { id: 'legend', label: 'Legend' },
+      ];
+
+  const render = () => {
+    const board = getEndlessBoardForDifficulty(appState.profile, activeDiff);
+    const tabsHtml = tabs
+      .map(
+        (t) =>
+          `<button type="button" class="seg-tab ${t.id === activeDiff ? 'active' : ''}" data-board-diff="${t.id}">${t.label}</button>`
+      )
+      .join('');
+    const activeLabel = tabs.find((t) => t.id === activeDiff)?.label || activeDiff;
     dom.modalBody.innerHTML = `
+      <div class="seg-tabs">${tabsHtml}</div>
       <div class="endless-board">
         <div class="endless-board-head">
-          <span>${iconSvg('trophy', 'inline-ico')} The Unbound Rift</span>
+          <span>${iconSvg('trophy', 'inline-ico')} ${esc(activeLabel)} Leaderboard</span>
           <span class="endless-board-sub">${board.length > 0 ? `Top ${board.length} Runs` : 'No Runs Yet'}</span>
         </div>
         ${
           board.length > 0
-            ? `<div class="endless-board-rows" style="max-height:52dvh;">
+            ? `<div class="endless-board-rows" style="max-height:50dvh;">
                 ${board
                   .map(
                     (row, i) => `
@@ -1521,11 +1538,19 @@ function openEndlessBoardModal() {
                   )
                   .join('')}
               </div>`
-            : `<div class="endless-empty-note" style="padding:10px 2px;">Enter The Unbound Rift to set your first Endless high score.</div>`
+            : `<div class="endless-empty-note" style="padding:10px 2px;">No ${esc(activeLabel)} runs recorded yet. Enter The Unbound Rift to set your first record!</div>`
         }
       </div>
     `;
-  });
+    dom.modalBody.querySelectorAll('[data-board-diff]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeDiff = btn.dataset.boardDiff;
+        render();
+      });
+    });
+  };
+
+  openModal('endless-board', 'Endless Leaderboard', render);
 }
 
 function openDungeonDetailsModal(dungeon) {

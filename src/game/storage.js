@@ -88,12 +88,26 @@ export function saveProfile(profile) {
   return safeWriteJson(STORAGE_KEYS.PROFILE, profile);
 }
 
+export function getEndlessBoardForDifficulty(profile, difficultyId = 'adventurer') {
+  const all = Array.isArray(profile?.endlessLeaderboard) ? profile.endlessLeaderboard : [];
+  return all
+    .filter((row) => (row.difficulty || 'adventurer') === difficultyId)
+    .sort((a, b) => (b.score || 0) - (a.score || 0) || (b.slain || 0) - (a.slain || 0))
+    .slice(0, 10);
+}
+
 export function recordEndlessRun(profile, runState) {
-  const board = Array.isArray(profile.endlessLeaderboard) ? [...profile.endlessLeaderboard] : [];
-  const prevBest = board.length > 0 ? board[0].score : -1;
+  const diffId = runState.puristMode ? 'purist' : runState.endlessDifficulty || 'adventurer';
+  const all = Array.isArray(profile.endlessLeaderboard) ? [...profile.endlessLeaderboard] : [];
+  const sameDiff = all
+    .filter((row) => (row.difficulty || 'adventurer') === diffId)
+    .sort((a, b) => (b.score || 0) - (a.score || 0) || (b.slain || 0) - (a.slain || 0));
+  const others = all.filter((row) => (row.difficulty || 'adventurer') !== diffId);
+  const prevBest = sameDiff.length > 0 ? sameDiff[0].score : -1;
   const entryId = `endless-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   const entry = {
     id: entryId,
+    difficulty: diffId,
     score: runState.score || 0,
     wave: runState.waveNumber || 1,
     encounters: runState.roomNumber || 1,
@@ -101,14 +115,15 @@ export function recordEndlessRun(profile, runState) {
     seed: runState.seed || 'RANDOM',
     date: Date.now(),
   };
-  board.push(entry);
-  board.sort((a, b) => b.score - a.score || b.slain - a.slain);
-  const trimmed = board.slice(0, 10);
-  profile.endlessLeaderboard = trimmed;
+  sameDiff.push(entry);
+  sameDiff.sort((a, b) => b.score - a.score || b.slain - a.slain);
+  const trimmedDiff = sameDiff.slice(0, 10);
+  profile.endlessLeaderboard = [...others, ...trimmedDiff];
   return {
     entryId,
+    difficulty: diffId,
     isNewRecord: entry.score > prevBest && entry.score > 0,
-    board: trimmed,
+    board: trimmedDiff,
   };
 }
 
