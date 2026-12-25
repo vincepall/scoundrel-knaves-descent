@@ -1,5 +1,5 @@
 // Offline-First Service Worker for Scroundrel (GitHub Pages subpath-safe)
-const CACHE_NAME = 'scroundrel-v61';
+const CACHE_NAME = 'scroundrel-v62';
 const ASSETS = [
   './',
   './index.html',
@@ -44,6 +44,29 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  const isCodeOrDoc =
+    event.request.mode === 'navigate' ||
+    /\.(html|js|css|webmanifest)$/i.test(url.pathname) ||
+    url.pathname.endsWith('/');
+
+  if (isCodeOrDoc) {
+    // Network-first for code & HTML so updates appear immediately online, with offline cache fallback
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Cache-first for static artwork assets (fast & offline-ready)
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;

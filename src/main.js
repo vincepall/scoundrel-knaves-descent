@@ -692,20 +692,25 @@ function wireSlideToFlee() {
     dom.slideFlee.setAttribute('aria-valuenow', String(pct));
   };
 
+  const resetThumb = () => {
+    dom.slideFleeThumb.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+    dom.slideFleeFill.style.transition = 'width 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+    dom.slideFleeThumb.style.transform = 'translateX(0px)';
+    dom.slideFleeFill.style.width = '0%';
+    dom.slideFlee.setAttribute('aria-valuenow', '0');
+  };
+
   const onUp = (e) => {
     if (!dragging) return;
     dragging = false;
     dom.slideFlee.classList.remove('dragging');
-    dom.slideFlee.releasePointerCapture?.(e.pointerId);
+    try {
+      dom.slideFlee.releasePointerCapture?.(e.pointerId);
+    } catch {}
     const ratio = currentX / maxTravel;
+    resetThumb();
     if (ratio >= 0.76) {
       handleFlee();
-    } else {
-      dom.slideFleeThumb.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
-      dom.slideFleeFill.style.transition = 'width 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
-      dom.slideFleeThumb.style.transform = 'translateX(0px)';
-      dom.slideFleeFill.style.width = '0%';
-      dom.slideFlee.setAttribute('aria-valuenow', '0');
     }
   };
 
@@ -713,6 +718,12 @@ function wireSlideToFlee() {
   dom.slideFlee.addEventListener('pointermove', onMove);
   dom.slideFlee.addEventListener('pointerup', onUp);
   dom.slideFlee.addEventListener('pointercancel', onUp);
+  dom.slideFlee.addEventListener('lostpointercapture', () => {
+    if (!dragging) return;
+    dragging = false;
+    dom.slideFlee.classList.remove('dragging');
+    resetThumb();
+  });
   dom.slideFlee.addEventListener('click', () => {
     if (!isDesktopLayout()) return;
     if (!appState.activeRun || !canFlee(appState.activeRun)) return;
@@ -1619,6 +1630,12 @@ function wireEvents() {
 
 function registerServiceWorker() {
   if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloaded) return;
+      reloaded = true;
+      window.location.reload();
+    });
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 }
