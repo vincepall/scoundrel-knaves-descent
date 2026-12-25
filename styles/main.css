@@ -2344,7 +2344,8 @@ body[data-deck="borderless-canvas"] .play-card {
 
 .seg-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 5px;
   background: linear-gradient(180deg, rgba(12, 9, 18, 0.98), rgba(20, 15, 28, 0.98));
   padding: 4px;
