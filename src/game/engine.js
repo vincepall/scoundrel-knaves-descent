@@ -91,6 +91,9 @@ export function createStandardDeck(
     monsterMythic: shuffleRange(TIER_POOL_SIZES.monsterMythic),
     weaponLow: shuffleRange(TIER_POOL_SIZES.weaponLow),
     weaponHigh: shuffleRange(TIER_POOL_SIZES.weaponHigh),
+    eclipseMonster: shuffleRange(6),
+    eclipseWeapon: shuffleRange(4),
+    eclipsePotion: shuffleRange(3),
   };
   const cursors = {
     monsterLow: 0,
@@ -100,6 +103,9 @@ export function createStandardDeck(
     monsterMythic: 0,
     weaponLow: 0,
     weaponHigh: 0,
+    eclipseMonster: 0,
+    eclipseWeapon: 0,
+    eclipsePotion: 0,
   };
 
   const nextArtIndex = (poolKey) => {
@@ -133,18 +139,37 @@ export function createStandardDeck(
         } else if (value >= 5 && roll < mythicChance + rareChance && cursors.monsterRare < tierPools.monsterRare.length) {
           rarity = 'rare';
           artVariant = nextArtIndex('monsterRare');
+        } else if (
+          biome === 'eclipse' &&
+          cursors.eclipseMonster < tierPools.eclipseMonster.length &&
+          rng() < 0.45
+        ) {
+          // Each of Chapter 2's 6 signature monsters appears at most ONCE per run (zero repeats!)
+          useBiomeArt = true;
+          artVariant = nextArtIndex('eclipseMonster');
         } else {
-          useBiomeArt = hasBiome && (biome === 'eclipse' ? rng() < 0.85 : rng() < 0.52);
+          useBiomeArt = hasBiome && biome !== 'eclipse' && rng() < 0.52;
           if (value <= 5) artVariant = nextArtIndex('monsterLow');
           else if (value <= 9) artVariant = nextArtIndex('monsterMid');
           else artVariant = nextArtIndex('monsterHigh');
         }
       } else if (type === 'weapon') {
-        useBiomeArt = hasBiome && (biome === 'eclipse' ? true : rng() < 0.42);
-        artVariant = value <= 5 ? nextArtIndex('weaponLow') : nextArtIndex('weaponHigh');
+        if (
+          biome === 'eclipse' &&
+          cursors.eclipseWeapon < tierPools.eclipseWeapon.length &&
+          rng() < 0.65
+        ) {
+          useBiomeArt = true;
+          artVariant = nextArtIndex('eclipseWeapon');
+        } else {
+          useBiomeArt = hasBiome && biome !== 'eclipse' && rng() < 0.42;
+          artVariant = value <= 5 ? nextArtIndex('weaponLow') : nextArtIndex('weaponHigh');
+        }
       } else if (type === 'potion' && biome === 'eclipse') {
-        useBiomeArt = true;
-        artVariant = value;
+        if (cursors.eclipsePotion < tierPools.eclipsePotion.length && rng() < 0.55) {
+          useBiomeArt = true;
+          artVariant = nextArtIndex('eclipsePotion');
+        }
       }
 
       deck.push({

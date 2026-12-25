@@ -244,9 +244,9 @@ function resolveCardEntry(card) {
     const b = BIOME_ROSTER[card.biome];
     if (b.directFiles) {
       const idx = typeof card.artVariant === 'number' ? Math.abs(card.artVariant) : card.value || 0;
-      if (card.type === 'monster') return b.monsters[(idx + card.value) % b.monsters.length];
-      if (card.type === 'weapon') return b.weapons[(idx + card.value) % b.weapons.length];
-      if (card.type === 'potion' && b.potions) return b.potions[card.value % b.potions.length];
+      if (card.type === 'monster') return b.monsters[idx % b.monsters.length];
+      if (card.type === 'weapon') return b.weapons[idx % b.weapons.length];
+      if (card.type === 'potion' && b.potions) return b.potions[idx % b.potions.length];
     }
     if (card.type === 'monster') {
       const slot = getBiomeMonsterSlot(card.value);
