@@ -254,6 +254,7 @@ function renderCurrentView() {
       },
       onOpenMenu: () => setMenuOpen(true),
       onInspectDetails: (dungeon) => openDungeonDetailsModal(dungeon),
+      onOpenEndlessBoard: () => openEndlessBoardModal(),
     });
   } else if (appState.activeRun) {
     renderGameTable();
@@ -1491,6 +1492,40 @@ function openSavesModal(mode = 'both') {
     });
   };
   openModal('saves', title, render);
+}
+
+function openEndlessBoardModal() {
+  const board = Array.isArray(appState.profile.endlessLeaderboard)
+    ? appState.profile.endlessLeaderboard
+    : [];
+  openModal('endless-board', 'Endless Leaderboard', () => {
+    dom.modalBody.innerHTML = `
+      <div class="endless-board">
+        <div class="endless-board-head">
+          <span>${iconSvg('trophy', 'inline-ico')} The Unbound Rift</span>
+          <span class="endless-board-sub">${board.length > 0 ? `Top ${board.length} Runs` : 'No Runs Yet'}</span>
+        </div>
+        ${
+          board.length > 0
+            ? `<div class="endless-board-rows" style="max-height:52dvh;">
+                ${board
+                  .map(
+                    (row, i) => `
+                      <div class="endless-row">
+                        <span class="endless-rank">#${i + 1}</span>
+                        <span class="endless-score">${Number(row.score || 0).toLocaleString()}</span>
+                        <span class="endless-meta">W${row.wave || 1} · ${row.slain || 0} slain</span>
+                        <span class="endless-seed">${esc(row.seed || '')}</span>
+                      </div>
+                    `
+                  )
+                  .join('')}
+              </div>`
+            : `<div class="endless-empty-note" style="padding:10px 2px;">Enter The Unbound Rift to set your first Endless high score.</div>`
+        }
+      </div>
+    `;
+  });
 }
 
 function openDungeonDetailsModal(dungeon) {

@@ -177,6 +177,7 @@ export function renderMapView({
   onResumeRun,
   onOpenMenu,
   onInspectDetails,
+  onOpenEndlessBoard,
 }) {
   const clearedSet = new Set(profile.clearedDungeonIds || []);
   const defeatedBossSet = new Set(profile.bossesDefeated || []);
@@ -219,7 +220,16 @@ export function renderMapView({
     `);
   }
 
-  if (!selected.isEndless) {
+  if (selected.isEndless) {
+    const board = Array.isArray(profile.endlessLeaderboard) ? profile.endlessLeaderboard : [];
+    const topScore = board.length > 0 ? Number(board[0].score || 0).toLocaleString() : null;
+    chips.push(`
+      <button type="button" class="detail-chip is-gold" data-action="open-endless-board" title="View Endless Leaderboard">
+        ${iconSvg('trophy', 'inline-ico')}
+        <span>${topScore ? `Leaderboard · ${topScore}` : 'Leaderboard'}</span>
+      </button>
+    `);
+  } else {
     if (!selectedUnlocked) {
       chips.push(`
         <button type="button" class="detail-chip is-locked" data-action="inspect-details" title="View unlock requirement">
@@ -259,38 +269,6 @@ export function renderMapView({
     chips.length > 0
       ? `<div class="detail-chips-row">${chips.join('')}</div>`
       : '';
-
-  const endlessBoard = Array.isArray(profile.endlessLeaderboard) ? profile.endlessLeaderboard : [];
-  const endlessBoardHtml = selected.isEndless
-    ? `
-      <div class="endless-board map-endless-board">
-        <div class="endless-board-head">
-          <span>${iconSvg('trophy', 'inline-ico')} Endless Leaderboard</span>
-          <span class="endless-board-sub">${
-            endlessBoard.length > 0 ? `Top ${endlessBoard.length} Runs` : 'No Runs Yet'
-          }</span>
-        </div>
-        ${
-          endlessBoard.length > 0
-            ? `<div class="endless-board-rows">
-                ${endlessBoard
-                  .map(
-                    (row, i) => `
-                      <div class="endless-row">
-                        <span class="endless-rank">#${i + 1}</span>
-                        <span class="endless-score">${Number(row.score || 0).toLocaleString()}</span>
-                        <span class="endless-meta">W${row.wave || 1} · ${row.slain || 0} slain</span>
-                        <span class="endless-seed">${esc(row.seed || '')}</span>
-                      </div>
-                    `
-                  )
-                  .join('')}
-              </div>`
-            : `<div class="endless-empty-note">Enter The Unbound Rift to record your first high score.</div>`
-        }
-      </div>
-    `
-    : '';
 
   const layerCh2 = buildChapterLayer(2, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked });
   const layerCh1 = buildChapterLayer(1, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked });
@@ -351,7 +329,6 @@ export function renderMapView({
       }
       <p class="dungeon-detail-desc">${esc(selected.description)}</p>
       ${chipsRowHtml}
-      ${endlessBoardHtml}
       <div class="dungeon-detail-foot">
         <div class="seed-box" title="Share this seed with a friend to play the exact same dungeon">
           <span class="seed-lbl">SEED</span>
@@ -442,4 +419,9 @@ export function renderMapView({
   container.querySelectorAll('[data-action="inspect-details"]').forEach((btn) => {
     btn.addEventListener('click', () => onInspectDetails && onInspectDetails(selected));
   });
+
+  const boardBtn = container.querySelector('[data-action="open-endless-board"]');
+  if (boardBtn && onOpenEndlessBoard) {
+    boardBtn.addEventListener('click', () => onOpenEndlessBoard());
+  }
 }

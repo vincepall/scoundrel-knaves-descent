@@ -1,5 +1,5 @@
 // Offline-First Service Worker for Scroundrel (GitHub Pages subpath-safe)
-const CACHE_NAME = 'scroundrel-v74';
+const CACHE_NAME = 'scroundrel-v75';
 const ASSETS = [
   './',
   './index.html',
