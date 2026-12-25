@@ -4110,6 +4110,19 @@ body[data-deck="borderless-canvas"] .play-card {
   font-weight: 700;
 }
 
+.detail-relic-suppressed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(176, 124, 255, 0.11);
+  border: 1px solid rgba(176, 124, 255, 0.36);
+  color: #d9c4ff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .story-hero-actions {
   display: flex;
   flex-wrap: wrap;

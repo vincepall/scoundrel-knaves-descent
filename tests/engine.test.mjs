@@ -271,4 +271,12 @@ test('chapter 2 dungeons use eclipse biome and passive lore relics apply only ou
   });
   assert.equal(puristCh2.maxHp, 20);
   assert.equal(puristCh2.weapon, null);
+
+  // Endless Mode (The Unbound Rift) suppresses Campaign Relics due to Rift Interference!
+  const riftRun = createNewRun('infinite-abyss', 'RIFTREL', {
+    endlessDifficulty: 'legend',
+    relics: { bonusMaxHp: 2, bonusStarterAtk: 1 },
+  });
+  assert.equal(riftRun.maxHp, 20);
+  assert.equal(riftRun.weapon, null);
 });

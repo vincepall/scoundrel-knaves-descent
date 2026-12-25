@@ -84,7 +84,7 @@ export const WORLD_LORE_CHAPTERS = [
   },
   {
     title: 'The Unbound Rift (Endless)',
-    text: 'At the eastern cliffs where the Sovereign Deck was first torn apart, reality never healed. The Unbound Rift loops endlessly—spawning infinite waves of monsters and the rarest Mythic legends for Knaves chasing eternal glory.',
+    text: 'At the eastern cliffs where the Sovereign Deck was first torn apart, reality never healed. The Unbound Rift loops endlessly—spawning infinite waves of monsters and the rarest Mythic legends. Its unstable arcane field unravels outside enchantments, suppressing Campaign Relics so every Knave is judged on skill alone.',
   },
 ];
 
@@ -137,8 +137,8 @@ export const CHAPTER2_RELICS = [
     bossName: 'The Bell-Toller Seraph',
     icon: 'sparkle',
     color: '#8cd3ff',
-    bonusText: '+2 Max HP in all Adventure runs',
-    lore: 'A silver chime-shard torn from the Belfry’s crown. Its quiet resonance fortifies the Knave’s heartbeat against mortal wounds (+2 Max HP).',
+    bonusText: '+2 Max HP in Campaign dungeons',
+    lore: 'A silver chime-shard torn from the Belfry’s crown. Its quiet resonance fortifies the Knave’s heartbeat in Campaign vaults (+2 Max HP; suppressed inside the Unbound Rift’s unstable field).',
   },
   {
     id: 'relic-first-whetstone',
@@ -149,8 +149,8 @@ export const CHAPTER2_RELICS = [
     bossName: 'Vaelen the Soulsmith',
     icon: 'flame',
     color: '#ff8a4c',
-    bonusText: '+1 Starter Blade ATK (or ATK 2 Dirk in unarmed dungeons)',
-    lore: 'An ember-veined honing stone forged before the Deck existed. Every blade drawn at a dungeon’s threshold bites deeper (+1 Starter ATK).',
+    bonusText: '+1 Starter Blade ATK in Campaign dungeons',
+    lore: 'An ember-veined honing stone forged before the Deck existed. Every blade drawn at a Campaign dungeon’s threshold bites deeper (+1 Starter ATK; suppressed inside the Unbound Rift’s unstable field).',
   },
 ];
 

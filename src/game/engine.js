@@ -423,7 +423,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     rng = createSeededRng(`${dungeon.id}:${seed}:${puristMode ? 'purist' : endlessPreset ? endlessPreset.id : 'adv'}`);
   }
 
-  const relics = !puristMode && options.relics ? options.relics : null;
+  const relics = !puristMode && !dungeon.isEndless && options.relics ? options.relics : null;
   const bonusHp = relics?.bonusMaxHp || 0;
   const baseMaxHp = puristMode ? MAX_HP : endlessPreset ? endlessPreset.maxHp : dungeon.maxHp || MAX_HP;
   const runMaxHp = baseMaxHp + bonusHp;

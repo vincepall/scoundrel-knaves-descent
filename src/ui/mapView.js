@@ -221,9 +221,11 @@ export function renderMapView({
   if (!profile.puristMode && relics.hasFirstWhetstone) activeRelicBadges.push('+1 Starter Blade (Whetstone)');
   const activeRelicStrip =
     activeRelicBadges.length > 0 && !selected.isTutorial
-      ? `<div class="detail-relic-active">${iconSvg('sparkle', 'inline-ico')} Active Blessings: ${esc(
-          activeRelicBadges.join(' · ')
-        )}</div>`
+      ? selected.isEndless
+        ? `<div class="detail-relic-suppressed">${iconSvg('sparkle', 'inline-ico')} Rift Interference: Unstable magic suppresses Campaign Relics here.</div>`
+        : `<div class="detail-relic-active">${iconSvg('sparkle', 'inline-ico')} Active Blessings: ${esc(
+            activeRelicBadges.join(' · ')
+          )}</div>`
       : '';
 
   const endlessBoard = Array.isArray(profile.endlessLeaderboard) ? profile.endlessLeaderboard : [];
