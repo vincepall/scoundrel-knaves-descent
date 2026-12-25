@@ -125,3 +125,60 @@ export const INTRO_CINEMATIC_SCENES = [
     pan: 'pan-zoom-in',
   },
 ];
+
+// ==================== CHAPTER 2: THE ECLIPSE ROAD ====================
+export const CHAPTER2_RELICS = [
+  {
+    id: 'relic-silent-bell',
+    name: 'Aegis of the Silent Bell',
+    dungeonId: 'weeping-belfry',
+    dungeonName: 'The Weeping Belfry',
+    bossId: 'bell-toller-seraph',
+    bossName: 'The Bell-Toller Seraph',
+    icon: 'sparkle',
+    color: '#8cd3ff',
+    bonusText: '+2 Max HP in all Adventure runs',
+    lore: 'A silver chime-shard torn from the Belfry’s crown. Its quiet resonance fortifies the Knave’s heartbeat against mortal wounds (+2 Max HP).',
+  },
+  {
+    id: 'relic-first-whetstone',
+    name: 'Whetstone of the First King',
+    dungeonId: 'forged-vault',
+    dungeonName: 'Vault of the Forged Blade',
+    bossId: 'vaelen-soulsmith',
+    bossName: 'Vaelen the Soulsmith',
+    icon: 'flame',
+    color: '#ff8a4c',
+    bonusText: '+1 Starter Blade ATK (or ATK 2 Dirk in unarmed dungeons)',
+    lore: 'An ember-veined honing stone forged before the Deck existed. Every blade drawn at a dungeon’s threshold bites deeper (+1 Starter ATK).',
+  },
+];
+
+export const CHAPTER2_EPILOGUE = {
+  title: 'The Cycle of Fate Broken',
+  text: 'The Dealer’s obsidian wheel cracks and falls still beneath the clearing sky. For the first time in an age, no hand is rigged and no vault is bound—the realm belongs to the living once more.',
+};
+
+export const CHAPTER2_CINEMATIC_SCENES = [
+  {
+    img: './assets/art/story-ch2-0.webp',
+    kicker: 'CHAPTER II · BEYOND THE OBSIDIAN GATE',
+    caption:
+      'With the Crimson Scoundrel fallen, the Five Seals clicked shut—yet behind his shattered throne, a far older archway split open.',
+    pan: 'pan-zoom-in',
+  },
+  {
+    img: './assets/art/story-ch2-1.webp',
+    kicker: 'ACT VI · THE DEALER OF FATES',
+    caption:
+      'The Scoundrel was never the true master. Above the frozen northern peaks waits the Dealer of Fates—architect of the Sovereign Deck itself.',
+    pan: 'pan-zoom-out',
+  },
+  {
+    img: './assets/art/story-ch2-2.webp',
+    kicker: 'ACT VII · THE ECLIPSE ROAD',
+    caption:
+      'March north along the Eclipse Road, seek the two forgotten Relic Vaults along its flanks, and break the Dealer’s cycle forever.',
+    pan: 'pan-left',
+  },
+];

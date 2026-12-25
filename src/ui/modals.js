@@ -10,7 +10,13 @@ import {
 import { getCardsRemainingCount } from '../game/engine.js';
 import { getCardFlavorName } from './cardArt.js';
 import { CODEX_ENTRIES, getCodexRarity } from '../data/codexLore.js';
-import { STORY_SEALS, ENDGAME_EPILOGUE, WORLD_LORE_CHAPTERS } from '../data/storyLore.js';
+import {
+  STORY_SEALS,
+  ENDGAME_EPILOGUE,
+  WORLD_LORE_CHAPTERS,
+  CHAPTER2_RELICS,
+  CHAPTER2_EPILOGUE,
+} from '../data/storyLore.js';
 import { iconSvg } from './icons.js';
 
 function esc(str) {
@@ -469,11 +475,25 @@ export function renderResultModal({
     const sealReclaimed = runState.bossDefeated
       ? STORY_SEALS.find((s) => s.dungeonId === runState.dungeonId)
       : null;
+    const relicClaimed = runState.bossDefeated
+      ? CHAPTER2_RELICS.find((r) => r.dungeonId === runState.dungeonId)
+      : null;
     const isEndgameWin = runState.bossDefeated && runState.dungeonId === 'obsidian-throne';
-    const storyEpilogueHtml = isEndgameWin
+    const isCh2EndgameWin = runState.bossDefeated && runState.dungeonId === 'citadel-first-deal';
+    const storyEpilogueHtml = isCh2EndgameWin
+      ? `<div class="victory-epilogue-box is-endgame">
+           <div class="epilogue-head">${iconSvg('crown', 'inline-ico')} ${esc(CHAPTER2_EPILOGUE.title)}</div>
+           <p>${esc(CHAPTER2_EPILOGUE.text)}</p>
+         </div>`
+      : isEndgameWin
       ? `<div class="victory-epilogue-box is-endgame">
            <div class="epilogue-head">${iconSvg('crown', 'inline-ico')} ${esc(ENDGAME_EPILOGUE.title)}</div>
            <p>${esc(ENDGAME_EPILOGUE.text)}</p>
+         </div>`
+      : relicClaimed
+      ? `<div class="victory-epilogue-box is-endgame">
+           <div class="epilogue-head">${iconSvg(relicClaimed.icon, 'inline-ico')} Relic Claimed: ${esc(relicClaimed.name)}!</div>
+           <p>${esc(relicClaimed.lore)}</p>
          </div>`
       : sealReclaimed
       ? `<div class="victory-epilogue-box">
@@ -681,10 +701,11 @@ export function renderCodexModal({
   });
 }
 
-export function renderStoryModal({ bodyEl, profile, onWatchCinematic }) {
+export function renderStoryModal({ bodyEl, profile, onWatchCinematic, onWatchCh2Cinematic }) {
   const defeatedBossSet = new Set(profile.bossesDefeated || []);
   const claimedCount = STORY_SEALS.filter((s) => defeatedBossSet.has(s.bossId)).length;
   const endgameWon = defeatedBossSet.has('crimson-scoundrel');
+  const ch2Won = defeatedBossSet.has('dealer-of-fates');
 
   const loreHtml = WORLD_LORE_CHAPTERS.map(
     (ch) => `
@@ -718,14 +739,68 @@ export function renderStoryModal({ bodyEl, profile, onWatchCinematic }) {
     `;
   }).join('');
 
+  const ch2RelicsHtml = endgameWon
+    ? `
+      <div class="story-section-title">${iconSvg('sparkle', 'inline-ico')} Chapter 2 · The Eclipse Road &amp; Ancient Relics</div>
+      <div class="story-seals-list">
+        ${CHAPTER2_RELICS.map((r) => {
+          const claimed = defeatedBossSet.has(r.bossId);
+          return `
+            <div class="story-seal-card ${claimed ? 'is-claimed' : ''}">
+              <div class="story-seal-ico" style="--seal-color:${r.color}">
+                ${iconSvg(claimed ? 'check' : r.icon, 'btn-ico')}
+              </div>
+              <div class="story-seal-body">
+                <div class="story-seal-head">
+                  <strong>${esc(r.name)}</strong>
+                  <span class="story-seal-status ${claimed ? 'is-claimed' : ''}">${claimed ? 'Active' : 'Optional Boss'}</span>
+                </div>
+                <div class="story-seal-sub">${esc(r.dungeonName)} · ${esc(r.bossName)}</div>
+                <p class="story-seal-text">${
+                  claimed ? esc(r.lore) : `Optional Special Vault: Defeat ${esc(r.bossName)} to gain ${esc(r.bonusText)}.`
+                }</p>
+              </div>
+            </div>
+          `;
+        }).join('')}
+        <div class="story-seal-card is-endgame ${ch2Won ? 'is-claimed' : ''}">
+          <div class="story-seal-ico" style="--seal-color:#c89bff">
+            ${iconSvg('crown', 'btn-ico')}
+          </div>
+          <div class="story-seal-body">
+            <div class="story-seal-head">
+              <strong>Chapter 2 Finale: Citadel of the First Deal</strong>
+              <span class="story-seal-status ${ch2Won ? 'is-claimed' : ''}">${ch2Won ? 'Conquered' : 'Unlocked'}</span>
+            </div>
+            <div class="story-seal-sub">The Dealer of Fates · Architect of the Deck</div>
+            <p class="story-seal-text">${
+              ch2Won
+                ? esc(CHAPTER2_EPILOGUE.text)
+                : 'March north along the Eclipse Road and confront the Dealer of Fates to break the cycle forever.'
+            }</p>
+          </div>
+        </div>
+      </div>
+    `
+    : '';
+
   bodyEl.innerHTML = `
     <div class="story-hero-banner">
-      <img class="story-hero-img" src="./assets/art/story-scene-0.webp" alt="The Shattered Deck" />
+      <img class="story-hero-img" src="./assets/art/${endgameWon ? 'story-ch2-0.webp' : 'story-scene-0.webp'}" alt="Chronicle" />
       <div class="story-hero-overlay">
-        <div class="story-hero-kicker">CHRONICLE · ${claimedCount} / ${STORY_SEALS.length} SEALS</div>
-        <button type="button" class="primary-btn story-watch-btn" data-action="watch-cinematic">
-          ${iconSvg('play', 'inline-ico')} Watch Intro Cinematic
-        </button>
+        <div class="story-hero-kicker">CHRONICLE · ${claimedCount} / ${STORY_SEALS.length} SEALS${endgameWon ? ' · CHAPTER 2 UNLOCKED' : ''}</div>
+        <div class="story-hero-actions">
+          <button type="button" class="primary-btn story-watch-btn" data-action="watch-cinematic">
+            ${iconSvg('play', 'inline-ico')} Intro Cinematic
+          </button>
+          ${
+            endgameWon
+              ? `<button type="button" class="metal-btn story-watch-btn" data-action="watch-ch2-cinematic">
+                   ${iconSvg('play', 'inline-ico')} Chapter 2 Cinematic
+                 </button>`
+              : ''
+          }
+        </div>
       </div>
     </div>
 
@@ -754,9 +829,14 @@ export function renderStoryModal({ bodyEl, profile, onWatchCinematic }) {
         </div>
       </div>
     </div>
+    ${ch2RelicsHtml}
   `;
 
   bodyEl.querySelector('[data-action="watch-cinematic"]').addEventListener('click', () => {
     if (onWatchCinematic) onWatchCinematic();
   });
+  const ch2Btn = bodyEl.querySelector('[data-action="watch-ch2-cinematic"]');
+  if (ch2Btn && onWatchCh2Cinematic) {
+    ch2Btn.addEventListener('click', () => onWatchCh2Cinematic());
+  }
 }

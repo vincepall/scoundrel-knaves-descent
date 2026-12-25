@@ -184,6 +184,29 @@ const BIOME_ROSTER = {
     weapons: ['Starforged Blade', 'Astral Crescent Scythe'],
     weaponFiles: ['w0', 'w1'],
   },
+  eclipse: {
+    // Chapter 2 dedicated new set of monsters, weapons, and potions!
+    directFiles: true,
+    monsters: [
+      { name: 'Oathbound Revenant', file: 'ch2-m0.webp' },
+      { name: 'Gilded Executioner', file: 'ch2-m1.webp' },
+      { name: 'Cinder Seraph', file: 'ch2-m2.webp' },
+      { name: 'Reliquary Golem', file: 'ch2-m3.webp' },
+      { name: 'Hollow Paladin', file: 'ch2-m4.webp' },
+      { name: 'Eclipse Harbinger', file: 'ch2-m5.webp' },
+    ],
+    weapons: [
+      { name: 'Eclipse Greatsword', file: 'ch2-w0.webp' },
+      { name: 'Seraphic Halberd', file: 'ch2-w1.webp' },
+      { name: 'Soulsmith Waraxe', file: 'ch2-w2.webp' },
+      { name: 'Sovereign Rapier', file: 'ch2-w3.webp' },
+    ],
+    potions: [
+      { name: 'Eclipse Dew', file: 'ch2-p0.webp' },
+      { name: 'Belfry Tears', file: 'ch2-p1.webp' },
+      { name: 'Sovereign Ambrosia', file: 'ch2-p2.webp' },
+    ],
+  },
 };
 
 function getBiomeMonsterSlot(value) {
@@ -209,11 +232,22 @@ function resolveCardEntry(card) {
     else if (card.bossArtKey === 'boss-briar') file = 'biome-verdant-m2.webp';
     else if (card.bossArtKey === 'boss-ignis') file = 'biome-foundry-m1.webp';
     else if (card.bossArtKey === 'boss-astral') file = 'biome-astral-m2.webp';
+    else if (card.bossArtKey === 'boss-oathbreaker') file = 'boss-oathbreaker.webp';
+    else if (card.bossArtKey === 'boss-malakor') file = 'boss-malakor.webp';
+    else if (card.bossArtKey === 'boss-seraph') file = 'boss-seraph.webp';
+    else if (card.bossArtKey === 'boss-soulsmith') file = 'boss-soulsmith.webp';
+    else if (card.bossArtKey === 'boss-dealer') file = 'boss-dealer.webp';
     return { name: card.bossName || 'Dungeon Boss', file };
   }
 
   if (card.biome && BIOME_ROSTER[card.biome]) {
     const b = BIOME_ROSTER[card.biome];
+    if (b.directFiles) {
+      const idx = typeof card.artVariant === 'number' ? Math.abs(card.artVariant) : card.value || 0;
+      if (card.type === 'monster') return b.monsters[(idx + card.value) % b.monsters.length];
+      if (card.type === 'weapon') return b.weapons[(idx + card.value) % b.weapons.length];
+      if (card.type === 'potion' && b.potions) return b.potions[card.value % b.potions.length];
+    }
     if (card.type === 'monster') {
       const slot = getBiomeMonsterSlot(card.value);
       return {

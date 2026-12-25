@@ -134,14 +134,17 @@ export function createStandardDeck(
           rarity = 'rare';
           artVariant = nextArtIndex('monsterRare');
         } else {
-          useBiomeArt = hasBiome && rng() < 0.52;
+          useBiomeArt = hasBiome && (biome === 'eclipse' ? rng() < 0.85 : rng() < 0.52);
           if (value <= 5) artVariant = nextArtIndex('monsterLow');
           else if (value <= 9) artVariant = nextArtIndex('monsterMid');
           else artVariant = nextArtIndex('monsterHigh');
         }
       } else if (type === 'weapon') {
-        useBiomeArt = hasBiome && rng() < 0.42;
+        useBiomeArt = hasBiome && (biome === 'eclipse' ? true : rng() < 0.42);
         artVariant = value <= 5 ? nextArtIndex('weaponLow') : nextArtIndex('weaponHigh');
+      } else if (type === 'potion' && biome === 'eclipse') {
+        useBiomeArt = true;
+        artVariant = value;
       }
 
       deck.push({
@@ -339,7 +342,10 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     rng = createSeededRng(`${dungeon.id}:${seed}:${puristMode ? 'purist' : endlessPreset ? endlessPreset.id : 'adv'}`);
   }
 
-  const runMaxHp = puristMode ? MAX_HP : endlessPreset ? endlessPreset.maxHp : dungeon.maxHp || MAX_HP;
+  const relics = !puristMode && options.relics ? options.relics : null;
+  const bonusHp = relics?.bonusMaxHp || 0;
+  const baseMaxHp = puristMode ? MAX_HP : endlessPreset ? endlessPreset.maxHp : dungeon.maxHp || MAX_HP;
+  const runMaxHp = baseMaxHp + bonusHp;
   const bossValue = puristMode ? 14 : dungeon.bossValue || 14;
   let deck = createStandardDeck(dungeon.boss, rng, dungeon.biome || 'crypt', bossValue);
 
@@ -379,8 +385,17 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     deck.splice(pos, 0, shrineCard);
   }
 
-  // Optional starter blade in Adventure mode on lower difficulties
-  const starterAtk = puristMode ? 0 : endlessPreset ? endlessPreset.starterWeaponAtk : dungeon.starterWeaponAtk || 0;
+  // Optional starter blade in Adventure mode (+ Whetstone of the First King passive relic!)
+  const baseStarterAtk = puristMode ? 0 : endlessPreset ? endlessPreset.starterWeaponAtk : dungeon.starterWeaponAtk || 0;
+  const bonusStarterAtk = relics?.bonusStarterAtk || 0;
+  const starterAtk =
+    puristMode
+      ? 0
+      : baseStarterAtk > 0
+      ? baseStarterAtk + bonusStarterAtk
+      : bonusStarterAtk > 0
+      ? 2
+      : 0;
   const starterWeapon =
     starterAtk > 0
       ? {

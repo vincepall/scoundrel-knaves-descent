@@ -244,3 +244,19 @@ test('endless mode replenishes infinite waves and awards scaled monster slay poi
   assert.equal(res.state.waveNumber, 2);
   assert.ok(res.state.deck.length >= 40);
 });
+
+test('chapter 2 dungeons use eclipse biome and passive lore relics apply only outside purist mode', () => {
+  const ch2 = createNewRun('gate-of-oaths', 'ECLIPSE1', {
+    relics: { bonusMaxHp: 2, bonusStarterAtk: 1 },
+  });
+  assert.equal(ch2.maxHp, 22); // 20 base + 2 Silent Bell
+  assert.equal(ch2.weapon.card.value, 3); // 2 base + 1 Whetstone
+  assert.equal(ch2.boss.id, 'oathbreaker-knight');
+
+  const puristCh2 = createNewRun('gate-of-oaths', 'ECLIPSE1', {
+    puristMode: true,
+    relics: { bonusMaxHp: 2, bonusStarterAtk: 1 },
+  });
+  assert.equal(puristCh2.maxHp, 20);
+  assert.equal(puristCh2.weapon, null);
+});

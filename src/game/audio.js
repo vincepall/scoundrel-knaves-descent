@@ -1129,7 +1129,8 @@ const BIOME_SCORES = {
 };
 
 export function setMusicBiome(biome = 'crypt') {
-  const target = BIOME_SCORES[biome] ? biome : 'crypt';
+  const mapped = biome === 'eclipse' ? 'throne' : biome;
+  const target = BIOME_SCORES[mapped] ? mapped : 'crypt';
   if (musicState.biome === target) return;
   musicState.biome = target;
   if (musicState.playing) {

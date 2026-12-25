@@ -6,9 +6,11 @@ import {
   HUD_THEMES,
   getDungeonById,
   isUnlocked,
+  isChapter2Unlocked,
+  getActiveLoreRelics,
 } from './data/catalog.js';
 import { CODEX_ENTRIES } from './data/codexLore.js';
-import { STORY_SEALS } from './data/storyLore.js';
+import { STORY_SEALS, CHAPTER2_CINEMATIC_SCENES } from './data/storyLore.js';
 import { playStoryCinematic } from './ui/cinematic.js';
 import {
   createNewRun,
@@ -34,6 +36,7 @@ import {
   loadFromSlot,
   deleteSaveSlot,
   recordEndlessRun,
+  resetAllProgress,
 } from './game/storage.js';
 import { playSfx, startBackgroundMusic, stopBackgroundMusic, setMusicBiome, triggerHaptic } from './game/audio.js';
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
@@ -79,6 +82,7 @@ const appState = {
   profile: loadProfile(),
   activeRun: null,
   view: 'map', // 'map' | 'game'
+  activeChapter: 1,
   selectedDungeonId: 'whispering-crypt',
   endlessDifficulty: 'adventurer',
   pendingSeed: generateRandomSeed(),
@@ -105,7 +109,6 @@ const dom = {
   slideFleeFill: document.getElementById('slide-flee-fill'),
   slideFleeLabel: document.getElementById('slide-flee-label'),
   slideFleeThumb: document.getElementById('slide-flee-thumb'),
-  btnTableMap: document.getElementById('btn-table-map'),
   btnTableUndo: document.getElementById('btn-table-undo'),
   btnMenuToggle: document.getElementById('btn-menu-toggle'),
   popupBackdrop: document.getElementById('popup-menu-backdrop'),
@@ -162,15 +165,25 @@ function setView(viewName) {
 
 function renderCurrentView() {
   if (appState.view === 'map') {
+    if (appState.activeChapter === 2 && !isChapter2Unlocked(appState.profile)) {
+      appState.activeChapter = 1;
+    }
     renderMapView({
       container: dom.mapView,
       profile: appState.profile,
+      activeChapter: appState.activeChapter,
       selectedDungeonId: appState.selectedDungeonId,
       endlessDifficulty: appState.endlessDifficulty,
       seedValue: appState.pendingSeed,
       activeRun: appState.activeRun,
       onSelectDungeon: (id) => {
         appState.selectedDungeonId = id;
+        playSfx('card', appState.profile.soundEnabled);
+        renderCurrentView();
+      },
+      onSwitchChapter: (ch) => {
+        appState.activeChapter = ch === 2 && isChapter2Unlocked(appState.profile) ? 2 : 1;
+        appState.selectedDungeonId = appState.activeChapter === 2 ? 'gate-of-oaths' : 'whispering-crypt';
         playSfx('card', appState.profile.soundEnabled);
         renderCurrentView();
       },
@@ -237,6 +250,7 @@ function startNewDungeon(dungeonId, seedInput = null) {
   appState.activeRun = createNewRun(dungeonId, chosenSeed, {
     puristMode: Boolean(appState.profile.puristMode),
     endlessDifficulty: appState.endlessDifficulty,
+    relics: getActiveLoreRelics(appState.profile),
   });
   appState.pendingSeed = generateRandomSeed(); // Fresh seed ready for next visit to Map
   appState.profile.gamesPlayed = (appState.profile.gamesPlayed || 0) + 1;
@@ -901,6 +915,7 @@ function handleFlee() {
 
 function handleRunFinished(runState) {
   const beforeUnlocks = getUnlockedSnapshot(appState.profile);
+  const wasCh2UnlockedBefore = isChapter2Unlocked(appState.profile);
 
   if (runState.status === 'won') {
     if (runState.isTutorial) {
@@ -941,6 +956,8 @@ function handleRunFinished(runState) {
     setTimeout(() => playSfx('unlock', appState.profile.soundEnabled), 350);
   }
 
+  const justUnlockedCh2 = !wasCh2UnlockedBefore && isChapter2Unlocked(appState.profile);
+
   openModal(
     'result',
     runState.isEndless ? 'Endless Descent' : runState.status === 'won' ? 'Victory' : 'Defeat',
@@ -956,10 +973,37 @@ function handleRunFinished(runState) {
           closeModal();
           startNewDungeon(runState.dungeonId, generateRandomSeed());
         },
-      onReturnMap: () => {
-        closeModal();
-        setView('map');
-      },
+        onReturnMap: () => {
+          closeModal();
+          if (justUnlockedCh2) {
+            // Play Chapter 2 continuation cinematic, then slide map up to Chapter 2!
+            if (appState.profile.musicEnabled) startBackgroundMusic('throne');
+            playStoryCinematic({
+              scenes: CHAPTER2_CINEMATIC_SCENES,
+              finishLabel: 'Enter Chapter 2',
+              onFinish: () => {
+                appState.activeChapter = 1;
+                appState.selectedDungeonId = 'obsidian-throne';
+                setView('map');
+                setTimeout(() => {
+                  const track = dom.mapView.querySelector('.map-slider-track');
+                  if (track) {
+                    track.classList.remove('is-ch1');
+                    track.classList.add('is-ch2');
+                  }
+                  setTimeout(() => {
+                    appState.activeChapter = 2;
+                    appState.selectedDungeonId = 'gate-of-oaths';
+                    renderCurrentView();
+                    showToast('Chapter 2 Unlocked: The Eclipse Road!');
+                  }, 640);
+                }, 380);
+              },
+            });
+          } else {
+            setView('map');
+          }
+        },
       onShareResult: async (btn) => {
         btn.disabled = true;
         const orig = btn.innerHTML;
@@ -1045,6 +1089,11 @@ function renderPopupMenu() {
       <button type="button" class="popup-item" data-menu="rules">
         ${iconSvg('book', 'menu-ico')}
         <span>How to Play</span>
+      </button>
+      <div class="popup-divider"></div>
+      <button type="button" class="popup-item is-danger" data-menu="new-game">
+        ${iconSvg('undo', 'menu-ico')}
+        <span>New Game</span>
       </button>
       ${
         appState.activeRun?.seed
@@ -1246,6 +1295,7 @@ function renderPopupMenu() {
       }
       setMenuOpen(false);
       if (action === 'map') setView('map');
+      else if (action === 'new-game') openNewGameConfirmModal();
       else if (action === 'customize') openCustomizeModal();
       else if (action === 'save') openSavesModal('save');
       else if (action === 'load') openSavesModal('load');
@@ -1366,6 +1416,42 @@ function openRulesModal() {
   openModal('rules', 'How to Play Scoundrel', () => renderRulesModal(dom.modalBody));
 }
 
+function openNewGameConfirmModal() {
+  openModal('new-game', 'Start a New Game?', () => {
+    dom.modalBody.innerHTML = `
+      <div class="rule-block">
+        <h3>Reset All Progress</h3>
+        <p>Starting a <strong>New Game</strong> will reset your reclaimed Seals, Chapter 2 unlock, Bestiary &amp; Armory discoveries, unlocked cosmetics, saved runs, and Endless Leaderboard—and replay the Intro Cinematic from the beginning.</p>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1.2fr; gap:10px; margin-top:6px;">
+        <button type="button" class="metal-btn" data-action="cancel-new-game">Cancel</button>
+        <button type="button" class="primary-btn" data-action="confirm-new-game">Start New Game</button>
+      </div>
+    `;
+    dom.modalBody.querySelector('[data-action="cancel-new-game"]').addEventListener('click', closeModal);
+    dom.modalBody.querySelector('[data-action="confirm-new-game"]').addEventListener('click', () => {
+      closeModal();
+      appState.profile = resetAllProgress();
+      appState.activeRun = null;
+      appState.undoSnapshot = null;
+      appState.activeChapter = 1;
+      appState.selectedDungeonId = 'whispering-crypt';
+      appState.pendingSeed = generateRandomSeed();
+      applyCosmetics();
+      setView('map');
+      showToast('New Game started!');
+      if (appState.profile.musicEnabled) startBackgroundMusic('crypt');
+      playStoryCinematic({
+        onFinish: () => {
+          try {
+            window.localStorage.setItem('scroundrel_intro_seen_v1', '1');
+          } catch {}
+        },
+      });
+    });
+  });
+}
+
 function openStoryModal() {
   openModal('story', 'Chronicle of the Knave', () => {
     renderStoryModal({
@@ -1375,6 +1461,14 @@ function openStoryModal() {
         closeModal();
         if (appState.profile.musicEnabled) startBackgroundMusic('crypt');
         playStoryCinematic();
+      },
+      onWatchCh2Cinematic: () => {
+        closeModal();
+        if (appState.profile.musicEnabled) startBackgroundMusic('throne');
+        playStoryCinematic({
+          scenes: CHAPTER2_CINEMATIC_SCENES,
+          finishLabel: 'Return to Map',
+        });
       },
     });
   });
@@ -1428,7 +1522,6 @@ function wireEvents() {
   });
 
   wireSlideToFlee();
-  dom.btnTableMap.addEventListener('click', () => setView('map'));
 
   dom.modalClose.addEventListener('click', closeModal);
   dom.modalBackdrop.addEventListener('click', (e) => {

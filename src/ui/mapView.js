@@ -1,6 +1,14 @@
-// Center-Start Cartographic Dungeon Realm Map View (Antique Bronze Medallions, Ink Roads & Reward Seals)
-import { DUNGEONS, ENDLESS_DIFFICULTIES, getEndlessDifficulty, isUnlocked, getUnlockProgressText } from '../data/catalog.js';
-import { STORY_SEALS } from '../data/storyLore.js';
+// Dual-Chapter Cartographic Dungeon Realm Map View (Chapter 1 <-> Chapter 2 Smooth Vertical Slide)
+import {
+  DUNGEONS,
+  ENDLESS_DIFFICULTIES,
+  getEndlessDifficulty,
+  isUnlocked,
+  getUnlockProgressText,
+  isChapter2Unlocked,
+  getActiveLoreRelics,
+} from '../data/catalog.js';
+import { STORY_SEALS, CHAPTER2_RELICS } from '../data/storyLore.js';
 import { iconSvg } from './icons.js';
 
 function esc(str) {
@@ -11,14 +19,140 @@ function esc(str) {
     .replaceAll('"', '&quot;');
 }
 
+function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked }) {
+  const chapterDungeons = DUNGEONS.filter((d) => (d.chapter || 1) === chapterNum);
+  const byId = new Map(chapterDungeons.map((d) => [d.id, d]));
+
+  // Roads between nodes inside this chapter
+  const roads = chapterDungeons.flatMap((from) =>
+    from.connections.map((toId) => {
+      const to = byId.get(toId);
+      if (!to) return '';
+      const unlocked = isUnlocked(from.unlock, profile) && isUnlocked(to.unlock, profile);
+      const isStraight = chapterNum === 2;
+      const dStr = isStraight
+        ? `M ${from.mapPos.x} ${from.mapPos.y} L ${to.mapPos.x} ${to.mapPos.y}`
+        : `M ${from.mapPos.x} ${from.mapPos.y} Q ${(from.mapPos.x + to.mapPos.x) / 2} ${
+            (from.mapPos.y + to.mapPos.y) / 2 - 3
+          } ${to.mapPos.x} ${to.mapPos.y}`;
+      return `
+        <path class="map-road-shadow" d="${dStr}" />
+        <path class="map-road-ink ${unlocked ? 'unlocked' : ''}" d="${dStr}" />
+      `;
+    })
+  );
+
+  // Chapter 1: Dotted/Unlocked vertical path leading UP from Obsidian Throne toward Chapter 2!
+  if (chapterNum === 1) {
+    const throne = byId.get('obsidian-throne');
+    if (throne) {
+      const dUp = `M ${throne.mapPos.x} ${throne.mapPos.y} L ${throne.mapPos.x} 0`;
+      roads.push(`
+        <path class="map-road-shadow" d="${dUp}" />
+        <path class="map-road-ink map-road-ch2 ${ch2Unlocked ? 'unlocked is-ch2-open' : 'is-ch2-locked'}" d="${dUp}" />
+      `);
+    }
+  } else {
+    // Chapter 2: Entry road coming up from Chapter 1 at the bottom edge into Gate of Shattered Oaths
+    const gate = byId.get('gate-of-oaths');
+    if (gate) {
+      const dEntry = `M ${gate.mapPos.x} 100 L ${gate.mapPos.x} ${gate.mapPos.y}`;
+      roads.push(`
+        <path class="map-road-shadow" d="${dEntry}" />
+        <path class="map-road-ink unlocked" d="${dEntry}" />
+      `);
+    }
+  }
+
+  const nodesHtml = chapterDungeons
+    .map((d) => {
+      const unlocked = isUnlocked(d.unlock, profile);
+      const cleared = clearedSet.has(d.id);
+      const isSel = d.id === selected.id;
+      const isCenter = d.id === 'whispering-crypt';
+      const iconName = !unlocked ? 'lock' : d.icon || (d.boss ? 'crown' : 'swords');
+      const sealInfo = STORY_SEALS.find((s) => s.dungeonId === d.id);
+      const sealClaimed = Boolean(sealInfo && defeatedBossSet.has(sealInfo.bossId));
+      const relicInfo = d.relicRewardId ? CHAPTER2_RELICS.find((r) => r.id === d.relicRewardId) : null;
+      const relicClaimed = Boolean(relicInfo && defeatedBossSet.has(relicInfo.bossId));
+
+      let cornerBadge = '';
+      if (sealClaimed) {
+        cornerBadge = `<span class="map-cleared-seal is-story-seal" title="${esc(sealInfo.name)} Reclaimed">${iconSvg('sparkle', 'seal-ico')}</span>`;
+      } else if (relicClaimed) {
+        cornerBadge = `<span class="map-cleared-seal is-story-seal" title="${esc(relicInfo.name)} Claimed">${iconSvg('sparkle', 'seal-ico')}</span>`;
+      } else if (cleared) {
+        cornerBadge = `<span class="map-cleared-seal" title="Cleared">${iconSvg('check', 'seal-ico')}</span>`;
+      } else if (sealInfo && unlocked) {
+        cornerBadge = `<span class="map-reward-seal" title="Guards ${esc(sealInfo.name)}">${iconSvg('crown', 'seal-ico')}</span>`;
+      } else if (d.isOptional && unlocked) {
+        cornerBadge = `<span class="map-reward-seal is-relic-badge" title="Special Relic Boss">${iconSvg('sparkle', 'seal-ico')}</span>`;
+      } else if (d.hasReward && unlocked) {
+        cornerBadge = `<span class="map-reward-seal" title="Completion Reward Available">${iconSvg('gift', 'seal-ico')}</span>`;
+      }
+
+      const labelTop = d.id === 'hollowed-causeway';
+      return `
+        <button
+          type="button"
+          class="map-node ${isCenter ? 'is-center' : ''} ${d.isOptional ? 'is-optional' : ''} ${labelTop ? 'label-top' : ''} ${isSel ? 'selected' : ''} ${unlocked ? '' : 'locked'} ${cleared ? 'cleared' : ''}"
+          style="left:${d.mapPos.x}%; top:${d.mapPos.y}%; --node-accent:${d.accent};"
+          data-dungeon-id="${esc(d.id)}"
+          aria-label="${esc(d.name)}"
+        >
+          ${iconSvg(iconName, 'map-node-svg')}
+          ${cornerBadge}
+          <span class="map-node-label">${esc(d.name)}</span>
+        </button>
+      `;
+    })
+    .join('');
+
+  const bgSrc = chapterNum === 2 ? './assets/art/map-chapter2.webp' : './assets/art/map-realm.webp';
+
+  let chapterNavHtml = '';
+  if (chapterNum === 1) {
+    chapterNavHtml = ch2Unlocked
+      ? `<button type="button" class="chapter-arrow-btn is-up" data-switch-chapter="2" aria-label="Travel North to Chapter 2">
+           <span class="chapter-arrow-chev">▲</span>
+           <span>Chapter 2 · Eclipse Road</span>
+         </button>`
+      : `<div class="chapter-locked-pill" title="Defeat The Crimson Scoundrel atop Obsidian Throne to unlock Chapter 2">
+           ${iconSvg('lock', 'inline-ico')}
+           <span>Chapter 2 · Locked</span>
+         </div>`;
+  } else {
+    chapterNavHtml = `
+      <div class="chapter-title-pill">Chapter 2 · The Eclipse Road</div>
+      <button type="button" class="chapter-arrow-btn is-down" data-switch-chapter="1" aria-label="Return South to Chapter 1">
+        <span class="chapter-arrow-chev">▼</span>
+        <span>Chapter 1 · Sovereign Realm</span>
+      </button>
+    `;
+  }
+
+  return `
+    <div class="map-chapter-pane" data-chapter-pane="${chapterNum}">
+      <img class="map-bg-img" src="${bgSrc}" alt="" aria-hidden="true" />
+      <svg class="map-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        ${roads.join('')}
+      </svg>
+      ${nodesHtml}
+      ${chapterNavHtml}
+    </div>
+  `;
+}
+
 export function renderMapView({
   container,
   profile,
+  activeChapter = 1,
   selectedDungeonId,
   endlessDifficulty = 'adventurer',
   seedValue,
   activeRun,
   onSelectDungeon,
+  onSwitchChapter,
   onSelectEndlessDiff,
   onChangeSeed,
   onCopySeed,
@@ -29,61 +163,13 @@ export function renderMapView({
 }) {
   const clearedSet = new Set(profile.clearedDungeonIds || []);
   const defeatedBossSet = new Set(profile.bossesDefeated || []);
+  const ch2Unlocked = isChapter2Unlocked(profile);
+  const currentChapter = activeChapter === 2 && ch2Unlocked ? 2 : 1;
   const sealsReclaimed = STORY_SEALS.filter((s) => defeatedBossSet.has(s.bossId)).length;
+  const relics = getActiveLoreRelics(profile);
   const selected = DUNGEONS.find((d) => d.id === selectedDungeonId) || DUNGEONS[0];
   const selectedUnlocked = isUnlocked(selected.unlock, profile);
   const selectedCleared = clearedSet.has(selected.id);
-
-  // Hand-inked cartographic roads radiating from the center hub
-  const pathsSvg = DUNGEONS.flatMap((from) =>
-    from.connections.map((toId) => {
-      const to = DUNGEONS.find((d) => d.id === toId);
-      if (!to) return '';
-      const unlocked = isUnlocked(from.unlock, profile) && isUnlocked(to.unlock, profile);
-      const midX = (from.mapPos.x + to.mapPos.x) / 2;
-      const midY = (from.mapPos.y + to.mapPos.y) / 2 - 3;
-      const dStr = `M ${from.mapPos.x} ${from.mapPos.y} Q ${midX} ${midY} ${to.mapPos.x} ${to.mapPos.y}`;
-      return `
-        <path class="map-road-shadow" d="${dStr}" />
-        <path class="map-road-ink ${unlocked ? 'unlocked' : ''}" d="${dStr}" />
-      `;
-    })
-  ).join('');
-
-  const nodesHtml = DUNGEONS.map((d) => {
-    const unlocked = isUnlocked(d.unlock, profile);
-    const cleared = clearedSet.has(d.id);
-    const isSel = d.id === selected.id;
-    const isCenter = d.id === 'whispering-crypt';
-    const iconName = !unlocked ? 'lock' : d.icon || (d.boss ? 'crown' : 'swords');
-    const sealInfo = STORY_SEALS.find((s) => s.dungeonId === d.id);
-    const sealClaimed = Boolean(sealInfo && defeatedBossSet.has(sealInfo.bossId));
-
-    let cornerBadge = '';
-    if (sealClaimed) {
-      cornerBadge = `<span class="map-cleared-seal is-story-seal" title="${esc(sealInfo.name)} Reclaimed">${iconSvg('sparkle', 'seal-ico')}</span>`;
-    } else if (cleared) {
-      cornerBadge = `<span class="map-cleared-seal" title="Cleared">${iconSvg('check', 'seal-ico')}</span>`;
-    } else if (sealInfo && unlocked) {
-      cornerBadge = `<span class="map-reward-seal" title="Guards ${esc(sealInfo.name)}">${iconSvg('crown', 'seal-ico')}</span>`;
-    } else if (d.hasReward && unlocked) {
-      cornerBadge = `<span class="map-reward-seal" title="Completion Reward Available">${iconSvg('gift', 'seal-ico')}</span>`;
-    }
-
-    return `
-      <button
-        type="button"
-        class="map-node ${isCenter ? 'is-center' : ''} ${isSel ? 'selected' : ''} ${unlocked ? '' : 'locked'} ${cleared ? 'cleared' : ''}"
-        style="left:${d.mapPos.x}%; top:${d.mapPos.y}%; --node-accent:${d.accent};"
-        data-dungeon-id="${esc(d.id)}"
-        aria-label="${esc(d.name)}"
-      >
-        ${iconSvg(iconName, 'map-node-svg')}
-        ${cornerBadge}
-        <span class="map-node-label">${esc(d.name)}</span>
-      </button>
-    `;
-  }).join('');
 
   const resumeBtnHtml =
     activeRun && activeRun.status === 'playing'
@@ -92,12 +178,36 @@ export function renderMapView({
 
   const selectedSeal = STORY_SEALS.find((s) => s.dungeonId === selected.id);
   const selectedSealClaimed = Boolean(selectedSeal && defeatedBossSet.has(selectedSeal.bossId));
+  const selectedRelic = selected.relicRewardId
+    ? CHAPTER2_RELICS.find((r) => r.id === selected.relicRewardId)
+    : null;
+  const selectedRelicClaimed = Boolean(selectedRelic && defeatedBossSet.has(selectedRelic.bossId));
+
   const sealDetailHtml = selectedSeal
     ? `<div class="detail-seal-pill ${selectedSealClaimed ? 'is-claimed' : ''}">
          ${iconSvg(selectedSealClaimed ? 'check' : selectedSeal.icon, 'inline-ico')}
          <span>${selectedSealClaimed ? `Reclaimed: ${esc(selectedSeal.name)}` : `Relic Guarded: ${esc(selectedSeal.name)}`}</span>
        </div>`
+    : selectedRelic
+    ? `<div class="detail-seal-pill ${selectedRelicClaimed ? 'is-claimed' : ''}">
+         ${iconSvg(selectedRelicClaimed ? 'check' : selectedRelic.icon, 'inline-ico')}
+         <span>${
+           selectedRelicClaimed
+             ? `Active Relic: ${esc(selectedRelic.name)} (${esc(selectedRelic.bonusText)})`
+             : `Special Relic: ${esc(selectedRelic.name)} — ${esc(selectedRelic.bonusText)}`
+         }</span>
+       </div>`
     : '';
+
+  const activeRelicBadges = [];
+  if (!profile.puristMode && relics.hasSilentBell) activeRelicBadges.push('+2 Max HP (Silent Bell)');
+  if (!profile.puristMode && relics.hasFirstWhetstone) activeRelicBadges.push('+1 Starter Blade (Whetstone)');
+  const activeRelicStrip =
+    activeRelicBadges.length > 0 && !selected.isTutorial
+      ? `<div class="detail-relic-active">${iconSvg('sparkle', 'inline-ico')} Active Blessings: ${esc(
+          activeRelicBadges.join(' · ')
+        )}</div>`
+      : '';
 
   const rewardBannerHtml = selectedUnlocked
     ? `<div class="detail-reward-bar ${selectedCleared ? 'claimed' : ''}">
@@ -108,6 +218,9 @@ export function renderMapView({
          ${iconSvg('lock', 'inline-ico')}
          <span>Unlock: <strong>${esc(getUnlockProgressText(selected.unlock, profile))}</strong></span>
        </div>`;
+
+  const layerCh2 = buildChapterLayer(2, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked });
+  const layerCh1 = buildChapterLayer(1, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked });
 
   container.innerHTML = `
     <div class="map-banner">
@@ -123,11 +236,10 @@ export function renderMapView({
     </div>
 
     <div class="map-canvas-wrap">
-      <img class="map-bg-img" src="./assets/art/map-realm.webp" alt="" aria-hidden="true" />
-      <svg class="map-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        ${pathsSvg}
-      </svg>
-      ${nodesHtml}
+      <div class="map-slider-track ${currentChapter === 2 ? 'is-ch2' : 'is-ch1'}">
+        ${layerCh2}
+        ${layerCh1}
+      </div>
     </div>
 
     <div class="dungeon-detail-card">
@@ -145,6 +257,7 @@ export function renderMapView({
           ? esc(getEndlessDifficulty(endlessDifficulty).rule)
           : esc(selected.difficultyRule || 'Classic 44-card deck · 20 HP')
       }</div>
+      ${activeRelicStrip}
       ${
         selected.isEndless && !profile.puristMode
           ? `<div class="endless-diff-row" role="group" aria-label="Endless Difficulty">
@@ -196,6 +309,20 @@ export function renderMapView({
 
   container.querySelectorAll('[data-dungeon-id]').forEach((btn) => {
     btn.addEventListener('click', () => onSelectDungeon(btn.dataset.dungeonId));
+  });
+
+  container.querySelectorAll('[data-switch-chapter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextCh = Number(btn.dataset.switchChapter);
+      const track = container.querySelector('.map-slider-track');
+      if (track) {
+        track.classList.toggle('is-ch2', nextCh === 2);
+        track.classList.toggle('is-ch1', nextCh !== 2);
+      }
+      if (onSwitchChapter) {
+        setTimeout(() => onSwitchChapter(nextCh), 420);
+      }
+    });
   });
 
   container.querySelectorAll('[data-endless-diff]').forEach((btn) => {

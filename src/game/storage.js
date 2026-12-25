@@ -185,3 +185,19 @@ export function deleteSaveSlot(slotIndex) {
   slots[slotIndex] = null;
   return safeWriteJson(STORAGE_KEYS.SLOTS, slots);
 }
+
+export function resetAllProgress() {
+  try {
+    window.localStorage.removeItem(STORAGE_KEYS.PROFILE);
+    window.localStorage.removeItem(STORAGE_KEYS.LAST_PLAYED);
+    window.localStorage.removeItem(STORAGE_KEYS.QUICK_SAVE);
+    window.localStorage.removeItem(STORAGE_KEYS.SLOTS);
+    window.localStorage.removeItem('scroundrel_intro_seen_v1');
+    window.localStorage.removeItem('scroundrel_ch2_cine_seen_v1');
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+  const fresh = defaultProfile();
+  saveProfile(fresh);
+  return fresh;
+}

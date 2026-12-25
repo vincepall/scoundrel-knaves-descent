@@ -10,16 +10,17 @@ function esc(str) {
     .replaceAll('"', '&quot;');
 }
 
-export function playStoryCinematic({ onFinish } = {}) {
+export function playStoryCinematic({ scenes = INTRO_CINEMATIC_SCENES, finishLabel = 'Begin Descent', onFinish } = {}) {
   const existing = document.getElementById('story-cinematic-overlay');
   if (existing) existing.remove();
+  const activeScenes = Array.isArray(scenes) && scenes.length > 0 ? scenes : INTRO_CINEMATIC_SCENES;
 
   const overlay = document.createElement('div');
   overlay.id = 'story-cinematic-overlay';
   overlay.className = 'cinematic-overlay';
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-label', "Scoundrel: Knave's Descent Intro Story");
+  overlay.setAttribute('aria-label', "Scoundrel: Knave's Descent Story Cinematic");
 
   let index = 0;
   let autoTimer = null;
@@ -31,7 +32,7 @@ export function playStoryCinematic({ onFinish } = {}) {
       close();
     } else if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
-      if (index >= INTRO_CINEMATIC_SCENES.length - 1) close();
+      if (index >= activeScenes.length - 1) close();
       else renderScene(index + 1);
     } else if (e.key === 'ArrowLeft' && index > 0) {
       e.preventDefault();
@@ -53,14 +54,14 @@ export function playStoryCinematic({ onFinish } = {}) {
   const renderScene = (idx) => {
     clearTimeout(autoTimer);
     index = idx;
-    const scene = INTRO_CINEMATIC_SCENES[index];
+    const scene = activeScenes[index];
     if (!scene) {
       close();
       return;
     }
 
-    const isLast = index === INTRO_CINEMATIC_SCENES.length - 1;
-    const dotsHtml = INTRO_CINEMATIC_SCENES.map(
+    const isLast = index === activeScenes.length - 1;
+    const dotsHtml = activeScenes.map(
       (_, i) => `<span class="cine-dot ${i === index ? 'active' : i < index ? 'done' : ''}"></span>`
     ).join('');
 
@@ -85,7 +86,7 @@ export function playStoryCinematic({ onFinish } = {}) {
             <div class="cine-footer">
               <div class="cine-dots">${dotsHtml}</div>
               <button type="button" class="primary-btn cine-next-btn" data-cine="next">
-                ${isLast ? 'Begin Descent' : 'Next Scene ›'}
+                ${isLast ? esc(finishLabel) : 'Next Scene ›'}
               </button>
             </div>
           </div>
