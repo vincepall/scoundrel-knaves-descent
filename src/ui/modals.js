@@ -207,6 +207,23 @@ export function renderSavesModal({
     return `${run.dungeonName} • ${statusLabel} • HP ${run.hp}/${run.maxHp} • ${weapon} • ${cardsLeft} cards left`;
   };
 
+  const summarizeSlot = (entry) => {
+    if (!entry) return 'Empty slot';
+    const parts = [];
+    if (entry.profile) {
+      const bosses = new Set(entry.profile.bossesDefeated || []);
+      const seals = STORY_SEALS.filter((s) => bosses.has(s.bossId)).length;
+      const ch = bosses.has('crimson-scoundrel') ? 'Ch. 2' : 'Ch. 1';
+      parts.push(`${ch} • ${entry.profile.dungeonsCleared || 0} cleared • ${seals}/5 Seals`);
+    }
+    if (entry.state) {
+      parts.push(summarizeRun(entry.state));
+    } else if (entry.profile) {
+      parts.push('Realm Map');
+    }
+    return parts.join(' | ') || 'Empty slot';
+  };
+
   const quickAndAutoHtml =
     mode !== 'save'
       ? `
@@ -239,11 +256,11 @@ export function renderSavesModal({
 
   const slotsHtml = slots
     .map((entry, idx) => {
-      const hasData = Boolean(entry && entry.state);
+      const hasData = Boolean(entry && (entry.state || entry.profile));
       const saveBtn =
         mode !== 'load'
-          ? `<button type="button" class="primary-btn" data-save-slot="${idx}" ${canSaveActive ? '' : 'disabled'}>
-              ${hasData ? 'Overwrite' : 'Save Here'}
+          ? `<button type="button" class="primary-btn" data-save-slot="${idx}">
+              ${hasData ? 'Overwrite' : 'Save Campaign'}
             </button>`
           : '';
       const loadBtn =
@@ -258,7 +275,7 @@ export function renderSavesModal({
             <span class="save-title">${iconSvg('save', 'inline-ico')} Save Slot ${idx + 1}</span>
             <span class="save-time">${hasData ? esc(formatTime(entry.savedAt)) : 'Empty'}</span>
           </div>
-          <div class="save-meta">${esc(hasData ? summarizeRun(entry.state) : 'Store up to 3 runs in browser memory.')}</div>
+          <div class="save-meta">${esc(hasData ? summarizeSlot(entry) : 'Store up to 3 campaigns & runs in browser memory.')}</div>
           <div class="save-actions">
             ${saveBtn}
             ${loadBtn}

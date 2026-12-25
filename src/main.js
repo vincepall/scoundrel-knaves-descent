@@ -1090,7 +1090,7 @@ function renderPopupMenu() {
         </button>
       </div>
       <div class="popup-grid-2">
-        <button type="button" class="popup-item" data-menu="save" ${canQuickSave ? '' : 'disabled'}>
+        <button type="button" class="popup-item" data-menu="save">
           ${iconSvg('save', 'menu-ico')}
           <span>Save</span>
         </button>
@@ -1448,22 +1448,39 @@ function openSavesModal(mode = 'both') {
         showToast('Loaded Quick Save');
       },
       onSaveSlot: (idx) => {
-        if (!appState.activeRun || appState.activeRun.status !== 'playing') return;
-        saveToSlot(idx, appState.activeRun);
+        const runToSave =
+          appState.activeRun && appState.activeRun.status === 'playing' ? appState.activeRun : null;
+        saveToSlot(idx, runToSave, appState.profile);
         playSfx('potion', appState.profile.soundEnabled);
-        showToast(`Saved to Slot ${idx + 1}`);
+        showToast(`Saved campaign to Slot ${idx + 1}`);
         render();
       },
       onLoadSlot: (idx) => {
         const loaded = loadFromSlot(idx);
         if (!loaded) return;
-        appState.activeRun = loaded;
+        if (loaded.profile) {
+          appState.profile = loaded.profile;
+          saveProfile(appState.profile);
+          applyCosmetics();
+        }
+        appState.activeRun = loaded.state || null;
+        appState.undoSnapshot = null;
         appState.barehandedMode = false;
-        saveLastPlayed(loaded);
-        playSfx('card', appState.profile.soundEnabled);
-        closeModal();
-        setView('game');
-        showToast(`Loaded Save Slot ${idx + 1}`);
+        appState.musicOverride = null;
+        if (loaded.state) {
+          saveLastPlayed(loaded.state);
+          playSfx('card', appState.profile.soundEnabled);
+          closeModal();
+          setView('game');
+          showToast(`Loaded Slot ${idx + 1} (${loaded.state.dungeonName})`);
+        } else {
+          appState.activeChapter = isChapter2Unlocked(appState.profile) ? appState.activeChapter : 1;
+          appState.selectedDungeonId = appState.activeChapter === 2 ? 'gate-of-oaths' : 'whispering-crypt';
+          playSfx('card', appState.profile.soundEnabled);
+          closeModal();
+          setView('map');
+          showToast(`Loaded Campaign Slot ${idx + 1}`);
+        }
       },
       onDeleteSlot: (idx) => {
         deleteSaveSlot(idx);
@@ -1480,29 +1497,38 @@ function openRulesModal() {
 }
 
 function openNewGameConfirmModal() {
-  openModal('new-game', 'Start a New Game?', () => {
+  openModal('new-game', 'Start a New Campaign?', () => {
     dom.modalBody.innerHTML = `
       <div class="rule-block">
-        <h3>Reset All Progress</h3>
-        <p>Starting a <strong>New Game</strong> will reset your reclaimed Seals, Chapter 2 unlock, Bestiary &amp; Armory discoveries, unlocked cosmetics, saved runs, and Endless Leaderboard—and replay the Intro Cinematic from the beginning.</p>
+        <h3>Fresh Campaign (Save Slots Stay Safe)</h3>
+        <p>Starting a <strong>New Game</strong> resets your active campaign—dungeons, Seals, Chapter 2 unlock, Bestiary, and active run—so you can play from the beginning.</p>
+        <p style="margin-top:6px;">Your <strong>3 manual Save Slots stay completely intact</strong>! Save your current campaign to a slot first if you want to return to it anytime for Chapter 2 or The Unbound Rift.</p>
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1.2fr; gap:10px; margin-top:6px;">
-        <button type="button" class="metal-btn" data-action="cancel-new-game">Cancel</button>
-        <button type="button" class="primary-btn" data-action="confirm-new-game">Start New Game</button>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-top:6px;">
+        <button type="button" class="metal-btn" data-action="save-before-new">${iconSvg('save', 'btn-ico')} Save Current Campaign to a Slot First</button>
+        <div style="display:grid; grid-template-columns:1fr 1.25fr; gap:10px;">
+          <button type="button" class="metal-btn" data-action="cancel-new-game">Cancel</button>
+          <button type="button" class="primary-btn" data-action="confirm-new-game">Start New Game</button>
+        </div>
       </div>
     `;
+    dom.modalBody.querySelector('[data-action="save-before-new"]').addEventListener('click', () => {
+      closeModal();
+      openSavesModal('save');
+    });
     dom.modalBody.querySelector('[data-action="cancel-new-game"]').addEventListener('click', closeModal);
     dom.modalBody.querySelector('[data-action="confirm-new-game"]').addEventListener('click', () => {
       closeModal();
       appState.profile = resetAllProgress();
       appState.activeRun = null;
       appState.undoSnapshot = null;
+      appState.musicOverride = null;
       appState.activeChapter = 1;
       appState.selectedDungeonId = 'whispering-crypt';
       appState.pendingSeed = generateRandomSeed();
       applyCosmetics();
       setView('map');
-      showToast('New Game started!');
+      showToast('New Campaign started! Your Save Slots remain intact.');
       if (appState.profile.musicEnabled) startBackgroundMusic('crypt');
       playStoryCinematic({
         onFinish: () => {

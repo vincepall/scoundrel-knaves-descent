@@ -149,7 +149,7 @@ export function loadSaveSlots() {
   if (Array.isArray(stored)) {
     for (let i = 0; i < MAX_SAVE_SLOTS; i++) {
       const entry = stored[i];
-      if (entry && isValidRunState(entry.state)) {
+      if (entry && (isValidRunState(entry.state) || (entry.profile && typeof entry.profile === 'object'))) {
         slots[i] = entry;
       }
     }
@@ -157,15 +157,18 @@ export function loadSaveSlots() {
   return slots;
 }
 
-export function saveToSlot(slotIndex, runState, customLabel = '') {
+export function saveToSlot(slotIndex, runState = null, profile = null, customLabel = '') {
   if (slotIndex < 0 || slotIndex >= MAX_SAVE_SLOTS) return false;
-  if (!isValidRunState(runState)) return false;
+  const validRun = isValidRunState(runState) ? JSON.parse(JSON.stringify(runState)) : null;
+  const validProfile = profile && typeof profile === 'object' ? JSON.parse(JSON.stringify(profile)) : null;
+  if (!validRun && !validProfile) return false;
   const slots = loadSaveSlots();
   slots[slotIndex] = {
     slotIndex,
     label: customLabel.trim() || `Save ${slotIndex + 1}`,
     savedAt: Date.now(),
-    state: JSON.parse(JSON.stringify(runState)),
+    state: validRun,
+    profile: validProfile,
   };
   return safeWriteJson(STORAGE_KEYS.SLOTS, slots);
 }
@@ -174,9 +177,14 @@ export function loadFromSlot(slotIndex) {
   if (slotIndex < 0 || slotIndex >= MAX_SAVE_SLOTS) return null;
   const slots = loadSaveSlots();
   const entry = slots[slotIndex];
-  return entry && isValidRunState(entry.state)
-    ? JSON.parse(JSON.stringify(entry.state))
-    : null;
+  if (!entry) return null;
+  const state = isValidRunState(entry.state) ? JSON.parse(JSON.stringify(entry.state)) : null;
+  const profile =
+    entry.profile && typeof entry.profile === 'object'
+      ? { ...getDefaultProfile(), ...JSON.parse(JSON.stringify(entry.profile)) }
+      : null;
+  if (!state && !profile) return null;
+  return { state, profile };
 }
 
 export function deleteSaveSlot(slotIndex) {
@@ -187,17 +195,17 @@ export function deleteSaveSlot(slotIndex) {
 }
 
 export function resetAllProgress() {
+  // Starts a fresh campaign while KEEPING all 3 manual Save Slots intact!
   try {
     window.localStorage.removeItem(STORAGE_KEYS.PROFILE);
     window.localStorage.removeItem(STORAGE_KEYS.LAST_PLAYED);
     window.localStorage.removeItem(STORAGE_KEYS.QUICK_SAVE);
-    window.localStorage.removeItem(STORAGE_KEYS.SLOTS);
     window.localStorage.removeItem('scroundrel_intro_seen_v1');
     window.localStorage.removeItem('scroundrel_ch2_cine_seen_v1');
   } catch {
     // Ignore storage errors in restricted contexts
   }
-  const fresh = defaultProfile();
+  const fresh = getDefaultProfile();
   saveProfile(fresh);
   return fresh;
 }
