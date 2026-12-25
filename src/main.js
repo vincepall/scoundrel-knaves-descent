@@ -1166,11 +1166,13 @@ function renderPopupMenu() {
         <span class="menu-pill is-gold">Change</span>
       </button>
       <button type="button" class="popup-item popup-customize-card" data-menu="customize-music">
-        <div class="popup-customize-thumb is-music">${iconSvg('soundOn', 'btn-ico')}</div>
+        <div class="popup-customize-thumb is-music">${iconSvg(appState.profile.musicEnabled ? 'soundOn' : 'soundOff', 'btn-ico')}</div>
         <span class="menu-rich-text">
           <strong>Soundtrack (${SOUNDTRACKS.length})</strong>
           <small>${
-            appState.musicOverride
+            !appState.profile.musicEnabled
+              ? 'Muted in Settings'
+              : appState.musicOverride
               ? esc(getSoundtrackById(appState.musicOverride).name)
               : `${esc(getSoundtrackById(getCurrentDefaultMusicTrack()).name)} (Default)`
           }</small>
@@ -1387,6 +1389,15 @@ function openCustomizeModal() {
       musicOverride: appState.musicOverride,
       onSwitchTab: (tab) => {
         appState.customizeTab = tab;
+        render();
+      },
+      onEnableMusic: () => {
+        appState.profile.musicEnabled = true;
+        saveProfile(appState.profile);
+        const track = appState.musicOverride || getCurrentDefaultMusicTrack();
+        setMusicBiome(track);
+        startBackgroundMusic(track);
+        showToast('Background Music On');
         render();
       },
       onSelectCosmetic: (kind, id) => {

@@ -50,6 +50,7 @@ export function renderCustomizeModal({
   musicOverride = null,
   onSwitchTab,
   onSelectCosmetic,
+  onEnableMusic,
 }) {
   const tabs = [
     { id: 'decks', label: 'Decks' },
@@ -101,8 +102,22 @@ export function renderCustomizeModal({
       })
       .join('');
 
+    const mutedBannerHtml =
+      profile.musicEnabled === false
+        ? `
+          <div class="music-muted-banner" role="status">
+            <div class="music-muted-text">
+              ${iconSvg('soundOff', 'inline-ico')}
+              <span>Background Music is turned off in Settings.</span>
+            </div>
+            <button type="button" class="metal-btn music-unmute-btn" data-action="enable-music">Turn On</button>
+          </div>
+        `
+        : '';
+
     bodyEl.innerHTML = `
       <div class="seg-tabs">${tabsHtml}</div>
+      ${mutedBannerHtml}
       <div class="cosmetic-grid">${cardsHtml}</div>
     `;
 
@@ -112,6 +127,10 @@ export function renderCustomizeModal({
     bodyEl.querySelectorAll('[data-cosmetic-id]').forEach((btn) => {
       btn.addEventListener('click', () => onSelectCosmetic('music', btn.dataset.cosmeticId));
     });
+    const unmuteBtn = bodyEl.querySelector('[data-action="enable-music"]');
+    if (unmuteBtn && onEnableMusic) {
+      unmuteBtn.addEventListener('click', () => onEnableMusic());
+    }
     return;
   }
 
