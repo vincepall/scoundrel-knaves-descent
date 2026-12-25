@@ -4123,6 +4123,65 @@ body[data-deck="borderless-canvas"] .play-card {
   font-weight: 700;
 }
 
+/* Compact single-row tappable detail chips inside Dungeon Detail Card */
+.detail-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.detail-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(234, 185, 92, 0.38);
+  background: rgba(234, 185, 92, 0.1);
+  color: #f4dca6;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.14s ease, border-color 0.14s ease;
+}
+
+.detail-chip:hover {
+  filter: brightness(1.14);
+  border-color: rgba(255, 216, 117, 0.72);
+}
+
+.detail-chip.is-done {
+  background: rgba(95, 209, 136, 0.14);
+  border-color: rgba(95, 209, 136, 0.44);
+  color: #a4f5c1;
+}
+
+.detail-chip.is-muted {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #a99b87;
+}
+
+.detail-chip.is-relic {
+  background: rgba(140, 211, 255, 0.13);
+  border-color: rgba(140, 211, 255, 0.44);
+  color: #cdeaff;
+}
+
+.detail-chip.is-rift {
+  background: rgba(176, 124, 255, 0.13);
+  border-color: rgba(176, 124, 255, 0.44);
+  color: #dec9ff;
+}
+
+.detail-chip.is-locked {
+  background: rgba(210, 42, 68, 0.14);
+  border-color: rgba(255, 107, 129, 0.42);
+  color: #ffc2cc;
+}
+
 .story-hero-actions {
   display: flex;
   flex-wrap: wrap;

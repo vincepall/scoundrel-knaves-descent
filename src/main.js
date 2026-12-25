@@ -10,7 +10,7 @@ import {
   getActiveLoreRelics,
 } from './data/catalog.js';
 import { CODEX_ENTRIES } from './data/codexLore.js';
-import { STORY_SEALS, CHAPTER2_CINEMATIC_SCENES } from './data/storyLore.js';
+import { STORY_SEALS, CHAPTER2_CINEMATIC_SCENES, CHAPTER2_RELICS } from './data/storyLore.js';
 import { playStoryCinematic } from './ui/cinematic.js';
 import {
   createNewRun,
@@ -253,6 +253,7 @@ function renderCurrentView() {
         }
       },
       onOpenMenu: () => setMenuOpen(true),
+      onInspectDetails: (dungeon) => openDungeonDetailsModal(dungeon),
     });
   } else if (appState.activeRun) {
     renderGameTable();
@@ -1490,6 +1491,80 @@ function openSavesModal(mode = 'both') {
     });
   };
   openModal('saves', title, render);
+}
+
+function openDungeonDetailsModal(dungeon) {
+  if (!dungeon) return;
+  const clearedSet = new Set(appState.profile.clearedDungeonIds || []);
+  const defeatedBossSet = new Set(appState.profile.bossesDefeated || []);
+  const unlocked = isUnlocked(dungeon.unlock, appState.profile);
+  const cleared = clearedSet.has(dungeon.id);
+  const seal = STORY_SEALS.find((s) => s.dungeonId === dungeon.id);
+  const sealClaimed = Boolean(seal && defeatedBossSet.has(seal.bossId));
+  const relic = dungeon.relicRewardId
+    ? CHAPTER2_RELICS.find((r) => r.id === dungeon.relicRewardId)
+    : null;
+  const relicClaimed = Boolean(relic && defeatedBossSet.has(relic.bossId));
+  const activeRelics = getActiveLoreRelics(appState.profile);
+
+  const blocks = [];
+  if (seal) {
+    blocks.push(`
+      <div class="rule-block">
+        <h3>${iconSvg(sealClaimed ? 'check' : seal.icon, 'inline-ico')} ${
+          sealClaimed ? `Reclaimed: ${esc(seal.name)}` : `Relic Guarded: ${esc(seal.name)}`
+        }</h3>
+        <p>${
+          sealClaimed
+            ? esc(seal.epilogue)
+            : `Defeat ${esc(seal.bossName)} in ${esc(dungeon.name)} to reclaim this Seal.`
+        }</p>
+      </div>
+    `);
+  }
+  if (relic) {
+    blocks.push(`
+      <div class="rule-block">
+        <h3>${iconSvg(relicClaimed ? 'check' : relic.icon, 'inline-ico')} ${
+          relicClaimed ? `Active Relic: ${esc(relic.name)}` : `Special Relic: ${esc(relic.name)}`
+        }</h3>
+        <p>${esc(relic.lore)}</p>
+      </div>
+    `);
+  }
+  if (!dungeon.isEndless && dungeon.rewardLabel) {
+    blocks.push(`
+      <div class="rule-block">
+        <h3>${iconSvg(cleared ? 'check' : unlocked ? 'gift' : 'lock', 'inline-ico')} ${
+          !unlocked ? 'Unlock Requirement' : cleared ? 'Completion Reward (Claimed)' : 'Completion Reward'
+        }</h3>
+        <p>${esc(dungeon.rewardLabel)}</p>
+      </div>
+    `);
+  }
+  if (!appState.profile.puristMode && !dungeon.isTutorial && (activeRelics.hasSilentBell || activeRelics.hasFirstWhetstone)) {
+    const list = [];
+    if (activeRelics.hasSilentBell) list.push('<strong>Aegis of the Silent Bell</strong>: +2 Max HP');
+    if (activeRelics.hasFirstWhetstone) list.push('<strong>Whetstone of the First King</strong>: +1 Starter Blade ATK');
+    blocks.push(`
+      <div class="rule-block">
+        <h3>${iconSvg('sparkle', 'inline-ico')} ${
+          dungeon.isEndless ? 'Rift Interference' : 'Active Campaign Blessings'
+        }</h3>
+        <p>${
+          dungeon.isEndless
+            ? 'The Unbound Rift’s unstable arcane field suppresses Campaign Relics so every Leaderboard run is judged on skill alone.'
+            : list.join('<br/>')
+        }</p>
+      </div>
+    `);
+  }
+
+  openModal('dungeon-details', dungeon.name, () => {
+    dom.modalBody.innerHTML =
+      blocks.join('') ||
+      `<div class="rule-block"><p>${esc(dungeon.description)}</p></div>`;
+  });
 }
 
 function openRulesModal() {

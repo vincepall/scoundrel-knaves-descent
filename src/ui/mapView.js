@@ -176,6 +176,7 @@ export function renderMapView({
   onStartDungeon,
   onResumeRun,
   onOpenMenu,
+  onInspectDetails,
 }) {
   const clearedSet = new Set(profile.clearedDungeonIds || []);
   const defeatedBossSet = new Set(profile.bossesDefeated || []);
@@ -200,32 +201,63 @@ export function renderMapView({
     : null;
   const selectedRelicClaimed = Boolean(selectedRelic && defeatedBossSet.has(selectedRelic.bossId));
 
-  const sealDetailHtml = selectedSeal
-    ? `<div class="detail-seal-pill ${selectedSealClaimed ? 'is-claimed' : ''}">
-         ${iconSvg(selectedSealClaimed ? 'check' : selectedSeal.icon, 'inline-ico')}
-         <span>${selectedSealClaimed ? `Reclaimed: ${esc(selectedSeal.name)}` : `Relic Guarded: ${esc(selectedSeal.name)}`}</span>
-       </div>`
-    : selectedRelic
-    ? `<div class="detail-seal-pill ${selectedRelicClaimed ? 'is-claimed' : ''}">
-         ${iconSvg(selectedRelicClaimed ? 'check' : selectedRelic.icon, 'inline-ico')}
-         <span>${
-           selectedRelicClaimed
-             ? `Active Relic: ${esc(selectedRelic.name)} (${esc(selectedRelic.bonusText)})`
-             : `Special Relic: ${esc(selectedRelic.name)} — ${esc(selectedRelic.bonusText)}`
-         }</span>
-       </div>`
-    : '';
+  // Compact single-row status chips (tap any chip to open the full Dungeon Details sheet!)
+  const chips = [];
+  if (selectedSeal) {
+    chips.push(`
+      <button type="button" class="detail-chip ${selectedSealClaimed ? 'is-done' : 'is-gold'}" data-action="inspect-details" title="View Seal details">
+        ${iconSvg(selectedSealClaimed ? 'check' : selectedSeal.icon, 'inline-ico')}
+        <span>${selectedSealClaimed ? 'Seal Claimed' : esc(selectedSeal.name)}</span>
+      </button>
+    `);
+  } else if (selectedRelic) {
+    chips.push(`
+      <button type="button" class="detail-chip ${selectedRelicClaimed ? 'is-done' : 'is-relic'}" data-action="inspect-details" title="View Special Relic details">
+        ${iconSvg(selectedRelicClaimed ? 'check' : selectedRelic.icon, 'inline-ico')}
+        <span>${selectedRelicClaimed ? 'Relic Active' : esc(selectedRelic.name)}</span>
+      </button>
+    `);
+  }
 
-  const activeRelicBadges = [];
-  if (!profile.puristMode && relics.hasSilentBell) activeRelicBadges.push('+2 Max HP (Silent Bell)');
-  if (!profile.puristMode && relics.hasFirstWhetstone) activeRelicBadges.push('+1 Starter Blade (Whetstone)');
-  const activeRelicStrip =
-    activeRelicBadges.length > 0 && !selected.isTutorial
-      ? selected.isEndless
-        ? `<div class="detail-relic-suppressed">${iconSvg('sparkle', 'inline-ico')} Rift Interference: Unstable magic suppresses Campaign Relics here.</div>`
-        : `<div class="detail-relic-active">${iconSvg('sparkle', 'inline-ico')} Active Blessings: ${esc(
-            activeRelicBadges.join(' · ')
-          )}</div>`
+  if (!selected.isEndless) {
+    if (!selectedUnlocked) {
+      chips.push(`
+        <button type="button" class="detail-chip is-locked" data-action="inspect-details" title="View unlock requirement">
+          ${iconSvg('lock', 'inline-ico')}
+          <span>${esc(getUnlockProgressText(selected.unlock, profile))}</span>
+        </button>
+      `);
+    } else if (selected.hasReward) {
+      chips.push(`
+        <button type="button" class="detail-chip ${selectedCleared ? 'is-muted' : 'is-gold'}" data-action="inspect-details" title="View Completion Reward">
+          ${iconSvg(selectedCleared ? 'check' : 'gift', 'inline-ico')}
+          <span>${selectedCleared ? 'Reward Claimed' : 'Reward'}</span>
+        </button>
+      `);
+    }
+  }
+
+  const blessingCount =
+    !profile.puristMode && !selected.isTutorial
+      ? (relics.hasSilentBell ? 1 : 0) + (relics.hasFirstWhetstone ? 1 : 0)
+      : 0;
+  if (blessingCount > 0) {
+    chips.push(
+      selected.isEndless
+        ? `<button type="button" class="detail-chip is-rift" data-action="inspect-details" title="Rift Interference">
+             ${iconSvg('sparkle', 'inline-ico')}
+             <span>Rift Field</span>
+           </button>`
+        : `<button type="button" class="detail-chip is-relic" data-action="inspect-details" title="View Active Blessings">
+             ${iconSvg('sparkle', 'inline-ico')}
+             <span>${blessingCount} Blessing${blessingCount === 1 ? '' : 's'}</span>
+           </button>`
+    );
+  }
+
+  const chipsRowHtml =
+    chips.length > 0
+      ? `<div class="detail-chips-row">${chips.join('')}</div>`
       : '';
 
   const endlessBoard = Array.isArray(profile.endlessLeaderboard) ? profile.endlessLeaderboard : [];
@@ -259,18 +291,6 @@ export function renderMapView({
       </div>
     `
     : '';
-
-  const rewardBannerHtml = selected.isEndless
-    ? ''
-    : selectedUnlocked
-    ? `<div class="detail-reward-bar ${selectedCleared ? 'claimed' : ''}">
-         ${iconSvg(selectedCleared ? 'check' : 'gift', 'inline-ico')}
-         <span>${selectedCleared ? 'Reward Claimed: ' : 'Completion Reward: '}<strong>${esc(selected.rewardLabel)}</strong></span>
-       </div>`
-    : `<div class="detail-reward-bar locked-bar">
-         ${iconSvg('lock', 'inline-ico')}
-         <span>Unlock: <strong>${esc(getUnlockProgressText(selected.unlock, profile))}</strong></span>
-       </div>`;
 
   const layerCh2 = buildChapterLayer(2, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked });
   const layerCh1 = buildChapterLayer(1, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked });
@@ -314,7 +334,6 @@ export function renderMapView({
           ? esc(getEndlessDifficulty(endlessDifficulty).rule)
           : esc(selected.difficultyRule || 'Classic 44-card deck · 20 HP')
       }</div>
-      ${activeRelicStrip}
       ${
         selected.isEndless && !profile.puristMode
           ? `<div class="endless-diff-row" role="group" aria-label="Endless Difficulty">
@@ -331,9 +350,8 @@ export function renderMapView({
           : ''
       }
       <p class="dungeon-detail-desc">${esc(selected.description)}</p>
+      ${chipsRowHtml}
       ${endlessBoardHtml}
-      ${sealDetailHtml}
-      ${rewardBannerHtml}
       <div class="dungeon-detail-foot">
         <div class="seed-box" title="Share this seed with a friend to play the exact same dungeon">
           <span class="seed-lbl">SEED</span>
@@ -420,4 +438,8 @@ export function renderMapView({
   if (menuBtn && onOpenMenu) {
     menuBtn.addEventListener('click', () => onOpenMenu());
   }
+
+  container.querySelectorAll('[data-action="inspect-details"]').forEach((btn) => {
+    btn.addEventListener('click', () => onInspectDetails && onInspectDetails(selected));
+  });
 }
