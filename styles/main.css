@@ -4016,27 +4016,27 @@ body[data-deck="borderless-canvas"] .play-card {
 }
 
 .map-travel-arrow.is-up {
-  top: 6px;
-  left: 56%;
-  transform: translateX(-50%);
+  top: 10px;
+  right: 12px;
+  left: auto;
   animation: travelBobUp 1.9s ease-in-out infinite;
 }
 
 .map-travel-arrow.is-down {
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: 10px;
+  right: 12px;
+  left: auto;
   animation: travelBobDown 1.9s ease-in-out infinite;
 }
 
 @keyframes travelBobUp {
-  0%, 100% { transform: translateX(-50%) translateY(0px); }
-  50% { transform: translateX(-50%) translateY(-4px); }
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
 }
 
 @keyframes travelBobDown {
-  0%, 100% { transform: translateX(-50%) translateY(0px); }
-  50% { transform: translateX(-50%) translateY(4px); }
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(4px); }
 }
 
 .chapter-locked-pill {
