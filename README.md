@@ -13,8 +13,9 @@ A dark-fantasy, offline-ready solo dungeon-crawl card game built for mobile (PWA
 - **Purist Mode & 1-Step Undo**: Toggle classic 44-card Purist rules or Hardcore no-undo mode in Settings.
 - **Mobile-First PWA + PC Tabletop Mode**: Portrait-optimized touch UI (with Slide to Flee and Screen Wake Lock) plus a responsive desktop layout with 4-card horizontal tabletop, click-to-flee button, and keyboard shortcuts (`1–4`, `Shift+1–4` barehanded, `Z` Undo, `F` Flee, `M` Map, `Esc` Menu).
 
-## Attribution
-This game is a fan-made digital adaptation heavily inspired by **Scoundrel**, the solo playing-card dungeon crawler designed by **Zach Gage & Kurt Bieg**.
+## Attribution & Credits
+- **Game Design Inspiration**: This game is a fan-made digital adaptation heavily inspired by **Scoundrel**, the solo playing-card dungeon crawler designed by **Zach Gage & Kurt Bieg**.
+- **Built with AI**: The codebase, dark-fantasy illustrations, procedural Web Audio soundtracks, and story lore were created collaboratively using AI tools (Google Antigravity & Nano Banana image generation) under human direction, playtesting, and curation.
 
 ## Privacy & Local Storage
 - **Zero external network requests or analytics**: All artwork, audio synthesis, and game logic run 100% locally in your browser.
