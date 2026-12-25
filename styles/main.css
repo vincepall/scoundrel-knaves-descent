@@ -4125,3 +4125,16 @@ body[data-deck="borderless-canvas"] .play-card {
   background: rgba(210, 42, 68, 0.22);
   border-color: rgba(255, 107, 129, 0.72);
 }
+
+.popup-customize-thumb.is-music,
+.cosmetic-music-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  border: 1px solid rgba(234, 185, 92, 0.45);
+  background: radial-gradient(circle at 35% 30%, rgba(234, 185, 92, 0.24), rgba(18, 13, 24, 0.94));
+  color: var(--gold);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}

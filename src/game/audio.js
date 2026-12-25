@@ -1126,10 +1126,88 @@ const BIOME_SCORES = {
       { guitar: [98.0, 146.83, 196.0, 261.63, 293.66, 196.0], flute: [{ step: 0, freq: 783.99, dur: 0.65 }, { step: 3, freq: 523.25, dur: 1.05 }], cello: [{ step: 0, freq: 293.66, dur: 0.8 }, { step: 3, freq: 261.63, dur: 1.05 }], harp: [523.25, 783.99], choir: [261.63, 392.0], bodhran: false, bass: 65.41, guitarVel: 0.15 },
     ],
   },
+  // ==================== CHAPTER 2: 5 BESPOKE DUNGEON SOUNDTRACKS ====================
+  oaths: {
+    // Gate of Shattered Oaths — Frosty Nordic E Minor -> Resolute G Major
+    stepMs: 365,
+    bars: [
+      { guitar: [164.81, 246.94, 329.63, 293.66, 246.94, 196.0], flute: [{ step: 0, freq: 659.25, dur: 1.0 }, { step: 3, freq: 783.99, dur: 0.9 }], cello: [{ step: 0, freq: 164.81, dur: 1.9 }], harp: [329.63, 493.88, 659.25], choir: [164.81, 246.94, 329.63], bodhran: false, bass: 82.41, guitarVel: 0.15 },
+      { guitar: [130.81, 196.0, 261.63, 329.63, 261.63, 196.0], flute: [{ step: 0, freq: 739.99, dur: 0.85 }, { step: 3, freq: 659.25, dur: 0.95 }], cello: [{ step: 0, freq: 196.0, dur: 1.9 }], harp: null, choir: [196.0, 261.63, 329.63], bodhran: true, bass: 65.41, guitarVel: 0.155 },
+      { guitar: [146.83, 220.0, 293.66, 369.99, 293.66, 220.0], flute: [{ step: 0, freq: 880.0, dur: 0.85 }, { step: 3, freq: 739.99, dur: 0.95 }], cello: [{ step: 0, freq: 220.0, dur: 1.9 }], harp: [440.0, 587.33, 739.99], choir: [220.0, 293.66, 369.99], bodhran: true, bass: 73.42, guitarVel: 0.16 },
+      { guitar: [123.47, 185.0, 246.94, 293.66, 369.99, 293.66], flute: [{ step: 0, freq: 987.77, dur: 0.8 }, { step: 3, freq: 783.99, dur: 1.0 }], cello: [{ step: 0, freq: 246.94, dur: 1.9 }], celesta: [783.99, 987.77], choir: [246.94, 293.66, 392.0], bodhran: true, bass: 61.74, guitarVel: 0.16 },
+      { guitar: [196.0, 246.94, 293.66, 392.0, 293.66, 246.94], flute: [{ step: 0, freq: 783.99, dur: 0.85 }, { step: 2, freq: 880.0, dur: 0.4 }, { step: 3, freq: 987.77, dur: 0.85 }], cello: [{ step: 0, freq: 293.66, dur: 1.9 }], harp: [392.0, 587.33, 783.99], choir: [196.0, 293.66, 392.0], bodhran: true, bass: 98.0, guitarVel: 0.165 },
+      { guitar: [146.83, 220.0, 293.66, 369.99, 293.66, 220.0], flute: [{ step: 0, freq: 739.99, dur: 0.9 }, { step: 3, freq: 659.25, dur: 1.0 }], cello: [{ step: 0, freq: 220.0, dur: 1.9 }], harp: [440.0, 587.33], choir: [220.0, 293.66, 369.99], bodhran: false, bass: 73.42, guitarVel: 0.145 },
+    ],
+  },
+  causeway: {
+    // The Hollowed Causeway — Driving Inquisitor March in B Minor -> D Major
+    stepMs: 325,
+    bars: [
+      { guitar: [123.47, 185.0, 246.94, 293.66, 246.94, 185.0], flute: [{ step: 0, freq: 739.99, dur: 0.7 }, { step: 3, freq: 587.33, dur: 0.8 }], cello: [{ step: 0, freq: 246.94, dur: 1.65 }], harp: null, choir: [246.94, 293.66, 369.99], bodhran: true, bass: 61.74, guitarVel: 0.17 },
+      { guitar: [98.0, 146.83, 196.0, 246.94, 293.66, 246.94], flute: [{ step: 0, freq: 587.33, dur: 0.7 }, { step: 3, freq: 659.25, dur: 0.8 }], cello: [{ step: 0, freq: 196.0, dur: 1.65 }], harp: [392.0, 493.88, 587.33], choir: [196.0, 246.94, 293.66], bodhran: true, bass: 49.0, guitarVel: 0.17 },
+      { guitar: [146.83, 220.0, 293.66, 369.99, 440.0, 369.99], flute: [{ step: 0, freq: 880.0, dur: 0.7 }, { step: 3, freq: 739.99, dur: 0.85 }], cello: [{ step: 0, freq: 293.66, dur: 1.65 }], harp: [587.33, 739.99, 880.0], choir: [293.66, 369.99, 440.0], bodhran: true, bass: 73.42, guitarVel: 0.175 },
+      { guitar: [110.0, 164.81, 220.0, 277.18, 329.63, 277.18], flute: [{ step: 0, freq: 830.61, dur: 0.75 }, { step: 3, freq: 739.99, dur: 0.85 }], cello: [{ step: 0, freq: 220.0, dur: 1.65 }], harp: null, choir: [220.0, 277.18, 329.63], bodhran: true, bass: 55.0, guitarVel: 0.17 },
+      { guitar: [123.47, 185.0, 246.94, 369.99, 293.66, 246.94], flute: [{ step: 0, freq: 987.77, dur: 0.7 }, { step: 2, freq: 880.0, dur: 0.35 }, { step: 3, freq: 739.99, dur: 0.8 }], cello: [{ step: 0, freq: 293.66, dur: 1.65 }], harp: [493.88, 587.33, 739.99], choir: [246.94, 293.66, 369.99], bodhran: true, bass: 61.74, guitarVel: 0.175 },
+      { guitar: [92.5, 138.59, 185.0, 220.0, 277.18, 185.0], flute: [{ step: 0, freq: 739.99, dur: 0.8 }, { step: 3, freq: 659.25, dur: 0.9 }], cello: [{ step: 0, freq: 185.0, dur: 1.7 }], harp: [369.99, 554.37], choir: [185.0, 277.18, 369.99], bodhran: false, bass: 92.5, guitarVel: 0.155 },
+    ],
+  },
+  belfry: {
+    // The Weeping Belfry — Ethereal Silver Bell Chimes & Choir in F# Minor -> A Major
+    stepMs: 395,
+    bars: [
+      { guitar: [185.0, 277.18, 369.99, 329.63, 277.18, 220.0], flute: [{ step: 0, freq: 739.99, dur: 1.15 }, { step: 3, freq: 880.0, dur: 1.05 }], cello: [{ step: 0, freq: 185.0, dur: 2.05 }], celesta: [739.99, 880.0, 1108.73, 1479.98], choir: [185.0, 220.0, 277.18], bodhran: false, bass: 92.5, guitarVel: 0.12 },
+      { guitar: [146.83, 220.0, 293.66, 369.99, 293.66, 220.0], flute: [{ step: 0, freq: 987.77, dur: 1.0 }, { step: 3, freq: 880.0, dur: 1.05 }], cello: [{ step: 0, freq: 220.0, dur: 2.05 }], celesta: [587.33, 739.99, 1174.66], choir: [220.0, 293.66, 369.99], bodhran: false, bass: 73.42, guitarVel: 0.12 },
+      { guitar: [164.81, 246.94, 329.63, 415.3, 329.63, 246.94], flute: [{ step: 0, freq: 830.61, dur: 1.0 }, { step: 3, freq: 739.99, dur: 1.05 }], cello: [{ step: 0, freq: 246.94, dur: 2.05 }], celesta: [659.25, 830.61, 1318.51], choir: [246.94, 329.63, 415.3], bodhran: false, bass: 82.41, guitarVel: 0.125 },
+      { guitar: [110.0, 164.81, 220.0, 277.18, 329.63, 277.18], flute: [{ step: 0, freq: 1108.73, dur: 1.0 }, { step: 3, freq: 880.0, dur: 1.1 }], cello: [{ step: 0, freq: 220.0, dur: 2.05 }], celesta: [880.0, 1108.73, 1318.51], choir: [220.0, 277.18, 329.63], bodhran: false, bass: 55.0, guitarVel: 0.125 },
+      { guitar: [146.83, 220.0, 277.18, 369.99, 277.18, 220.0], flute: [{ step: 0, freq: 880.0, dur: 1.0 }, { step: 3, freq: 739.99, dur: 1.15 }], cello: [{ step: 0, freq: 185.0, dur: 2.05 }], celesta: [739.99, 1108.73], choir: [185.0, 277.18, 369.99], bodhran: false, bass: 73.42, guitarVel: 0.12 },
+    ],
+  },
+  vault: {
+    // Vault of the Forged Blade — Ancient Royal Anvil Hymn in D Minor -> F Major
+    stepMs: 350,
+    bars: [
+      { guitar: [146.83, 220.0, 293.66, 349.23, 293.66, 220.0], flute: [{ step: 0, freq: 587.33, dur: 0.8 }, { step: 3, freq: 698.46, dur: 0.85 }], cello: [{ step: 0, freq: 146.83, dur: 1.8 }], harp: [293.66, 440.0, 587.33], choir: [146.83, 220.0, 293.66], bodhran: true, bass: 73.42, guitarVel: 0.165 },
+      { guitar: [116.54, 174.61, 233.08, 293.66, 233.08, 174.61], flute: [{ step: 0, freq: 698.46, dur: 0.8 }, { step: 3, freq: 659.25, dur: 0.85 }], cello: [{ step: 0, freq: 174.61, dur: 1.8 }], harp: null, choir: [174.61, 233.08, 293.66], bodhran: true, bass: 58.27, guitarVel: 0.165 },
+      { guitar: [130.81, 196.0, 261.63, 329.63, 261.63, 196.0], flute: [{ step: 0, freq: 783.99, dur: 0.8 }, { step: 3, freq: 659.25, dur: 0.85 }], cello: [{ step: 0, freq: 196.0, dur: 1.8 }], harp: [392.0, 523.25, 659.25], choir: [196.0, 261.63, 329.63], bodhran: true, bass: 65.41, guitarVel: 0.17 },
+      { guitar: [174.61, 220.0, 261.63, 349.23, 440.0, 349.23], flute: [{ step: 0, freq: 880.0, dur: 0.8 }, { step: 3, freq: 698.46, dur: 0.9 }], cello: [{ step: 0, freq: 261.63, dur: 1.8 }], harp: [523.25, 698.46, 880.0], choir: [220.0, 261.63, 349.23], bodhran: true, bass: 87.31, guitarVel: 0.175 },
+      { guitar: [110.0, 164.81, 220.0, 277.18, 220.0, 164.81], flute: [{ step: 0, freq: 659.25, dur: 0.85 }, { step: 3, freq: 587.33, dur: 0.95 }], cello: [{ step: 0, freq: 220.0, dur: 1.85 }], harp: [440.0, 554.37], choir: [220.0, 277.18, 329.63], bodhran: false, bass: 55.0, guitarVel: 0.155 },
+    ],
+  },
+  citadel: {
+    // Citadel of the First Deal — Grand Eclipse Finale in C# Minor -> Radiant E Major
+    stepMs: 330,
+    bars: [
+      { guitar: [138.59, 207.65, 277.18, 329.63, 277.18, 207.65], flute: [{ step: 0, freq: 830.61, dur: 0.75 }, { step: 3, freq: 659.25, dur: 0.85 }], cello: [{ step: 0, freq: 277.18, dur: 1.7 }], celesta: [554.37, 830.61, 1108.73], choir: [277.18, 329.63, 415.3], bodhran: true, bass: 69.3, guitarVel: 0.17 },
+      { guitar: [110.0, 164.81, 220.0, 277.18, 329.63, 277.18], flute: [{ step: 0, freq: 880.0, dur: 0.75 }, { step: 3, freq: 830.61, dur: 0.85 }], cello: [{ step: 0, freq: 220.0, dur: 1.7 }], harp: [440.0, 554.37, 659.25], choir: [220.0, 277.18, 329.63], bodhran: true, bass: 55.0, guitarVel: 0.17 },
+      { guitar: [123.47, 185.0, 246.94, 311.13, 369.99, 311.13], flute: [{ step: 0, freq: 987.77, dur: 0.75 }, { step: 3, freq: 830.61, dur: 0.85 }], cello: [{ step: 0, freq: 246.94, dur: 1.7 }], celesta: [739.99, 987.77, 1244.51], choir: [246.94, 311.13, 369.99], bodhran: true, bass: 61.74, guitarVel: 0.175 },
+      { guitar: [164.81, 246.94, 329.63, 415.3, 493.88, 415.3], flute: [{ step: 0, freq: 1318.51, dur: 0.75 }, { step: 2, freq: 1244.51, dur: 0.35 }, { step: 3, freq: 987.77, dur: 0.8 }], cello: [{ step: 0, freq: 329.63, dur: 1.7 }], harp: [659.25, 830.61, 987.77, 1318.51], choir: [329.63, 415.3, 493.88], bodhran: true, bass: 82.41, guitarVel: 0.18 },
+      { guitar: [110.0, 164.81, 220.0, 329.63, 440.0, 329.63], flute: [{ step: 0, freq: 1108.73, dur: 0.75 }, { step: 3, freq: 987.77, dur: 0.85 }], cello: [{ step: 0, freq: 277.18, dur: 1.7 }], celesta: [880.0, 1108.73], choir: [220.0, 329.63, 440.0], bodhran: true, bass: 55.0, guitarVel: 0.175 },
+      { guitar: [103.83, 155.56, 207.65, 246.94, 311.13, 207.65], flute: [{ step: 0, freq: 830.61, dur: 0.7 }, { step: 3, freq: 659.25, dur: 1.0 }], cello: [{ step: 0, freq: 207.65, dur: 1.75 }], harp: [415.3, 622.25], choir: [207.65, 311.13, 415.3], bodhran: false, bass: 51.91, guitarVel: 0.155 },
+    ],
+  },
 };
 
+export const SOUNDTRACKS = [
+  { id: 'crypt', name: 'Whispering Crypt', tagline: 'Ch. 1 · Story Symphony (Also Map & Unbound Rift)' },
+  { id: 'desert', name: 'Sunscorched Tomb', tagline: 'Ch. 1 · Desert Phrygian Lute & Dune Winds' },
+  { id: 'swamp', name: 'Sunken Reliquary', tagline: 'Ch. 1 · Haunted Marsh Cello & Chimes' },
+  { id: 'foundry', name: 'Ashen Foundry', tagline: 'Ch. 1 · Volcanic Forge Pulse & Strings' },
+  { id: 'verdant', name: 'Verdant Ossuary', tagline: 'Ch. 1 · Celtic Druid Harp & Forest Flute' },
+  { id: 'astral', name: 'Astral Spire', tagline: 'Ch. 1 · Starlight Celesta & Void Choir' },
+  { id: 'throne', name: 'Obsidian Throne', tagline: 'Ch. 1 Finale · Imperial C Minor Symphony' },
+  { id: 'oaths', name: 'Gate of Shattered Oaths', tagline: 'Ch. 2 · Nordic Frost Strings & Resolute Harp' },
+  { id: 'causeway', name: 'The Hollowed Causeway', tagline: 'Ch. 2 · Driving Inquisitor March' },
+  { id: 'belfry', name: 'The Weeping Belfry', tagline: 'Ch. 2 Special · Silver Bell Chimes & Choir' },
+  { id: 'vault', name: 'Vault of the Forged Blade', tagline: 'Ch. 2 Special · Royal Anvil Hymn' },
+  { id: 'citadel', name: 'Citadel of the First Deal', tagline: 'Ch. 2 Finale · Grand Eclipse Symphony' },
+];
+
+export function getSoundtrackById(id) {
+  return SOUNDTRACKS.find((s) => s.id === id) || SOUNDTRACKS[0];
+}
+
 export function setMusicBiome(biome = 'crypt') {
-  const mapped = biome === 'eclipse' ? 'throne' : biome;
+  const mapped = biome === 'eclipse' ? 'citadel' : biome;
   const target = BIOME_SCORES[mapped] ? mapped : 'crypt';
   if (musicState.biome === target) return;
   musicState.biome = target;

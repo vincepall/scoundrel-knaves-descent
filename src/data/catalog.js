@@ -277,6 +277,7 @@ export const DUNGEONS = [
     description:
       'Beyond the Obsidian Throne stands the frozen threshold of the Eclipse Road, guarded by knights who swore never to let a mortal pass.',
     biome: 'eclipse',
+    musicTrack: 'oaths',
     victoryImg: './assets/art/victory-throne.webp',
     icon: 'shield',
     difficulty: 3,
@@ -309,6 +310,7 @@ export const DUNGEONS = [
     description:
       'A mile-long obsidian bridge suspended above an abyss of drifting embers, flanked by two forgotten shrines on the western and eastern cliffs.',
     biome: 'eclipse',
+    musicTrack: 'causeway',
     victoryImg: './assets/art/victory-astral.webp',
     icon: 'swords',
     difficulty: 3,
@@ -342,6 +344,7 @@ export const DUNGEONS = [
     description:
       'A shattered western bell-tower humming with silver dirges. Defeat its fallen Seraph to claim an ancient passive Relic.',
     biome: 'eclipse',
+    musicTrack: 'belfry',
     victoryImg: './assets/art/victory-astral.webp',
     icon: 'sparkle',
     difficulty: 4,
@@ -376,6 +379,7 @@ export const DUNGEONS = [
     description:
       'An eastern cliff-forge where the First King tempered his blades. Best the Soulsmith to claim a permanent weapon blessing.',
     biome: 'eclipse',
+    musicTrack: 'vault',
     victoryImg: './assets/art/victory-foundry.webp',
     icon: 'flame',
     difficulty: 4,
@@ -409,6 +413,7 @@ export const DUNGEONS = [
     description:
       'At the end of the Eclipse Road sits the architect who forged the Sovereign Deck itself. Outplay the Dealer to break the cycle forever.',
     biome: 'eclipse',
+    musicTrack: 'citadel',
     victoryImg: './assets/art/victory-throne.webp',
     icon: 'crown',
     difficulty: 5,

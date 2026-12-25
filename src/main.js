@@ -38,7 +38,15 @@ import {
   recordEndlessRun,
   resetAllProgress,
 } from './game/storage.js';
-import { playSfx, startBackgroundMusic, stopBackgroundMusic, setMusicBiome, triggerHaptic } from './game/audio.js';
+import {
+  playSfx,
+  startBackgroundMusic,
+  stopBackgroundMusic,
+  setMusicBiome,
+  SOUNDTRACKS,
+  getSoundtrackById,
+  triggerHaptic,
+} from './game/audio.js';
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
@@ -92,6 +100,7 @@ const appState = {
   codexRarity: 'all',
   codexSelectedId: null,
   menuTab: 'game',
+  musicOverride: null,
   undoSnapshot: null,
   openModal: null,
   menuOpen: false,
@@ -150,14 +159,22 @@ function getUnlockedSnapshot(profile) {
   return names;
 }
 
+function getCurrentDefaultMusicTrack() {
+  if (appState.view === 'game' && appState.activeRun) {
+    const d = getDungeonById(appState.activeRun.dungeonId);
+    return d?.musicTrack || d?.biome || 'crypt';
+  }
+  return 'crypt';
+}
+
 function setView(viewName) {
   appState.view = viewName;
   dom.mapView.classList.toggle('active', viewName === 'map');
   dom.gameView.classList.toggle('active', viewName === 'game');
   if (viewName === 'game' && appState.activeRun) {
-    const d = getDungeonById(appState.activeRun.dungeonId);
-    setMusicBiome(d?.biome || 'crypt');
+    setMusicBiome(appState.musicOverride || getCurrentDefaultMusicTrack());
   } else {
+    appState.musicOverride = null;
     setMusicBiome('crypt');
   }
   renderCurrentView();
@@ -246,6 +263,7 @@ function startNewDungeon(dungeonId, seedInput = null) {
   appState.selectedDungeonId = dungeonId;
   appState.barehandedMode = false;
   appState.undoSnapshot = null;
+  appState.musicOverride = null; // Every dungeon always starts with its default soundtrack!
   const chosenSeed = seedInput || appState.pendingSeed || generateRandomSeed();
   appState.activeRun = createNewRun(dungeonId, chosenSeed, {
     puristMode: Boolean(appState.profile.puristMode),
@@ -1144,6 +1162,18 @@ function renderPopupMenu() {
         </span>
         <span class="menu-pill is-gold">Change</span>
       </button>
+      <button type="button" class="popup-item popup-customize-card" data-menu="customize-music">
+        <div class="popup-customize-thumb is-music">${iconSvg('soundOn', 'btn-ico')}</div>
+        <span class="menu-rich-text">
+          <strong>Soundtrack (${SOUNDTRACKS.length})</strong>
+          <small>${
+            appState.musicOverride
+              ? esc(getSoundtrackById(appState.musicOverride).name)
+              : `${esc(getSoundtrackById(getCurrentDefaultMusicTrack()).name)} (Default)`
+          }</small>
+        </span>
+        <span class="menu-pill is-gold">Change</span>
+      </button>
     `;
   } else {
     bodyHtml = `
@@ -1227,7 +1257,12 @@ function renderPopupMenu() {
         );
         return;
       }
-      if (action === 'customize-decks' || action === 'customize-backgrounds' || action === 'customize-huds') {
+      if (
+        action === 'customize-decks' ||
+        action === 'customize-backgrounds' ||
+        action === 'customize-huds' ||
+        action === 'customize-music'
+      ) {
         appState.customizeTab = action.replace('customize-', '');
         setMenuOpen(false);
         openCustomizeModal();
@@ -1345,11 +1380,29 @@ function openCustomizeModal() {
       bodyEl: dom.modalBody,
       profile: appState.profile,
       activeTab: appState.customizeTab,
+      defaultMusicTrack: getCurrentDefaultMusicTrack(),
+      musicOverride: appState.musicOverride,
       onSwitchTab: (tab) => {
         appState.customizeTab = tab;
         render();
       },
       onSelectCosmetic: (kind, id) => {
+        if (kind === 'music') {
+          if (id === '__default__') {
+            appState.musicOverride = null;
+            const defId = getCurrentDefaultMusicTrack();
+            setMusicBiome(defId);
+            showToast(`Music: ${getSoundtrackById(defId).name} (Default)`);
+          } else {
+            appState.musicOverride = id;
+            setMusicBiome(id);
+            if (appState.profile.musicEnabled) startBackgroundMusic(id);
+            showToast(`Playing: ${getSoundtrackById(id).name}`);
+          }
+          playSfx('card', appState.profile.soundEnabled);
+          render();
+          return;
+        }
         if (kind === 'deck') appState.profile.selectedDeck = id;
         if (kind === 'background') appState.profile.selectedBackground = id;
         if (kind === 'hud') appState.profile.selectedHud = id;

@@ -8,6 +8,7 @@ import {
   getUnlockProgressText,
 } from '../data/catalog.js';
 import { getCardsRemainingCount } from '../game/engine.js';
+import { SOUNDTRACKS, getSoundtrackById } from '../game/audio.js';
 import { getCardFlavorName } from './cardArt.js';
 import { CODEX_ENTRIES, getCodexRarity } from '../data/codexLore.js';
 import {
@@ -41,12 +42,78 @@ function formatTime(ts) {
   }
 }
 
-export function renderCustomizeModal({ bodyEl, profile, activeTab, onSwitchTab, onSelectCosmetic }) {
+export function renderCustomizeModal({
+  bodyEl,
+  profile,
+  activeTab,
+  defaultMusicTrack = 'crypt',
+  musicOverride = null,
+  onSwitchTab,
+  onSelectCosmetic,
+}) {
   const tabs = [
-    { id: 'decks', label: 'Card Decks' },
-    { id: 'backgrounds', label: 'Backgrounds' },
-    { id: 'huds', label: 'HUD Styles' },
+    { id: 'decks', label: 'Decks' },
+    { id: 'backgrounds', label: 'Table' },
+    { id: 'huds', label: 'HUDs' },
+    { id: 'music', label: 'Music' },
   ];
+
+  const tabsHtml = tabs
+    .map(
+      (t) =>
+        `<button type="button" class="seg-tab ${t.id === activeTab ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`
+    )
+    .join('');
+
+  if (activeTab === 'music') {
+    const defTrack = getSoundtrackById(defaultMusicTrack);
+    const activeId = musicOverride || '__default__';
+    const musicRows = [
+      {
+        id: '__default__',
+        name: `Dungeon Default (${defTrack.name})`,
+        tagline: 'Automatically plays each dungeon’s signature score',
+      },
+      ...SOUNDTRACKS,
+    ];
+
+    const cardsHtml = musicRows
+      .map((item) => {
+        const selected = item.id === activeId;
+        const badge = selected
+          ? '<span class="cosmetic-status status-equipped">Playing</span>'
+          : '<span class="cosmetic-status status-available">Play</span>';
+        return `
+          <button
+            type="button"
+            class="cosmetic-card ${selected ? 'selected' : ''}"
+            data-cosmetic-kind="music"
+            data-cosmetic-id="${esc(item.id)}"
+          >
+            <div class="cosmetic-music-ico">${iconSvg('soundOn', 'btn-ico')}</div>
+            <div class="cosmetic-info">
+              <div class="cosmetic-name">${esc(item.name)}</div>
+              <div class="cosmetic-tagline">${esc(item.tagline)}</div>
+            </div>
+            ${badge}
+          </button>
+        `;
+      })
+      .join('');
+
+    bodyEl.innerHTML = `
+      <div class="seg-tabs">${tabsHtml}</div>
+      <div class="cosmetic-grid">${cardsHtml}</div>
+    `;
+
+    bodyEl.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => onSwitchTab(btn.dataset.tab));
+    });
+    bodyEl.querySelectorAll('[data-cosmetic-id]').forEach((btn) => {
+      btn.addEventListener('click', () => onSelectCosmetic('music', btn.dataset.cosmeticId));
+    });
+    return;
+  }
 
   let items = CARD_DECKS;
   let currentId = profile.selectedDeck;
@@ -61,13 +128,6 @@ export function renderCustomizeModal({ bodyEl, profile, activeTab, onSwitchTab, 
     currentId = profile.selectedHud;
     kind = 'hud';
   }
-
-  const tabsHtml = tabs
-    .map(
-      (t) =>
-        `<button type="button" class="seg-tab ${t.id === activeTab ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`
-    )
-    .join('');
 
   const cardsHtml = items
     .map((item) => {
