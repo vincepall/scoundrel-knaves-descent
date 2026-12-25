@@ -113,6 +113,7 @@ export const RARE_MONSTER_POOL = [
   { name: 'Cinder Wisp', file: 'monster-rare-n5.webp' },
   { name: 'Bone Collector', file: 'monster-rare-n6.webp' },
   { name: 'Swamp Kelpie', file: 'monster-rare-n7.webp' },
+  { name: 'Hollow Paladin', file: 'ch2-m4.webp' },
 ];
 
 export const MYTHIC_MONSTER_POOL = [
@@ -126,6 +127,7 @@ export const MYTHIC_MONSTER_POOL = [
   { name: 'Chrono-Lich', file: 'monster-mythic-n1.webp' },
   { name: 'Leviathan Prime', file: 'monster-mythic-n2.webp' },
   { name: 'Crownless Seraph', file: 'monster-mythic-n3.webp' },
+  { name: 'Eclipse Harbinger', file: 'ch2-m5.webp' },
 ];
 
 // Exact pool sizes exported for zero-duplicate deck shuffling in engine.js
@@ -207,6 +209,34 @@ const BIOME_ROSTER = {
       { name: 'Sovereign Ambrosia', file: 'ch2-p2.webp' },
     ],
   },
+};
+
+// Universal Mixed Pool for The Unbound Rift (every biome's monsters, weapons & potions!)
+const RIFT_ALL_BIOME_MONSTERS = [
+  ...['desert', 'swamp', 'foundry', 'verdant', 'astral'].flatMap((bKey) =>
+    BIOME_ROSTER[bKey].monsters.map((name, i) => ({
+      name,
+      file: `biome-${bKey}-${BIOME_ROSTER[bKey].monsterFiles[i]}.webp`,
+    }))
+  ),
+  ...BIOME_ROSTER.eclipse.monsters.slice(0, 4), // Common Ch.2 monsters (Rare/Mythic Ch.2 live in Rare/Mythic pools)
+];
+
+const RIFT_ALL_BIOME_WEAPONS = [
+  ...['desert', 'swamp', 'foundry', 'verdant', 'astral'].flatMap((bKey) =>
+    BIOME_ROSTER[bKey].weapons.map((name, i) => ({
+      name,
+      file: `biome-${bKey}-${BIOME_ROSTER[bKey].weaponFiles[i]}.webp`,
+    }))
+  ),
+  ...BIOME_ROSTER.eclipse.weapons,
+];
+
+BIOME_ROSTER.rift = {
+  directFiles: true,
+  monsters: RIFT_ALL_BIOME_MONSTERS,
+  weapons: RIFT_ALL_BIOME_WEAPONS,
+  potions: BIOME_ROSTER.eclipse.potions,
 };
 
 function getBiomeMonsterSlot(value) {

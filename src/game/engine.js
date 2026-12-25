@@ -124,6 +124,9 @@ export function createStandardDeck(
     eclipseMonster: shuffleRange(6),
     eclipseWeapon: shuffleRange(4),
     eclipsePotion: shuffleRange(3),
+    riftMonster: shuffleRange(24),
+    riftWeapon: shuffleRange(12),
+    riftPotion: shuffleRange(3),
   };
   const cursors = {
     monsterLow: 0,
@@ -136,6 +139,9 @@ export function createStandardDeck(
     eclipseMonster: 0,
     eclipseWeapon: 0,
     eclipsePotion: 0,
+    riftMonster: 0,
+    riftWeapon: 0,
+    riftPotion: 0,
   };
 
   const nextArtIndex = (poolKey) => {
@@ -171,6 +177,14 @@ export function createStandardDeck(
           rarity = 'rare';
           artVariant = nextArtIndex('monsterRare');
         } else if (
+          biome === 'rift' &&
+          cursors.riftMonster < tierPools.riftMonster.length &&
+          rng() < 0.55
+        ) {
+          // The Unbound Rift: freely mixes EVERY biome's monsters without repeating!
+          useBiomeArt = true;
+          artVariant = nextArtIndex('riftMonster');
+        } else if (
           biome === 'eclipse' &&
           cursors.eclipseMonster < tierPools.eclipseMonster.length &&
           rng() < 0.45
@@ -179,13 +193,20 @@ export function createStandardDeck(
           useBiomeArt = true;
           artVariant = nextArtIndex('eclipseMonster');
         } else {
-          useBiomeArt = hasBiome && biome !== 'eclipse' && rng() < 0.52;
+          useBiomeArt = hasBiome && biome !== 'eclipse' && biome !== 'rift' && rng() < 0.52;
           if (value <= 5) artVariant = nextArtIndex('monsterLow');
           else if (value <= 9) artVariant = nextArtIndex('monsterMid');
           else artVariant = nextArtIndex('monsterHigh');
         }
       } else if (type === 'weapon') {
         if (
+          biome === 'rift' &&
+          cursors.riftWeapon < tierPools.riftWeapon.length &&
+          rng() < 0.45
+        ) {
+          useBiomeArt = true;
+          artVariant = nextArtIndex('riftWeapon');
+        } else if (
           biome === 'eclipse' &&
           cursors.eclipseWeapon < tierPools.eclipseWeapon.length &&
           rng() < 0.65
@@ -193,13 +214,14 @@ export function createStandardDeck(
           useBiomeArt = true;
           artVariant = nextArtIndex('eclipseWeapon');
         } else {
-          useBiomeArt = hasBiome && biome !== 'eclipse' && rng() < 0.42;
+          useBiomeArt = hasBiome && biome !== 'eclipse' && biome !== 'rift' && rng() < 0.42;
           artVariant = value <= 5 ? nextArtIndex('weaponLow') : nextArtIndex('weaponHigh');
         }
-      } else if (type === 'potion' && biome === 'eclipse') {
-        if (cursors.eclipsePotion < tierPools.eclipsePotion.length && rng() < 0.55) {
+      } else if (type === 'potion' && (biome === 'eclipse' || biome === 'rift')) {
+        const poolKey = biome === 'rift' ? 'riftPotion' : 'eclipsePotion';
+        if (cursors[poolKey] < tierPools[poolKey].length && rng() < (biome === 'rift' ? 0.35 : 0.55)) {
           useBiomeArt = true;
-          artVariant = nextArtIndex('eclipsePotion');
+          artVariant = nextArtIndex(poolKey);
         }
       }
 
@@ -407,7 +429,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
   const runMaxHp = baseMaxHp + bonusHp;
   const endlessWave1 = dungeon.isEndless ? getEndlessWaveConfig(1) : null;
   const runBoss = dungeon.isEndless ? endlessWave1.boss : dungeon.boss;
-  const runBiome = dungeon.isEndless ? endlessWave1.biome : dungeon.biome || 'crypt';
+  const runBiome = dungeon.isEndless ? 'rift' : dungeon.biome || 'crypt';
   const bossValue = puristMode ? 14 : dungeon.isEndless ? endlessWave1.bossPower : dungeon.bossValue || 14;
   let deck = createStandardDeck(runBoss, rng, runBiome, bossValue, 1, '', 0);
 
@@ -820,7 +842,7 @@ export function appendEndlessWave(state) {
   const waveBossPower = state.puristMode ? 14 : cfg.bossPower;
   const faceBoost = state.puristMode ? 0 : cfg.faceCardBonus;
 
-  let waveDeck = createStandardDeck(cfg.boss, rng, cfg.biome, waveBossPower, nextWave, `w${nextWave}-`, faceBoost);
+  let waveDeck = createStandardDeck(cfg.boss, rng, 'rift', waveBossPower, nextWave, `w${nextWave}-`, faceBoost);
   const bossIdx = waveDeck.findIndex((c) => c.isBoss);
   const [bossCard] = waveDeck.splice(bossIdx, 1);
   waveDeck = shuffle(waveDeck, rng);
