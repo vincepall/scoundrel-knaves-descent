@@ -1787,8 +1787,22 @@ function wireAndroidBackButton() {
   });
 }
 
+function syncViewportHeight() {
+  const h = Math.round(window.visualViewport?.height || window.innerHeight || 0);
+  if (h > 200) {
+    document.documentElement.style.setProperty('--app-height', `${h}px`);
+  }
+}
+
 // ---------------- Event Wiring & Boot ----------------
 function wireEvents() {
+  syncViewportHeight();
+  window.addEventListener('resize', syncViewportHeight, { passive: true });
+  window.visualViewport?.addEventListener('resize', syncViewportHeight, { passive: true });
+  window.addEventListener('orientationchange', () => setTimeout(syncViewportHeight, 120), { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') setTimeout(syncViewportHeight, 80);
+  });
   dom.btnMenuToggle.innerHTML = iconSvg('menu', 'fab-ico');
   dom.modalClose.innerHTML = iconSvg('close', 'btn-ico');
   if (dom.btnTableUndo) {
