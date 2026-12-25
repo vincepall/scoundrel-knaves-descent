@@ -121,7 +121,7 @@ body {
   display: flex;
   flex-direction: column;
   padding-top: var(--safe-top);
-  padding-bottom: max(8px, var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
 }
 
 @media (min-width: 600px) {
