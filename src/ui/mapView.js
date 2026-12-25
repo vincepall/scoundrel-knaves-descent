@@ -23,6 +23,18 @@ function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeated
   const chapterDungeons = DUNGEONS.filter((d) => (d.chapter || 1) === chapterNum);
   const byId = new Map(chapterDungeons.map((d) => [d.id, d]));
 
+  // Also include standalone Unbound Rift on Chapter 2 in the top-right corner!
+  const renderDungeons =
+    chapterNum === 2
+      ? [
+          ...chapterDungeons,
+          ...DUNGEONS.filter((d) => d.id === 'infinite-abyss').map((d) => ({
+            ...d,
+            mapPos: { x: 84, y: 20 },
+          })),
+        ]
+      : chapterDungeons;
+
   // Roads between nodes inside this chapter
   const roads = chapterDungeons.flatMap((from) =>
     from.connections.map((toId) => {
@@ -64,7 +76,7 @@ function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeated
     }
   }
 
-  const nodesHtml = chapterDungeons
+  const nodesHtml = renderDungeons
     .map((d) => {
       const unlocked = isUnlocked(d.unlock, profile);
       const cleared = clearedSet.has(d.id);
@@ -113,9 +125,11 @@ function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeated
   let chapterNavHtml = '';
   if (chapterNum === 1) {
     chapterNavHtml = ch2Unlocked
-      ? `<button type="button" class="chapter-arrow-btn is-up" data-switch-chapter="2" aria-label="Travel North to Chapter 2">
-           <span class="chapter-arrow-chev">▲</span>
-           <span>Chapter 2 · Eclipse Road</span>
+      ? `<button type="button" class="map-travel-arrow is-up" data-switch-chapter="2" aria-label="Travel North to Chapter 2" title="Travel North to Chapter 2">
+           <svg viewBox="0 0 40 36" aria-hidden="true">
+             <path d="M8 21 L20 9 L32 21" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+             <path d="M12 29 L20 21 L28 29" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+           </svg>
          </button>`
       : `<div class="chapter-locked-pill" title="Defeat The Crimson Scoundrel atop Obsidian Throne to unlock Chapter 2">
            ${iconSvg('lock', 'inline-ico')}
@@ -124,9 +138,11 @@ function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeated
   } else {
     chapterNavHtml = `
       <div class="chapter-title-pill">Chapter 2 · The Eclipse Road</div>
-      <button type="button" class="chapter-arrow-btn is-down" data-switch-chapter="1" aria-label="Return South to Chapter 1">
-        <span class="chapter-arrow-chev">▼</span>
-        <span>Chapter 1 · Sovereign Realm</span>
+      <button type="button" class="map-travel-arrow is-down" data-switch-chapter="1" aria-label="Travel South to Chapter 1" title="Travel South to Chapter 1">
+        <svg viewBox="0 0 40 36" aria-hidden="true">
+          <path d="M12 7 L20 15 L28 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+          <path d="M8 15 L20 27 L32 15" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
       </button>
     `;
   }
@@ -166,6 +182,7 @@ export function renderMapView({
   const ch2Unlocked = isChapter2Unlocked(profile);
   const currentChapter = activeChapter === 2 && ch2Unlocked ? 2 : 1;
   const sealsReclaimed = STORY_SEALS.filter((s) => defeatedBossSet.has(s.bossId)).length;
+  const relicsClaimed = CHAPTER2_RELICS.filter((r) => defeatedBossSet.has(r.bossId)).length;
   const relics = getActiveLoreRelics(profile);
   const selected = DUNGEONS.find((d) => d.id === selectedDungeonId) || DUNGEONS[0];
   const selectedUnlocked = isUnlocked(selected.unlock, profile);
@@ -226,7 +243,11 @@ export function renderMapView({
     <div class="map-banner">
       <div class="map-stats">
         <div><strong>${profile.dungeonsCleared || 0}</strong>Cleared</div>
-        <div><strong>${sealsReclaimed}/${STORY_SEALS.length}</strong>Seals</div>
+        ${
+          currentChapter === 2
+            ? `<div><strong>${relicsClaimed}/${CHAPTER2_RELICS.length}</strong>Relics</div>`
+            : `<div><strong>${sealsReclaimed}/${STORY_SEALS.length}</strong>Seals</div>`
+        }
         <div><strong>${profile.bestScore !== null ? profile.bestScore : '—'}</strong>Best</div>
       </div>
       <div style="display:flex; align-items:center; gap:8px;">

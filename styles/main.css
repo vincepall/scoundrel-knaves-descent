@@ -3979,46 +3979,64 @@ body[data-deck="borderless-canvas"] .play-card {
   filter: drop-shadow(0 0 4px rgba(255, 212, 102, 0.75));
 }
 
-.chapter-arrow-btn {
+.map-travel-arrow {
   position: absolute;
+  z-index: 14;
+  width: 56px;
+  height: 40px;
+  border-radius: 12px;
+  border: 2px solid #ffd875;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 224, 138, 0.34), transparent 70%),
+    linear-gradient(180deg, rgba(118, 74, 22, 0.96), rgba(32, 20, 12, 0.98));
+  color: #fff3cf;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 190, 0.45),
+    0 5px 18px rgba(0, 0, 0, 0.8),
+    0 0 16px rgba(255, 212, 96, 0.42);
+  transition: filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+.map-travel-arrow svg {
+  width: 30px;
+  height: 26px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
+}
+
+.map-travel-arrow:hover {
+  filter: brightness(1.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 204, 0.6),
+    0 6px 20px rgba(0, 0, 0, 0.85),
+    0 0 24px rgba(255, 218, 110, 0.68);
+}
+
+.map-travel-arrow.is-up {
+  top: 6px;
+  left: 56%;
+  transform: translateX(-50%);
+  animation: travelBobUp 1.9s ease-in-out infinite;
+}
+
+.map-travel-arrow.is-down {
+  bottom: 8px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 12;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  white-space: nowrap;
-  padding: 6px 14px;
-  border-radius: 999px;
-  border: 1.5px solid #ffd875;
-  background: linear-gradient(180deg, rgba(84, 52, 18, 0.94), rgba(24, 16, 12, 0.96));
-  color: #fff3d2;
-  font-family: var(--font-display);
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.72), 0 0 14px rgba(255, 210, 96, 0.32);
-  animation: chapterPulse 2.4s ease-in-out infinite;
+  animation: travelBobDown 1.9s ease-in-out infinite;
 }
 
-.chapter-arrow-btn.is-up {
-  top: 8px;
+@keyframes travelBobUp {
+  0%, 100% { transform: translateX(-50%) translateY(0px); }
+  50% { transform: translateX(-50%) translateY(-4px); }
 }
 
-.chapter-arrow-btn.is-down {
-  bottom: 10px;
-}
-
-.chapter-arrow-chev {
-  color: #ffd875;
-  font-size: 10px;
-}
-
-@keyframes chapterPulse {
-  0%, 100% { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.72), 0 0 10px rgba(255, 210, 96, 0.25); }
-  50% { box-shadow: 0 4px 18px rgba(0, 0, 0, 0.78), 0 0 20px rgba(255, 210, 96, 0.55); }
+@keyframes travelBobDown {
+  0%, 100% { transform: translateX(-50%) translateY(0px); }
+  50% { transform: translateX(-50%) translateY(4px); }
 }
 
 .chapter-locked-pill {
