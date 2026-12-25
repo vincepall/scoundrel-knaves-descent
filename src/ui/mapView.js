@@ -226,7 +226,41 @@ export function renderMapView({
         )}</div>`
       : '';
 
-  const rewardBannerHtml = selectedUnlocked
+  const endlessBoard = Array.isArray(profile.endlessLeaderboard) ? profile.endlessLeaderboard : [];
+  const endlessBoardHtml = selected.isEndless
+    ? `
+      <div class="endless-board map-endless-board">
+        <div class="endless-board-head">
+          <span>${iconSvg('trophy', 'inline-ico')} Endless Leaderboard</span>
+          <span class="endless-board-sub">${
+            endlessBoard.length > 0 ? `Top ${endlessBoard.length} Runs` : 'No Runs Yet'
+          }</span>
+        </div>
+        ${
+          endlessBoard.length > 0
+            ? `<div class="endless-board-rows">
+                ${endlessBoard
+                  .map(
+                    (row, i) => `
+                      <div class="endless-row">
+                        <span class="endless-rank">#${i + 1}</span>
+                        <span class="endless-score">${Number(row.score || 0).toLocaleString()}</span>
+                        <span class="endless-meta">W${row.wave || 1} · ${row.slain || 0} slain</span>
+                        <span class="endless-seed">${esc(row.seed || '')}</span>
+                      </div>
+                    `
+                  )
+                  .join('')}
+              </div>`
+            : `<div class="endless-empty-note">Enter The Unbound Rift to record your first high score.</div>`
+        }
+      </div>
+    `
+    : '';
+
+  const rewardBannerHtml = selected.isEndless
+    ? ''
+    : selectedUnlocked
     ? `<div class="detail-reward-bar ${selectedCleared ? 'claimed' : ''}">
          ${iconSvg(selectedCleared ? 'check' : 'gift', 'inline-ico')}
          <span>${selectedCleared ? 'Reward Claimed: ' : 'Completion Reward: '}<strong>${esc(selected.rewardLabel)}</strong></span>
@@ -295,6 +329,7 @@ export function renderMapView({
           : ''
       }
       <p class="dungeon-detail-desc">${esc(selected.description)}</p>
+      ${endlessBoardHtml}
       ${sealDetailHtml}
       ${rewardBannerHtml}
       <div class="dungeon-detail-foot">

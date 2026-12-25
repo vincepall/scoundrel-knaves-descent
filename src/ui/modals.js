@@ -685,10 +685,12 @@ export function renderCodexModal({
   }
 
   const tabsHtml = tabs
-    .map(
-      (t) =>
-        `<button type="button" class="seg-tab ${t.id === activeTab ? 'active' : ''}" data-codex-tab="${t.id}">${t.label}</button>`
-    )
+    .map((t) => {
+      const catItems = CODEX_ENTRIES.filter((e) => e.category === t.id);
+      const catSeen = catItems.filter(isSeen).length;
+      const shortLabel = t.id === 'relics' ? 'Relics' : t.label;
+      return `<button type="button" class="seg-tab ${t.id === activeTab ? 'active' : ''}" data-codex-tab="${t.id}">${shortLabel} <span class="codex-tab-count">${catSeen}/${catItems.length}</span></button>`;
+    })
     .join('');
 
   const rarityFiltersHtml =
@@ -702,10 +704,12 @@ export function renderCodexModal({
             { id: 'mythic', label: 'Mythic' },
             { id: 'boss', label: 'Boss' },
           ]
-            .map(
-              (f) =>
-                `<button type="button" class="codex-filter-pill ${f.id === rarityFilter ? 'active' : ''} rarity-${f.id}" data-codex-rarity="${f.id}">${f.label}</button>`
-            )
+            .map((f) => {
+              const bucket =
+                f.id === 'all' ? tabItems : tabItems.filter((e) => getCodexRarity(e) === f.id);
+              const seenCount = bucket.filter(isSeen).length;
+              return `<button type="button" class="codex-filter-pill ${f.id === rarityFilter ? 'active' : ''} rarity-${f.id}" data-codex-rarity="${f.id}"><span>${f.label}</span> <span class="codex-pill-count">${seenCount}/${bucket.length}</span></button>`;
+            })
             .join('')}
         </div>
       `

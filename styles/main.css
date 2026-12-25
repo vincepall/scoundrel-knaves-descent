@@ -4139,3 +4139,43 @@ body[data-deck="borderless-canvas"] .play-card {
   place-items: center;
   flex-shrink: 0;
 }
+
+.map-endless-board {
+  padding: 8px 10px;
+}
+
+.map-endless-board .endless-board-rows {
+  max-height: 98px;
+}
+
+.endless-empty-note {
+  font-size: 11.5px;
+  color: #a99b87;
+  padding: 2px 0;
+}
+
+.codex-tab-count {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.78;
+  margin-left: 2px;
+}
+
+.codex-filter-pill {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 5px 3px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.codex-pill-count {
+  font-family: var(--font-ui);
+  font-size: 9.5px;
+  font-weight: 700;
+  opacity: 0.78;
+}
