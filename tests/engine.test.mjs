@@ -232,17 +232,29 @@ test('tutorial dungeon deals scripted 3-encounter training deck', () => {
   assert.equal(tut.deck.length, 5);
 });
 
-test('endless mode replenishes infinite waves and awards scaled monster slay points', () => {
+test('endless mode replenishes infinite waves, spawns escalating bosses, and empowers wave 2+ face cards', () => {
   let run = createNewRun('infinite-abyss', 'ENDLESS1');
   assert.equal(run.isEndless, true);
   assert.equal(run.waveNumber, 1);
-  // Trim deck down to 10 cards and resolve one card -> should append Wave 2 automatically!
+  // Wave 1 includes the easiest boss (Pharaoh Khepri, power 14)
+  const w1Boss = [...run.room, ...run.deck].find((c) => c && c.isBoss);
+  assert.ok(w1Boss);
+  assert.equal(w1Boss.bossName, 'Pharaoh Khepri');
+  assert.equal(w1Boss.value, 14);
+
+  // Trim deck down to 10 cards and resolve one card -> should append Wave 2 with Boss 15 & +1 face cards!
   run.deck = run.deck.slice(0, 10);
   const firstCard = run.room.find(Boolean);
   const res = resolveCard(run, firstCard.id, { mode: 'weapon' });
   assert.equal(res.ok, true);
   assert.equal(res.state.waveNumber, 2);
   assert.ok(res.state.deck.length >= 40);
+  const w2Boss = res.state.deck.find((c) => c && c.id.startsWith('w2-') && c.isBoss);
+  assert.ok(w2Boss);
+  assert.equal(w2Boss.bossName, 'The Drowned Warden');
+  assert.equal(w2Boss.value, 15);
+  const w2Jack = res.state.deck.find((c) => c && c.id === 'w2-clubs-11');
+  assert.equal(w2Jack.value, 12); // 11 + 1 empowered boost on Wave 2!
 });
 
 test('chapter 2 dungeons use eclipse biome and passive lore relics apply only outside purist mode', () => {

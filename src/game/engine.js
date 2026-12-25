@@ -64,13 +64,43 @@ export function getCardType(suit) {
   return 'potion';
 }
 
+// Endless Mode Wave Boss Ladder (easiest -> hardest across EVERY biome, incl. Chapter 2!)
+const ENDLESS_WAVE_LADDER = [
+  { biome: 'desert', boss: { id: 'pharaoh-khepri', name: 'Pharaoh Khepri', title: 'Sovereign of the Dunes', artKey: 'boss-desert', quote: 'Sand buries every empire.' }, bossPower: 14 },
+  { biome: 'swamp', boss: { id: 'drowned-warden', name: 'The Drowned Warden', title: 'Abyssal Sentinel', artKey: 'boss-warden', quote: 'The tide claims every blade.' }, bossPower: 15 },
+  { biome: 'foundry', boss: { id: 'ignis-ironclad', name: 'Ignis the Ironclad', title: 'Forgemaster of Cinders', artKey: 'boss-ignis', quote: 'Steel bends. Only ash endures.' }, bossPower: 16 },
+  { biome: 'verdant', boss: { id: 'briar-queen', name: 'The Briar Queen', title: 'Thornbound Monarch', artKey: 'boss-briar', quote: 'Every drop of blood feeds the garden.' }, bossPower: 16 },
+  { biome: 'astral', boss: { id: 'star-eater', name: 'The Star-Eater', title: 'Void Leviathan', artKey: 'boss-astral', quote: 'Your fate is written in fading light.' }, bossPower: 17 },
+  { biome: 'crypt', boss: { id: 'crimson-scoundrel', name: 'The Crimson Scoundrel', title: 'Sovereign of the Deck', artKey: 'boss-scoundrel', quote: 'Show me what your hand is worth.' }, bossPower: 18 },
+  { biome: 'eclipse', boss: { id: 'oathbreaker-knight', name: 'The Oathbreaker Knight', title: 'Warden of the Northern Gate', artKey: 'boss-oathbreaker', quote: 'No vow survives the Eclipse Road.' }, bossPower: 18 },
+  { biome: 'eclipse', boss: { id: 'inquisitor-malakor', name: 'Arch-Inquisitor Malakor', title: 'Judge of the Eclipse', artKey: 'boss-malakor', quote: 'Every hand dealt is a sentence.' }, bossPower: 19 },
+  { biome: 'eclipse', boss: { id: 'bell-toller-seraph', name: 'The Bell-Toller Seraph', title: 'Herald of Silent Ash', artKey: 'boss-seraph', quote: 'Hear the tolling—your final turn approaches.' }, bossPower: 19 },
+  { biome: 'eclipse', boss: { id: 'vaelen-soulsmith', name: 'Vaelen the Soulsmith', title: 'Anvil of the First King', artKey: 'boss-soulsmith', quote: 'Show me steel worthy of the Sovereign.' }, bossPower: 20 },
+  { biome: 'eclipse', boss: { id: 'dealer-of-fates', name: 'The Dealer of Fates', title: 'Architect of the Sovereign Deck', artKey: 'boss-dealer', quote: 'You played my deck well, Knave. Now wager everything.' }, bossPower: 21 },
+];
+
+export function getEndlessWaveConfig(waveNumber = 1) {
+  const w = Math.max(1, waveNumber);
+  const entry = ENDLESS_WAVE_LADDER[(w - 1) % ENDLESS_WAVE_LADDER.length];
+  const loopBonus = Math.floor((w - 1) / ENDLESS_WAVE_LADDER.length) * 3;
+  // Starting at Wave 2, face-card monsters (J/Q/K/A) gain +1 power every 2 waves (capped at +6)
+  const faceCardBonus = w >= 2 ? Math.min(6, Math.floor(w / 2)) : 0;
+  return {
+    biome: entry.biome,
+    boss: { ...entry.boss },
+    bossPower: entry.bossPower + loopBonus,
+    faceCardBonus,
+  };
+}
+
 export function createStandardDeck(
   boss = null,
   rng = Math.random,
   biome = 'crypt',
   bossValue = 14,
   waveNumber = 1,
-  idPrefix = ''
+  idPrefix = '',
+  faceCardBonus = 0
 ) {
   const deck = [];
   // Shuffle exact tier-pool sizes without replacement so NO two cards in a run share artwork!
@@ -124,7 +154,8 @@ export function createStandardDeck(
     const maxRank = type === 'monster' ? 14 : 10; // Red J/Q/K/A removed -> 44 cards total
     for (let value = 2; value <= maxRank; value++) {
       const isBoss = Boolean(boss && suit === 'spades' && value === 14);
-      const effectiveValue = isBoss ? bossValue : value;
+      const empoweredBoost = !isBoss && type === 'monster' && value >= 11 ? faceCardBonus : 0;
+      const effectiveValue = isBoss ? bossValue : value + empoweredBoost;
       const hasBiome = biome && biome !== 'crypt' && biome !== 'throne';
 
       let rarity = isBoss ? 'boss' : 'common';
@@ -176,7 +207,10 @@ export function createStandardDeck(
         id: `${idPrefix}${suit}-${value}`,
         suit,
         value: effectiveValue,
-        rank: isBoss && effectiveValue > 14 ? String(effectiveValue) : RANK_LABELS[value],
+        rank:
+          (isBoss && effectiveValue > 14) || empoweredBoost > 0
+            ? String(effectiveValue)
+            : RANK_LABELS[value],
         type,
         rarity,
         biome: useBiomeArt ? biome : null,
@@ -371,10 +405,13 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
   const bonusHp = relics?.bonusMaxHp || 0;
   const baseMaxHp = puristMode ? MAX_HP : endlessPreset ? endlessPreset.maxHp : dungeon.maxHp || MAX_HP;
   const runMaxHp = baseMaxHp + bonusHp;
-  const bossValue = puristMode ? 14 : dungeon.bossValue || 14;
-  let deck = createStandardDeck(dungeon.boss, rng, dungeon.biome || 'crypt', bossValue);
+  const endlessWave1 = dungeon.isEndless ? getEndlessWaveConfig(1) : null;
+  const runBoss = dungeon.isEndless ? endlessWave1.boss : dungeon.boss;
+  const runBiome = dungeon.isEndless ? endlessWave1.biome : dungeon.biome || 'crypt';
+  const bossValue = puristMode ? 14 : dungeon.isEndless ? endlessWave1.bossPower : dungeon.bossValue || 14;
+  let deck = createStandardDeck(runBoss, rng, runBiome, bossValue, 1, '', 0);
 
-  if (dungeon.boss) {
+  if (runBoss) {
     const bossIdx = deck.findIndex((c) => c.isBoss);
     const [bossCard] = deck.splice(bossIdx, 1);
     deck = shuffle(deck, rng);
@@ -713,7 +750,7 @@ export function resolveCard(state, cardId, options = {}) {
     if (card.type === 'monster') {
       const waveMult = next.isEndless ? 1 + ((next.waveNumber || 1) - 1) * 0.2 : 1;
       const diffMult = next.isEndless ? next.scoreMultiplier || 1.0 : 1.0;
-      const rarityBonus = card.rarity === 'mythic' ? 150 : card.rarity === 'rare' ? 60 : 0;
+      const rarityBonus = card.isBoss ? 300 : card.rarity === 'mythic' ? 150 : card.rarity === 'rare' ? 60 : 0;
       const killPts = Math.round((card.value * (next.isEndless ? 18 : 15) * waveMult + rarityBonus) * diffMult);
       next.endlessScore = (next.endlessScore || 0) + killPts;
       if (next.lastEvent) {
@@ -779,11 +816,19 @@ export function appendEndlessWave(state) {
   const nextWave = (state.waveNumber || 1) + 1;
   state.waveNumber = nextWave;
   const rng = createSeededRng(`${state.dungeonId}:${state.seed}:wave:${nextWave}`);
-  // Rotate biomes across endless waves for maximum visual & Bestiary variety!
-  const biomes = ['crypt', 'desert', 'swamp', 'foundry', 'verdant', 'astral'];
-  const waveBiome = biomes[(nextWave - 1) % biomes.length];
-  let waveDeck = createStandardDeck(null, rng, waveBiome, 14, nextWave, `w${nextWave}-`);
+  const cfg = getEndlessWaveConfig(nextWave);
+  const waveBossPower = state.puristMode ? 14 : cfg.bossPower;
+  const faceBoost = state.puristMode ? 0 : cfg.faceCardBonus;
+
+  let waveDeck = createStandardDeck(cfg.boss, rng, cfg.biome, waveBossPower, nextWave, `w${nextWave}-`, faceBoost);
+  const bossIdx = waveDeck.findIndex((c) => c.isBoss);
+  const [bossCard] = waveDeck.splice(bossIdx, 1);
   waveDeck = shuffle(waveDeck, rng);
+  // Place wave boss in the final ~12 cards of the wave
+  const minPos = Math.max(0, waveDeck.length - 12);
+  const insertPos = minPos + Math.floor(rng() * (waveDeck.length - minPos + 1));
+  waveDeck.splice(insertPos, 0, bossCard);
+  state.boss = { ...cfg.boss };
 
   const waveShrines = state.puristMode ? 0 : typeof state.shrinePerWave === 'number' ? state.shrinePerWave : 2;
   for (let s = 0; s < waveShrines; s++) {
@@ -794,7 +839,7 @@ export function appendEndlessWave(state) {
       rank: '✦',
       type: 'shrine',
       rarity: 'common',
-      biome: waveBiome,
+      biome: cfg.biome,
       artVariant: 0,
       isBoss: false,
       bossName: null,
