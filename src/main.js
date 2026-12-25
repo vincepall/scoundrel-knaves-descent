@@ -1591,6 +1591,92 @@ function openCodexModal() {
   openModal('codex', 'Bestiary & Armory', render);
 }
 
+// ---------------- Android Hardware / Gesture Back Button Support ----------------
+function wireAndroidBackButton() {
+  if (typeof window === 'undefined' || !window.history || typeof window.history.pushState !== 'function') {
+    return;
+  }
+  const pushGuard = () => {
+    try {
+      window.history.pushState({ scroundrelGuard: true }, '', window.location.href);
+    } catch {
+      // Ignore in restricted history contexts
+    }
+  };
+
+  try {
+    window.history.replaceState({ scroundrelRoot: true }, '', window.location.href);
+    pushGuard();
+  } catch {
+    return;
+  }
+
+  let exitArmedUntil = 0;
+
+  window.addEventListener('popstate', () => {
+    // 1. Close fullscreen Intro / Chapter 2 Cinematic if playing
+    const cine = document.getElementById('story-cinematic-overlay');
+    if (cine) {
+      cine.querySelector('[data-cine="skip"]')?.click();
+      pushGuard();
+      return;
+    }
+
+    // 2. Step back from Bestiary creature detail -> Bestiary grid
+    if (appState.openModal === 'codex' && appState.codexSelectedId) {
+      dom.modalBody.querySelector('[data-codex-back]')?.click();
+      pushGuard();
+      return;
+    }
+
+    // 3. Close any open modal
+    if (appState.openModal) {
+      closeModal();
+      pushGuard();
+      return;
+    }
+
+    // 4. Close Pop-Up Game Menu
+    if (appState.menuOpen) {
+      setMenuOpen(false);
+      pushGuard();
+      return;
+    }
+
+    // 5. Return from active Dungeon -> Realm Map (run is already auto-saved!)
+    if (appState.view === 'game') {
+      if (appState.activeRun) saveLastPlayed(appState.activeRun);
+      setView('map');
+      showToast('Returned to Realm Map (run auto-saved)');
+      pushGuard();
+      return;
+    }
+
+    // 6. On Chapter 2 Map -> slide back down to Chapter 1 Map
+    if (appState.view === 'map' && appState.activeChapter === 2) {
+      const downBtn = dom.mapView.querySelector('[data-switch-chapter="1"]');
+      if (downBtn) {
+        downBtn.click();
+      } else {
+        appState.activeChapter = 1;
+        appState.selectedDungeonId = 'whispering-crypt';
+        renderCurrentView();
+      }
+      pushGuard();
+      return;
+    }
+
+    // 7. Top-level Chapter 1 Map: require double-Back within 2s to exit/minimize
+    const now = Date.now();
+    if (now < exitArmedUntil) {
+      return; // Allow browser/Android to exit naturally
+    }
+    exitArmedUntil = now + 2000;
+    showToast('Press Back again to exit');
+    pushGuard();
+  });
+}
+
 // ---------------- Event Wiring & Boot ----------------
 function wireEvents() {
   dom.btnMenuToggle.innerHTML = iconSvg('menu', 'fab-ico');
@@ -1611,6 +1697,7 @@ function wireEvents() {
   });
 
   wireSlideToFlee();
+  wireAndroidBackButton();
 
   dom.modalClose.addEventListener('click', closeModal);
   dom.modalBackdrop.addEventListener('click', (e) => {
