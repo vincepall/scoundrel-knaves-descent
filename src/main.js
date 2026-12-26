@@ -281,6 +281,7 @@ function renderCurrentView() {
       onInspectDetails: (dungeon) => openDungeonDetailsModal(dungeon),
       onOpenEndlessBoard: () => openEndlessBoardModal(),
       onOpenDailyDeal: () => openDailyDealModal(),
+      onOpenWeeklyBounties: () => openWeeklyBountiesModal(),
       onOpenArchetypes: () => openArchetypesModal(),
     });
   } else if (appState.activeRun) {
@@ -1240,6 +1241,10 @@ function renderPopupMenu() {
   const unlockedHuds = HUD_THEMES.filter((h) => isUnlocked(h.unlock, appState.profile)).length;
   const unlockedTracks = SOUNDTRACKS.filter((s) => isSoundtrackUnlocked(s.id, appState.profile)).length;
 
+  const wbState = ensureWeeklyBountiesState(appState.profile);
+  const wbList = getWeeklyBounties(wbState.weekKey);
+  const wbDone = wbList.filter((b) => (wbState.completed || []).includes(b.id)).length;
+
   let bodyHtml = '';
   if (tab === 'play') {
     bodyHtml = `
@@ -1273,6 +1278,11 @@ function renderPopupMenu() {
         <span>Daily Deal</span>
         <span class="menu-pill is-gold">${appState.profile.dailyStreak ? `Streak ${appState.profile.dailyStreak}` : 'Today'}</span>
       </button>
+      <button type="button" class="popup-item" data-menu="bounties">
+        ${iconSvg('flame', 'menu-ico')}
+        <span>Weekly Bounties</span>
+        <span class="menu-pill is-gold">${wbDone}/3</span>
+      </button>
       ${
         appState.activeRun?.seed
           ? `<button type="button" class="popup-item" data-menu="copy-seed">
@@ -1293,15 +1303,7 @@ function renderPopupMenu() {
       </button>
     `;
   } else if (tab === 'progress') {
-    const wbState = ensureWeeklyBountiesState(appState.profile);
-    const wbList = getWeeklyBounties(wbState.weekKey);
-    const wbDone = wbList.filter((b) => (wbState.completed || []).includes(b.id)).length;
     bodyHtml = `
-      <button type="button" class="popup-item" data-menu="bounties">
-        ${iconSvg('flame', 'menu-ico')}
-        <span>Weekly Bounties</span>
-        <span class="menu-pill is-gold">${wbDone}/3</span>
-      </button>
       <button type="button" class="popup-item" data-menu="contracts">
         ${iconSvg('trophy', 'menu-ico')}
         <span>Mastery Contracts</span>

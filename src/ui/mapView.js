@@ -9,7 +9,7 @@ import {
   getActiveLoreRelics,
 } from '../data/catalog.js';
 import { STORY_SEALS, CHAPTER2_RELICS } from '../data/storyLore.js';
-import { getArchetypeById, getTodayUtcKey } from '../data/endgame.js';
+import { getArchetypeById, getTodayUtcKey, getIsoWeekKey, getWeeklyBounties, ensureWeeklyBountiesState } from '../data/endgame.js';
 import { iconSvg } from './icons.js';
 
 function esc(str) {
@@ -180,6 +180,7 @@ export function renderMapView({
   onInspectDetails,
   onOpenEndlessBoard,
   onOpenDailyDeal,
+  onOpenWeeklyBounties,
   onOpenArchetypes,
 }) {
   const clearedSet = new Set(profile.clearedDungeonIds || []);
@@ -194,11 +195,20 @@ export function renderMapView({
   const selectedCleared = clearedSet.has(selected.id);
 
   const todayDone = (profile.dailyDealsCompleted || []).includes(getTodayUtcKey());
+  const wbWeek = getIsoWeekKey();
+  const wbList = getWeeklyBounties(wbWeek);
+  const wbDoneSet = new Set(profile.weeklyBounties?.weekKey === wbWeek ? profile.weeklyBounties.completed || [] : []);
+  const wbDoneCount = wbList.filter((b) => wbDoneSet.has(b.id)).length;
+  const wbAllDone = wbDoneCount >= 3;
   const activeArch = getArchetypeById(profile.selectedArchetype);
   const dailyBtnHtml = `<button type="button" class="metal-btn map-daily-btn ${todayDone ? 'is-done' : ''}" data-action="open-daily" title="Universal Daily Deal">${iconSvg(
     todayDone ? 'check' : 'sun',
     'inline-ico'
   )}<span>Daily</span></button>`;
+  const weeklyBtnHtml = `<button type="button" class="metal-btn map-weekly-btn ${wbAllDone ? 'is-done' : ''}" data-action="open-weekly" title="Weekly Bounties (${wbDoneCount}/3)">${iconSvg(
+    wbAllDone ? 'check' : 'flame',
+    'inline-ico'
+  )}<span>${wbDoneCount}/3</span></button>`;
 
   const resumeBtnHtml =
     activeRun && activeRun.status === 'playing'
@@ -306,9 +316,10 @@ export function renderMapView({
         }
         <div><strong>${profile.bestScore !== null ? profile.bestScore : '—'}</strong>Best</div>
       </div>
-      <div style="display:flex; align-items:center; gap:6px;">
+      <div style="display:flex; align-items:center; gap:5px;">
         ${resumeBtnHtml}
         ${dailyBtnHtml}
+        ${weeklyBtnHtml}
         <button type="button" class="metal-btn map-menu-btn" data-action="open-menu" aria-label="Open Menu">${iconSvg('menu', 'fab-ico')}</button>
       </div>
     </div>
@@ -451,6 +462,11 @@ export function renderMapView({
   const dailyBtn = container.querySelector('[data-action="open-daily"]');
   if (dailyBtn && onOpenDailyDeal) {
     dailyBtn.addEventListener('click', () => onOpenDailyDeal());
+  }
+
+  const weeklyBtn = container.querySelector('[data-action="open-weekly"]');
+  if (weeklyBtn && onOpenWeeklyBounties) {
+    weeklyBtn.addEventListener('click', () => onOpenWeeklyBounties());
   }
 
   const archBtn = container.querySelector('[data-action="open-archetypes"]');

@@ -574,6 +574,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     fleeCount: 0,
     wastedPotions: 0,
     potionsDrankCount: 0,
+    weaponsEquipped: 0,
     shrinesUsed: 0,
     maxWeaponEquipped: starterAtk || 0,
     bossesSlainInRun: 0,
@@ -741,6 +742,7 @@ export function resolveCard(state, cardId, options = {}) {
       next.discard.push(next.weapon.card, ...next.weapon.slain);
     }
     next.weapon = { card, slain: [] };
+    next.weaponsEquipped = (next.weaponsEquipped || 0) + 1;
     next.maxWeaponEquipped = Math.max(next.maxWeaponEquipped || 0, card.value || 0);
     next.lastEvent = {
       type: 'weapon',

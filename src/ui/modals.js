@@ -386,62 +386,227 @@ export function renderSavesModal({
 }
 
 export function renderRulesModal(bodyEl) {
-  bodyEl.innerHTML = `
-    <div class="rule-block">
-      <h3>1. The 44-Card Dungeon</h3>
-      <p>Scoundrel uses a standard deck with all red face cards &amp; red Aces removed (44 cards total).</p>
-      <ul>
-        <li><strong>Spades &amp; Clubs (2–14): Monsters</strong> — Jack = 11, Queen = 12, King = 13, Ace = 14.</li>
-        <li><strong>Diamonds (2–10): Weapons</strong> — Reduce damage taken when slaying monsters.</li>
-        <li><strong>Hearts (2–10): Health Potions</strong> — Restore health up to your Max HP.</li>
-      </ul>
-    </div>
+  const GUIDE_SECTIONS = [
+    {
+      tab: 'basics',
+      title: 'The 44-Card Dungeon',
+      keywords: 'deck cards suits monsters weapons potions diamonds hearts spades clubs',
+      html: `
+        <p>Scoundrel uses a standard deck with all red face cards &amp; red Aces removed (44 cards total).</p>
+        <ul>
+          <li><strong>Spades &amp; Clubs (2–14): Monsters</strong> — Jack = 11, Queen = 12, King = 13, Ace = 14.</li>
+          <li><strong>Diamonds (2–10): Weapons</strong> — Reduce damage taken when slaying monsters.</li>
+          <li><strong>Hearts (2–10): Health Potions</strong> — Restore health up to your Max HP.</li>
+        </ul>
+      `,
+    },
+    {
+      tab: 'basics',
+      title: 'Encounters & Fleeing',
+      keywords: 'room encounter 3 of 4 flee slide escape bottom deck',
+      html: `
+        <ul>
+          <li><strong>Resolve 3 of 4:</strong> Each encounter deals 4 cards. Resolve 3 in any order; the 4th carries over into the next encounter alongside 3 new cards.</li>
+          <li><strong>Fleeing:</strong> Before touching any card in an encounter, <strong>Slide to Flee</strong> (or click <strong>Flee Encounter</strong> on PC) to send all 4 cards to the bottom of the deck. You cannot flee twice in a row.</li>
+        </ul>
+      `,
+    },
+    {
+      tab: 'basics',
+      title: 'Controls & Shortcuts',
+      keywords: 'controls keyboard pc desktop mobile undo touch shortcuts',
+      html: `
+        <ul>
+          <li><strong>Mobile:</strong> Tap a Weapon/Potion to use it, tap a Monster’s <strong>Weapon</strong> or <strong>Barehanded</strong> button directly, and drag <strong>Slide to Flee</strong>.</li>
+          <li><strong>PC Keyboard:</strong> <code>1–4</code> play cards (<code>Shift+1–4</code> fight barehanded), <code>Z</code> Undo, <code>F</code> Flee, <code>M</code> Map, <code>Esc</code> Menu.</li>
+          <li><strong>1-Step Undo:</strong> Rewind your last move anytime (can be disabled in Settings for Hardcore contracts; winning without Undo earns a <strong>No-Undo</strong> Share Card badge).</li>
+        </ul>
+      `,
+    },
+    {
+      tab: 'combat',
+      title: 'Weapon DEF/ATK vs. MAX Durability',
+      keywords: 'weapon combat attack defense max durability degrade safe kill',
+      html: `
+        <ul>
+          <li><strong>Safe Kills:</strong> If your weapon’s <strong>DEF/ATK</strong> ≥ monster power, you take <strong>0 damage</strong>. Otherwise you take the difference (<code>Monster − Weapon</code>).</li>
+          <li><strong>Strictly Descending MAX:</strong> After slaying a monster with a weapon, that weapon’s <strong>MAX</strong> drops strictly below the slain monster’s value (e.g., slaying a 10 sets MAX to 9).</li>
+          <li><strong>Replacing Weapons:</strong> Equipping a new Diamond weapon discards your old one and resets MAX to <strong>ANY</strong>.</li>
+        </ul>
+      `,
+    },
+    {
+      tab: 'combat',
+      title: 'Barehanded Combat',
+      keywords: 'barehanded fist keep max strategy',
+      html: `
+        <p>Tap a monster’s <strong>Barehanded</strong> button to absorb full damage (no weapon) while keeping your weapon’s <strong>MAX</strong> untouched—essential for saving a strong fresh blade for face cards and Bosses.</p>
+      `,
+    },
+    {
+      tab: 'combat',
+      title: 'Potions & Sanctuary Shrines',
+      keywords: 'potion heal shrine reforge full heal waste',
+      html: `
+        <ul>
+          <li><strong>1 Potion Per Encounter:</strong> Only your first Potion in an encounter heals; drinking a second Potion in the same room wastes it (except as <em>The Alchemist</em>).</li>
+          <li><strong>Sanctuary Shrines (Regular Mode):</strong> Choose between a <strong>Full Heal</strong> or <strong>Reforge Weapon</strong> (+2 ATK &amp; resets MAX to ANY).</li>
+        </ul>
+      `,
+    },
+    {
+      tab: 'modes',
+      title: 'Regular vs. Purist Difficulty',
+      keywords: 'difficulty purist regular novice adventurer veteran master legend hardest',
+      html: `
+        <ul>
+          <li><strong>Regular Difficulty:</strong> Enables Sanctuary Shrines, Starter Blades, Knave Classes, and Chapter 2 Campaign Relics across Novice, Adventurer, Veteran, Master, and Legend tiers.</li>
+          <li><strong>Purist Difficulty (Hardest):</strong> Enforces strict 44-card classic Scoundrel rules everywhere—<strong>20 HP, Unarmed, No Shrines, No Relics, and No Class abilities</strong>. In The Unbound Rift, Purist awards ×1.5 Score.</li>
+        </ul>
+      `,
+    },
+    {
+      tab: 'modes',
+      title: 'Campaign: Chapter 1 & Chapter 2',
+      keywords: 'campaign story seals chapter 1 chapter 2 eclipse relics boss',
+      html: `
+        <ul>
+          <li><strong>Chapter 1 (Five Seals):</strong> Defeat the 5 biome Guardians to reclaim all Five Seals and unlock <strong>Obsidian Throne</strong>.</li>
+          <li><strong>Chapter 2 (The Eclipse Road):</strong> Defeating the Crimson Scoundrel opens the northern road with 3 main vaults and 2 optional Boss Vaults guarding permanent <strong>Campaign Relics</strong> (suppressed inside The Unbound Rift &amp; Daily Deals).</li>
+        </ul>
+      `,
+    },
+    {
+      tab: 'modes',
+      title: 'Universal Daily Deal & Sunday Showcase',
+      keywords: 'daily deal pact sunday showcase calendar streak seed worldwide',
+      html: `
+        <ul>
+          <li><strong>Global UTC Seed:</strong> Every player worldwide gets the exact same shuffled deck and one of <strong>18 rotating Daily Pacts</strong> each day, tracked on your Monthly Calendar &amp; Streak.</li>
+          <li><strong>Mon–Sat (Classic Scoundrel):</strong> Strictly Classic Scoundrel with Campaign Relics suppressed for 100% fair competition.</li>
+          <li><strong>Sunday Class Showcase:</strong> Every Sunday, all players worldwide play the same seed locked to a rotating featured Class (even if you haven’t unlocked it yet!).</li>
+        </ul>
+      `,
+    },
+    {
+      tab: 'modes',
+      title: 'Weekly Bounties & The Unbound Rift',
+      keywords: 'weekly bounties crown endless unbound rift wave leaderboard',
+      html: `
+        <ul>
+          <li><strong>Weekly Bounties:</strong> Three fresh Bounties rotate every Monday (00:00 UTC) from a pool of 24 challenges. Clear all 3 in a week to earn a <strong>Weekly Crown</strong>.</li>
+          <li><strong>The Unbound Rift (Endless):</strong> Infinite waves mixing every monster across all biomes, escalating Wave Bosses from Wave 1, empowered face cards from Wave 2+, and per-difficulty Top-10 Leaderboards.</li>
+        </ul>
+      `,
+    },
+    {
+      tab: 'progress',
+      title: '5 Knave Archetypes (Classes)',
+      keywords: 'class archetype scoundrel alchemist brawler runesmith gambler reforge sight',
+      html: `
+        <ul>
+          <li><strong>The Scoundrel:</strong> Pure balanced rules with no penalties.</li>
+          <li><strong>The Alchemist:</strong> Drink 2 Potions per encounter; Potions heal −2 HP (min 1) &amp; −2 Max HP.</li>
+          <li><strong>The Brawler:</strong> Barehanded blocks 3 dmg; starts Unarmed &amp; weapon MAX drops 2× faster.</li>
+          <li><strong>The Runesmith:</strong> 1× Reforge per run (resets weapon MAX to ANY); Cannot Flee.</li>
+          <li><strong>The Gambler:</strong> Deck Sight reveals the next 2 cards (+15% Score); starts with −4 Max HP.</li>
+        </ul>
+      `,
+    },
+    {
+      tab: 'progress',
+      title: 'Mastery Contracts & Gilded Bestiary',
+      keywords: 'mastery contracts unlocks cosmetics deck hud background bestiary gilded',
+      html: `
+        <ul>
+          <li><strong>60 Mastery Contracts:</strong> Complete challenges across Novice, Adventurer, Veteran, Master, and Rift/Daily tiers to unlock Card Decks, Table Backgrounds, and HUD Styles. Tap any locked cosmetic to view its required Contract.</li>
+          <li><strong>Gilded Bestiary:</strong> Defeat monsters <strong>20× Common / 12× Rare / 8× Mythic &amp; Boss</strong> to earn permanent Gilded Mastery borders.</li>
+        </ul>
+      `,
+    },
+    {
+      tab: 'progress',
+      title: 'Save Slots, Backup & Credits',
+      keywords: 'save slots new game backup transfer export import credits zach gage kurt bieg',
+      html: `
+        <ul>
+          <li><strong>Campaign Save Slots &amp; Backup:</strong> Save up to 3 full campaigns anytime, or use <strong>Settings → Backup &amp; Transfer</strong> to move your progress between phone and PC with an offline <code>SKD1:</code> code.</li>
+          <li><strong>Credits:</strong> <em>Scoundrel: Knave’s Descent</em> is a free fan-made digital adaptation heavily inspired by the classic 2011 solo card game <strong>Scoundrel</strong> by <strong>Zach Gage &amp; Kurt Bieg</strong>.</li>
+        </ul>
+      `,
+    },
+  ];
 
-    <div class="rule-block">
-      <h3>2. Encounters, Weapons &amp; Barehanded Combat</h3>
-      <ul>
-        <li><strong>Resolve 3 of 4:</strong> Each encounter reveals 4 cards. Resolve 3 in any order; the 4th carries over into the next encounter with 3 new cards.</li>
-        <li><strong>DEF/ATK vs. MAX:</strong> If your weapon's <strong>DEF/ATK</strong> ≥ monster value, you take <strong>0 damage</strong> (Safe Kill). After slaying a monster, your weapon's <strong>MAX</strong> drops strictly below that monster's value.</li>
-        <li><strong>Barehanded Choice:</strong> Tap a monster's <strong>Barehanded</strong> button to take full damage while keeping your weapon's <strong>MAX</strong> intact for bigger foes.</li>
-        <li><strong>1 Potion Per Encounter &amp; Fleeing:</strong> Only your first Potion per encounter heals (unless playing <em>The Alchemist</em>). Before touching any card, <strong>Slide to Flee</strong> (or click <strong>Flee</strong> on PC) to send all 4 cards to the bottom of the deck—never twice in a row.</li>
-      </ul>
-    </div>
+  let activeTab = 'basics';
+  let query = '';
 
-    <div class="rule-block">
-      <h3>3. Difficulty Tiers &amp; Purist Mode</h3>
-      <p>Campaign dungeons scale from <strong>Novice</strong> (24 HP, Starter Blade, 3 Shrines) through <strong>Adventurer</strong>, <strong>Veteran</strong>, <strong>Master</strong>, and <strong>Legend</strong> (20 HP, Unarmed, 1 Shrine, Boss 18).</p>
-      <ul>
-        <li><strong>Regular Difficulty (Settings):</strong> Enables Sanctuary Shrines (choose Full Heal or Reforge Weapon +2 ATK &amp; MAX ANY), Starter Blades, Knave Archetypes, and Chapter 2 Campaign Relics.</li>
-        <li><strong>Purist Difficulty (Hardest):</strong> Enforces strict classic 44-card Scoundrel rules everywhere—<strong>20 HP, Unarmed, No Shrines, No Campaign Relics, and No Class abilities</strong>. In <strong>The Unbound Rift</strong>, Purist is also the hardest leaderboard tier (×1.5 Score).</li>
-      </ul>
-    </div>
+  const render = () => {
+    const q = query.trim().toLowerCase();
+    const filtered = q
+      ? GUIDE_SECTIONS.filter(
+          (s) =>
+            s.title.toLowerCase().includes(q) ||
+            s.keywords.includes(q) ||
+            s.html.toLowerCase().includes(q)
+        )
+      : GUIDE_SECTIONS.filter((s) => s.tab === activeTab);
 
-    <div class="rule-block">
-      <h3>4. Campaign, Chapter 2 &amp; Relics</h3>
-      <ul>
-        <li><strong>Chapter 1 (Five Seals):</strong> Defeat the 5 biome Guardians to reclaim all Five Seals and unlock <strong>Obsidian Throne</strong>.</li>
-        <li><strong>Chapter 2 (The Eclipse Road):</strong> Defeating the Crimson Scoundrel opens the northern road with 3 main vaults and 2 optional Boss Vaults guarding permanent <strong>Campaign Relics</strong> (suppressed inside The Unbound Rift &amp; Daily Deals).</li>
-        <li><strong>Save Slots &amp; New Game:</strong> Save your entire campaign progress into up to 3 manual Save Slots anytime—even from the Map—so you can start a <strong>New Game</strong> without losing your main save.</li>
-      </ul>
-    </div>
+    const tabsHtml = [
+      { id: 'basics', label: 'Basics' },
+      { id: 'combat', label: 'Combat' },
+      { id: 'modes', label: 'Modes' },
+      { id: 'progress', label: 'Progress' },
+    ]
+      .map(
+        (t) =>
+          `<button type="button" class="seg-tab ${!q && t.id === activeTab ? 'active' : ''}" data-guide-tab="${t.id}">${t.label}</button>`
+      )
+      .join('');
 
-    <div class="rule-block">
-      <h3>5. Endgame Modes, Classes &amp; Mastery</h3>
-      <ul>
-        <li><strong>Knave Archetypes:</strong> Unlock 5 distinct classes (<em>Scoundrel, Alchemist, Brawler, Runesmith, Gambler</em>), each with a balanced upside and trade-off.</li>
-        <li><strong>Universal Daily Deal:</strong> A global UTC daily seeded dungeon with a rotating Pact modifier and Daily Streak.</li>
-        <li><strong>The Unbound Rift (Endless):</strong> Infinite waves mixing every monster across all biomes, escalating Wave Bosses from Wave 1, empowered face cards from Wave 2+, and per-difficulty Top-10 Leaderboards.</li>
-        <li><strong>Mastery Contracts &amp; Gilded Bestiary:</strong> Complete <strong>36 Mastery Contracts</strong> to unlock exclusive Card Decks, Table Backgrounds, and HUD Styles. Defeat monsters <strong>20× Common / 12× Rare / 8× Mythic &amp; Boss</strong> to gild them in the Bestiary.</li>
-      </ul>
-    </div>
+    const listHtml =
+      filtered.length > 0
+        ? filtered
+            .map(
+              (s, idx) => `
+                <details class="guide-accordion" ${q || idx < 2 ? 'open' : ''}>
+                  <summary>${esc(s.title)}</summary>
+                  <div class="guide-accordion-body">${s.html}</div>
+                </details>
+              `
+            )
+            .join('')
+        : `<div class="rule-block"><p style="margin:0; text-align:center; color:#a99b87;">No rules match “${esc(query)}”.</p></div>`;
 
-    <div class="rule-block">
-      <h3>Credits &amp; Inspiration</h3>
-      <p>
-        <strong>Scoundrel: Knave's Descent</strong> is a free fan-made digital adaptation heavily inspired by the classic 2011 solo dungeon-crawl card game <strong>Scoundrel</strong> created by <strong>Zach Gage &amp; Kurt Bieg</strong>.
-      </p>
-    </div>
-  `;
+    const existingInput = bodyEl.querySelector('#guide-search-input');
+    if (existingInput) {
+      bodyEl.querySelector('#guide-tabs-row').innerHTML = tabsHtml;
+      bodyEl.querySelector('#guide-list').innerHTML = listHtml;
+    } else {
+      bodyEl.innerHTML = `
+        <div class="guide-search-wrap">
+          <input type="search" id="guide-search-input" class="guide-search" placeholder="Search rules, classes, purist, bounties…" autocomplete="off" />
+        </div>
+        <div class="seg-tabs" id="guide-tabs-row">${tabsHtml}</div>
+        <div class="guide-list" id="guide-list">${listHtml}</div>
+      `;
+      bodyEl.querySelector('#guide-search-input').addEventListener('input', (e) => {
+        query = e.target.value;
+        render();
+      });
+    }
+
+    bodyEl.querySelectorAll('[data-guide-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.guideTab;
+        query = '';
+        const inp = bodyEl.querySelector('#guide-search-input');
+        if (inp) inp.value = '';
+        render();
+      });
+    });
+  };
+
+  render();
 }
 
 export function renderTutorialPromptModal({ bodyEl, onStartTutorial, onSkip }) {

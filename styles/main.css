@@ -1550,7 +1550,7 @@ body[data-deck="borderless-canvas"] .play-card {
 
 .card-top-name {
   width: fit-content;
-  max-width: calc(100% - 46px);
+  max-width: calc(100% - 48px);
   margin-left: auto;
   padding: 3px 6px;
   border-radius: 6px;
@@ -1558,14 +1558,15 @@ body[data-deck="borderless-canvas"] .play-card {
   border: 1px solid rgba(234, 185, 92, 0.36);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.68);
   font-family: var(--font-display);
-  font-size: clamp(9.5px, 2.55vw, 11px);
+  font-size: clamp(8.5px, 2.2vw, 10.5px);
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: 0.005em;
   color: #fff4df;
   text-align: right;
-  white-space: normal;
-  overflow-wrap: break-word;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .card-top-name.is-boss-name {
@@ -4964,4 +4965,115 @@ body[data-deck="borderless-canvas"] .play-card {
   font-size: 12px;
   color: #d6e4f0;
   line-height: 1.35;
+}
+
+/* Top Map Weekly Button */
+.map-weekly-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #f4d28b;
+  border-color: rgba(212, 168, 92, 0.48);
+  white-space: nowrap;
+}
+
+.map-weekly-btn.is-done {
+  color: #8cf0be;
+  border-color: rgba(140, 240, 190, 0.52);
+}
+
+/* Interactive How to Play Guide */
+.guide-search-wrap {
+  margin-bottom: 8px;
+}
+
+.guide-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 168, 92, 0.38);
+  background: rgba(10, 7, 16, 0.88);
+  color: #fff3da;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.guide-search:focus {
+  border-color: var(--gold);
+}
+
+.guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.guide-accordion {
+  border-radius: 9px;
+  border: 1px solid rgba(212, 168, 92, 0.26);
+  background: linear-gradient(180deg, rgba(26, 19, 34, 0.9), rgba(14, 10, 20, 0.95));
+  overflow: hidden;
+}
+
+.guide-accordion summary {
+  padding: 10px 12px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  color: #f4d692;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.guide-accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.guide-accordion summary::after {
+  content: '+';
+  font-family: monospace;
+  font-size: 15px;
+  color: #c2a97a;
+}
+
+.guide-accordion[open] summary::after {
+  content: '−';
+  color: #eab95c;
+}
+
+.guide-accordion-body {
+  padding: 0 12px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #d6c8b2;
+}
+
+.guide-accordion-body p {
+  margin: 0 0 6px;
+}
+
+.guide-accordion-body ul {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.guide-accordion-body li {
+  margin-bottom: 4px;
+}
+
+.guide-accordion-body code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(234, 185, 92, 0.14);
+  color: #ffe28a;
+  font-size: 11px;
 }

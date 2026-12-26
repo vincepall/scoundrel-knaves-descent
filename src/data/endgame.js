@@ -468,19 +468,29 @@ export function getIsoWeekKey(now = new Date()) {
 export const WEEKLY_BOUNTY_SLOTS = {
   combat: [
     { id: 'wb-slay-35', name: 'Cull the Dark', desc: 'Slay 35 monsters across any runs.', target: 35, unit: 'slain' },
+    { id: 'wb-slay-60', name: 'Scourge of the Vaults', desc: 'Slay 60 monsters across any runs.', target: 60, unit: 'slain' },
     { id: 'wb-bosses-2', name: 'Crown Taker', desc: 'Defeat 2 Dungeon Bosses across any runs.', target: 2, unit: 'bosses' },
     { id: 'wb-bare-12', name: 'Iron Knuckles', desc: 'Slay 12 monsters barehanded across any runs.', target: 12, unit: 'slain' },
     { id: 'wb-shrines-4', name: 'Pilgrim’s Path', desc: 'Use 4 Sanctuary Shrines across any runs.', target: 4, unit: 'shrines' },
+    { id: 'wb-potions-10', name: 'Apothecary’s Tab', desc: 'Drink 10 Health Potions across any runs.', target: 10, unit: 'potions' },
+    { id: 'wb-weapons-8', name: 'Steel Collector', desc: 'Equip 8 Weapons across any runs.', target: 8, unit: 'weapons' },
+    { id: 'wb-clears-2', name: 'Dungeon Veteran', desc: 'Conquer 2 dungeons this week.', target: 2, unit: 'clears' },
   ],
   feat: [
     { id: 'wb-no-undo', name: 'No Regrets', desc: 'Win any dungeon without using Undo.', target: 1, unit: 'win' },
     { id: 'wb-healthy-14', name: 'Unscathed', desc: 'Win any dungeon with 14+ HP remaining.', target: 1, unit: 'win' },
     { id: 'wb-no-flee', name: 'Hold the Line', desc: 'Win any dungeon without fleeing once.', target: 1, unit: 'win' },
     { id: 'wb-clean-win', name: 'Pure Alchemy', desc: 'Win any dungeon without wasting a 2nd potion.', target: 1, unit: 'win' },
+    { id: 'wb-swift-14', name: 'Speed Delver', desc: 'Win any Campaign dungeon in 14 encounters or fewer.', target: 1, unit: 'win' },
+    { id: 'wb-fresh-finish', name: 'Keen Edge', desc: 'Win any dungeon while holding a fresh weapon (MAX: ANY).', target: 1, unit: 'win' },
+    { id: 'wb-score-2500', name: 'High Stakes', desc: 'Score 2,500+ points in a single run.', target: 1, unit: 'run' },
+    { id: 'wb-brink-win', name: 'Edge of Death', desc: 'Win any dungeon with 5 HP or less remaining.', target: 1, unit: 'win' },
   ],
   mode: [
     { id: 'wb-daily-clear', name: 'Daily Challenger', desc: 'Clear a Universal Daily Deal this week.', target: 1, unit: 'clear' },
     { id: 'wb-rift-wave2', name: 'Rift Explorer', desc: 'Reach Wave 2 or deeper in The Unbound Rift.', target: 1, unit: 'run' },
+    { id: 'wb-rift-wave3', name: 'Deep Rift Diver', desc: 'Reach Wave 3 or deeper in The Unbound Rift.', target: 1, unit: 'run' },
+    { id: 'wb-purist-win', name: 'Purist’s Trial', desc: 'Win any dungeon in Purist Difficulty.', target: 1, unit: 'win' },
     { id: 'wb-class-alchemist', name: 'Tonic Trial', desc: 'Win any dungeon as The Alchemist.', target: 1, unit: 'win' },
     { id: 'wb-class-brawler', name: 'Fist Trial', desc: 'Win any dungeon as The Brawler.', target: 1, unit: 'win' },
     { id: 'wb-class-runesmith', name: 'Anvil Trial', desc: 'Win any dungeon as The Runesmith.', target: 1, unit: 'win' },
@@ -521,16 +531,25 @@ export function evaluateWeeklyBounties(profile, runState, dungeon, weekKey = get
     for (const b of bounties) {
       const prev = Number(wb.progress[b.id] || 0);
       let delta = 0;
-      if (b.id === 'wb-slay-35') delta = runState.monstersSlain || 0;
+      if (b.id === 'wb-slay-35' || b.id === 'wb-slay-60') delta = runState.monstersSlain || 0;
       else if (b.id === 'wb-bosses-2') delta = (runState.bossesSlainInRun || 0) + (!runState.isEndless && runState.bossDefeated ? 1 : 0);
       else if (b.id === 'wb-bare-12') delta = runState.barehandedKills || 0;
       else if (b.id === 'wb-shrines-4') delta = runState.shrinesUsed || 0;
+      else if (b.id === 'wb-potions-10') delta = runState.potionsDrankCount || 0;
+      else if (b.id === 'wb-weapons-8') delta = runState.weaponsEquipped || 0;
+      else if (b.id === 'wb-clears-2' && won) delta = 1;
       else if (b.id === 'wb-no-undo' && won && !runState.usedUndo) delta = 1;
       else if (b.id === 'wb-healthy-14' && won && (runState.hp || 0) >= 14) delta = 1;
       else if (b.id === 'wb-no-flee' && won && (runState.fleesUsed || 0) === 0) delta = 1;
-      else if (b.id === 'wb-clean-win' && won && (runState.potionsWasted || 0) === 0) delta = 1;
+      else if (b.id === 'wb-clean-win' && won && (runState.wastedPotions || 0) === 0) delta = 1;
+      else if (b.id === 'wb-swift-14' && won && !runState.isEndless && (runState.roomNumber || 99) <= 14) delta = 1;
+      else if (b.id === 'wb-fresh-finish' && won && runState.weapon && (runState.weapon.slain || []).length === 0) delta = 1;
+      else if (b.id === 'wb-score-2500' && (runState.score || 0) >= 2500) delta = 1;
+      else if (b.id === 'wb-brink-win' && won && (runState.hp || 99) <= 5) delta = 1;
       else if (b.id === 'wb-daily-clear' && won && runState.isDailyDeal) delta = 1;
       else if (b.id === 'wb-rift-wave2' && runState.isEndless && (runState.waveNumber || 1) >= 2) delta = 1;
+      else if (b.id === 'wb-rift-wave3' && runState.isEndless && (runState.waveNumber || 1) >= 3) delta = 1;
+      else if (b.id === 'wb-purist-win' && won && runState.puristMode) delta = 1;
       else if (b.id === 'wb-class-alchemist' && won && runState.archetypeId === 'alchemist') delta = 1;
       else if (b.id === 'wb-class-brawler' && won && runState.archetypeId === 'brawler') delta = 1;
       else if (b.id === 'wb-class-runesmith' && won && runState.archetypeId === 'runesmith') delta = 1;
