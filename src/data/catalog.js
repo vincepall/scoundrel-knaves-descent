@@ -523,7 +523,7 @@ export const CARD_DECKS = [
     name: 'Borderless Canvas',
     tagline: 'Pure unobstructed full-bleed artwork with zero border frame',
     frameImg: './assets/art/monster-14-0.webp',
-    unlock: { type: 'contract', contractId: 'c-no-waste', label: 'Contract: Alchemical Restraint' },
+    unlock: { type: 'starter' },
     swatch: ['#0f0d13', '#e5c070', '#ffffff'],
   },
   {

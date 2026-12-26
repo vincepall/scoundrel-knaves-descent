@@ -173,7 +173,7 @@ export const MASTERY_CONTRACTS = [
   // Novice & Fundamentals (7)
   { id: 'c-first-blood', tier: 'novice', name: 'First Blood', desc: 'Conquer any dungeon.' },
   { id: 'c-clean-blade', tier: 'novice', name: 'Untouched Steel', desc: 'Slay 4 monsters in a row with weapons taking 0 damage.', reward: 'Druid Wilds Deck' },
-  { id: 'c-no-waste', tier: 'novice', name: 'Alchemical Restraint', desc: 'Win a dungeon without ever wasting a second potion.', reward: 'Borderless Canvas Deck' },
+  { id: 'c-no-waste', tier: 'novice', name: 'Alchemical Restraint', desc: 'Win a dungeon without ever wasting a second potion.' },
   { id: 'c-bare-debut', tier: 'novice', name: 'Bare-Knuckle Debut', desc: 'Slay 5 monsters barehanded in a single winning run.', reward: 'Druid Wilds HUD' },
   { id: 'c-crypt-healthy', tier: 'novice', name: 'Crypt Walker', desc: 'Clear Whispering Crypt with at least 18 HP remaining.', reward: 'Moonlit Courtyard Table' },
   { id: 'c-codex-25', tier: 'novice', name: 'Sharp Eye', desc: 'Discover 25 entries in the Bestiary & Armory.' },

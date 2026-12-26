@@ -212,8 +212,8 @@ test('dungeon difficulty tiers apply distinct max HP, starter blades, shrines, a
 
 test('cosmetic and dungeon unlocks progress accurately', () => {
   const fresh = { dungeonsCleared: 0, bossesDefeated: [], completedContracts: [] };
-  // Starter cosmetics: exactly 2 Decks (1 regular + 1 slim), 2 Backgrounds, 2 HUDs (1 regular + 1 slim)
-  assert.equal(CARD_DECKS.filter((d) => isUnlocked(d.unlock, fresh)).length, 2);
+  // Starter cosmetics: 3 Decks (Gilded Arcana, Wrought Iron Slim, Borderless Canvas), 2 Backgrounds, 2 HUDs
+  assert.equal(CARD_DECKS.filter((d) => isUnlocked(d.unlock, fresh)).length, 3);
   assert.equal(BACKGROUNDS.filter((b) => isUnlocked(b.unlock, fresh)).length, 2);
   assert.equal(HUD_THEMES.filter((h) => isUnlocked(h.unlock, fresh)).length, 2);
   assert.equal(DUNGEONS.filter((d) => isUnlocked(d.unlock, fresh)).length, 7);
@@ -224,7 +224,7 @@ test('cosmetic and dungeon unlocks progress accurately', () => {
     completedContracts: ['c-clean-blade', 'c-bare-debut', 'c-crypt-healthy'],
   };
   assert.equal(DUNGEONS.filter((d) => isUnlocked(d.unlock, veteran)).length, 9);
-  assert.equal(CARD_DECKS.filter((d) => isUnlocked(d.unlock, veteran)).length, 7); // 2 starter + 4 campaign + 1 contract
+  assert.equal(CARD_DECKS.filter((d) => isUnlocked(d.unlock, veteran)).length, 8); // 3 starter + 4 campaign + 1 contract
   assert.equal(HUD_THEMES.filter((h) => isUnlocked(h.unlock, veteran)).length, 6); // 2 starter + 3 campaign + 1 contract
   assert.equal(BACKGROUNDS.filter((b) => isUnlocked(b.unlock, veteran)).length, 6); // 2 starter + 3 campaign + 1 contract
 });

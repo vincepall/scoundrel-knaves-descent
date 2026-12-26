@@ -77,13 +77,16 @@ export function renderCustomizeModal({
   if (activeTab === 'music') {
     const defTrack = getSoundtrackById(defaultMusicTrack);
     const activeId = musicOverride || '__default__';
+    const sortedTracks = [...SOUNDTRACKS].sort(
+      (a, b) => Number(isSoundtrackUnlocked(b.id, profile)) - Number(isSoundtrackUnlocked(a.id, profile))
+    );
     const musicRows = [
       {
         id: '__default__',
         name: `Dungeon Default (${defTrack.name})`,
         tagline: 'Automatically plays each dungeon’s signature score',
       },
-      ...SOUNDTRACKS,
+      ...sortedTracks,
     ];
 
     const cardsHtml = musicRows
@@ -165,7 +168,11 @@ export function renderCustomizeModal({
     kind = 'hud';
   }
 
-  const cardsHtml = items
+  const sortedItems = [...items].sort(
+    (a, b) => Number(isUnlocked(b.unlock, profile)) - Number(isUnlocked(a.unlock, profile))
+  );
+
+  const cardsHtml = sortedItems
     .map((item) => {
       const unlocked = isUnlocked(item.unlock, profile);
       const selected = item.id === currentId;
