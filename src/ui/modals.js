@@ -508,10 +508,12 @@ export function renderResultModal({
   bodyEl,
   runState,
   newUnlocks,
+  newContracts = [],
   endlessBoard = null,
   endlessEntryId = null,
   isNewEndlessRecord = false,
   onPlayAgain,
+  onRetrySameSeed,
   onReturnMap,
   onShareResult,
 }) {
@@ -519,6 +521,28 @@ export function renderResultModal({
   const killerName =
     !won && runState.lastCardResolved ? getCardFlavorName(runState.lastCardResolved) : null;
   const seed = runState.seed || 'RANDOM';
+
+  const contractsHtml =
+    Array.isArray(newContracts) && newContracts.length > 0
+      ? `
+        <div class="result-contracts-box">
+          <div class="result-contracts-head">${iconSvg('trophy', 'inline-ico')} Mastery Contract${
+            newContracts.length === 1 ? '' : 's'
+          } Completed!</div>
+          ${newContracts
+            .map(
+              (c) => `
+                <div class="result-contract-line">
+                  <strong>${esc(c.name)}</strong>${
+                c.reward ? ` <span class="result-contract-reward">→ ${esc(c.reward)}</span>` : ''
+              }
+                </div>
+              `
+            )
+            .join('')}
+        </div>
+      `
+      : '';
 
   const unlockHtml =
     newUnlocks.length > 0
@@ -610,12 +634,24 @@ export function renderResultModal({
       </div>
 
       ${statsGridHtml}
+      ${contractsHtml}
+      ${unlockHtml}
       ${leaderboardHtml}
 
-      <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:10px; margin-top:2px;">
-        <button type="button" class="metal-btn" data-action="back-map">${iconSvg('map', 'btn-ico')} Map</button>
-        <button type="button" class="primary-btn" data-action="retry-run">Rise Again</button>
-      </div>
+      ${
+        !runState.isDailyDeal && !runState.isTutorial && onRetrySameSeed
+          ? `<div style="display:grid; grid-template-columns:0.85fr 1fr 1fr; gap:8px; margin-top:2px;">
+               <button type="button" class="metal-btn" data-action="back-map">${iconSvg('map', 'btn-ico')} Map</button>
+               <button type="button" class="metal-btn" data-action="retry-same-seed">Retry Seed</button>
+               <button type="button" class="primary-btn" data-action="retry-run">New Seed</button>
+             </div>`
+          : `<div style="display:grid; grid-template-columns:1fr 1.3fr; gap:10px; margin-top:2px;">
+               <button type="button" class="metal-btn" data-action="back-map">${iconSvg('map', 'btn-ico')} Map</button>
+               <button type="button" class="primary-btn" data-action="retry-run">${
+                 runState.isDailyDeal ? 'Retry Daily Deal' : 'Rise Again'
+               }</button>
+             </div>`
+      }
     `;
   } else {
     const dungeon = getDungeonById(runState.dungeonId);
@@ -667,17 +703,22 @@ export function renderResultModal({
       </div>
       ${storyEpilogueHtml}
       ${statsGridHtml}
+      ${contractsHtml}
       ${unlockHtml}
       <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:10px; margin-top:4px;">
         <button type="button" class="metal-btn" data-action="back-map">${iconSvg('map', 'btn-ico')} Map</button>
         <button type="button" class="primary-btn" data-action="retry-run">${
-          runState.isTutorial ? 'Replay Tutorial' : 'Play Again'
+          runState.isTutorial ? 'Replay Tutorial' : runState.isDailyDeal ? 'Replay Daily Deal' : 'Play Again'
         }</button>
       </div>
     `;
   }
 
   bodyEl.querySelector('[data-action="retry-run"]').addEventListener('click', onPlayAgain);
+  const retrySameBtn = bodyEl.querySelector('[data-action="retry-same-seed"]');
+  if (retrySameBtn && onRetrySameSeed) {
+    retrySameBtn.addEventListener('click', onRetrySameSeed);
+  }
   bodyEl.querySelector('[data-action="back-map"]').addEventListener('click', onReturnMap);
   const shareBtn = bodyEl.querySelector('[data-action="share-result"]');
   if (shareBtn && onShareResult) {
@@ -1036,7 +1077,7 @@ export function renderDailyDealModal({ bodyEl, profile, dailyConfig, onStartDail
         <div><strong>${todayBest !== null ? todayBest.toLocaleString() : '—'}</strong>Best Score</div>
         <div><strong>${totalDone}</strong>Total Cleared</div>
       </div>
-      <p class="daily-hint">Every player worldwide gets the exact same shuffled deck and Pact today. Campaign Relics are suppressed for fair competition.</p>
+      <p class="daily-hint">Every player worldwide gets the exact same shuffled deck and Pact today. Played strictly as Classic Scoundrel with Campaign Relics suppressed for fair competition.</p>
       <button type="button" class="primary-btn" data-action="start-daily" style="width:100%;">
         ${completedToday ? 'Replay Today’s Daily Deal' : 'Enter Daily Deal'}
       </button>
@@ -1193,5 +1234,84 @@ export function renderContractsModal({
   });
   bodyEl.querySelectorAll('[data-contract-status]').forEach((btn) => {
     btn.addEventListener('click', () => onSwitchStatus && onSwitchStatus(btn.dataset.contractStatus));
+  });
+}
+
+export function renderCareerStatsModal({ bodyEl, profile }) {
+  const runs = profile.gamesPlayed || 0;
+  const wins = profile.dungeonsCleared || 0;
+  const winRate = runs > 0 ? Math.min(100, Math.round((wins / runs) * 100)) : 0;
+  const slainTotal =
+    profile.lifetimeMonstersSlain ||
+    Object.values(profile.defeatedMonsters || {}).reduce((acc, n) => acc + (Number(n) || 0), 0);
+  const seals = STORY_SEALS.filter((s) => (profile.bossesDefeated || []).includes(s.bossId)).length;
+  const contracts = (profile.completedContracts || []).length;
+  const discoveredSet = new Set(profile.discoveredArt || []);
+  const defeatedBossSet = new Set(profile.bossesDefeated || []);
+  const codexFound = CODEX_ENTRIES.filter(
+    (e) => discoveredSet.has(e.id) || (e.bossId && defeatedBossSet.has(e.bossId))
+  ).length;
+  const masteredCount = CODEX_ENTRIES.filter((e) => {
+    if (e.category !== 'monsters') return false;
+    const kills = (profile.defeatedMonsters || {})[e.id] || 0;
+    return kills >= getMasteryTarget(getCodexRarity(e));
+  }).length;
+
+  const archCounts = profile.archetypeRuns || {};
+  let favArchId = profile.selectedArchetype || 'scoundrel';
+  let favMax = -1;
+  for (const [k, v] of Object.entries(archCounts)) {
+    if (v > favMax) {
+      favMax = v;
+      favArchId = k;
+    }
+  }
+  const favArch = ARCHETYPES.find((a) => a.id === favArchId) || ARCHETYPES[0];
+
+  bodyEl.innerHTML = `
+    <div class="career-grid">
+      <div class="career-stat-box"><strong>${runs}</strong><span>Runs Started</span></div>
+      <div class="career-stat-box"><strong>${wins}</strong><span>Dungeons Cleared</span></div>
+      <div class="career-stat-box"><strong>${winRate}%</strong><span>Win Rate</span></div>
+      <div class="career-stat-box"><strong>${slainTotal.toLocaleString()}</strong><span>Monsters Slain</span></div>
+      <div class="career-stat-box"><strong>${profile.bestScore !== null ? profile.bestScore.toLocaleString() : '—'}</strong><span>Best Score</span></div>
+      <div class="career-stat-box"><strong>${profile.dailyStreak || 0}</strong><span>Daily Streak</span></div>
+      <div class="career-stat-box"><strong>${seals} / 5</strong><span>Seals Reclaimed</span></div>
+      <div class="career-stat-box"><strong>${contracts} / ${MASTERY_CONTRACTS.length}</strong><span>Contracts</span></div>
+      <div class="career-stat-box"><strong>${codexFound} / ${CODEX_ENTRIES.length}</strong><span>Bestiary Found</span></div>
+      <div class="career-stat-box"><strong>${masteredCount}</strong><span>Gilded Masteries</span></div>
+      <div class="career-stat-box"><strong>${(profile.dailyDealsCompleted || []).length}</strong><span>Dailies Cleared</span></div>
+      <div class="career-stat-box"><strong>${esc(favArch.name.replace(/^The /, ''))}</strong><span>Favorite Class</span></div>
+    </div>
+  `;
+}
+
+export function renderBackupModal({ bodyEl, backupCode, onCopyCode, onImportCode }) {
+  bodyEl.innerHTML = `
+    <div class="rule-block">
+      <h3>${iconSvg('save', 'inline-ico')} Export Backup Code</h3>
+      <p>Copy this code to back up your Bestiary, Mastery Contracts, Seals, Chapter 2 progress, and all 3 Save Slots—or transfer them between your phone and PC.</p>
+      <textarea class="backup-textarea" id="backup-export-area" readonly rows="3">${esc(backupCode)}</textarea>
+      <button type="button" class="primary-btn" data-action="copy-backup" style="width:100%; margin-top:8px;">
+        ${iconSvg('copy', 'btn-ico')} Copy Backup Code
+      </button>
+    </div>
+
+    <div class="rule-block">
+      <h3>${iconSvg('play', 'inline-ico')} Import Backup Code</h3>
+      <p>Paste a saved backup code below to restore your profile and Save Slots.</p>
+      <textarea class="backup-textarea" id="backup-import-area" rows="3" placeholder="Paste SKD1:... backup code here"></textarea>
+      <button type="button" class="metal-btn" data-action="import-backup" style="width:100%; margin-top:8px;">
+        Restore Backup
+      </button>
+    </div>
+  `;
+
+  bodyEl.querySelector('[data-action="copy-backup"]').addEventListener('click', () => {
+    if (onCopyCode) onCopyCode(backupCode);
+  });
+  bodyEl.querySelector('[data-action="import-backup"]').addEventListener('click', () => {
+    const val = bodyEl.querySelector('#backup-import-area')?.value || '';
+    if (onImportCode) onImportCode(val);
   });
 }

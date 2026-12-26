@@ -4672,3 +4672,97 @@ body[data-deck="borderless-canvas"] .play-card {
   font-size: 11px;
   line-height: 1.4;
 }
+
+/* Result Completed Contracts Box, Deck Sight Chip, Career Stats & Backup */
+.result-contracts-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(234, 185, 92, 0.58);
+  background: linear-gradient(180deg, rgba(112, 74, 18, 0.32), rgba(22, 16, 12, 0.92));
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.result-contracts-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #ffe28a;
+}
+
+.result-contract-line {
+  font-size: 12px;
+  color: #f3e6cc;
+}
+
+.result-contract-reward {
+  color: #a4f5c1;
+  font-weight: 700;
+}
+
+.meta-chip.is-sight {
+  color: #ffe28a;
+  border-color: rgba(234, 185, 92, 0.5);
+  background: rgba(234, 185, 92, 0.14);
+  font-family: monospace;
+  font-size: 10px;
+}
+
+.meta-chip.is-mod-btn {
+  cursor: pointer;
+  color: #ffe28a;
+  border-color: rgba(234, 185, 92, 0.55);
+  background: rgba(84, 52, 18, 0.45);
+}
+
+.career-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.career-stat-box {
+  padding: 10px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(212, 168, 92, 0.28);
+  background: linear-gradient(180deg, rgba(28, 21, 36, 0.92), rgba(14, 10, 20, 0.96));
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.career-stat-box strong {
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: #fff3da;
+}
+
+.career-stat-box span {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #a99b87;
+}
+
+.backup-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 168, 92, 0.36);
+  background: rgba(8, 6, 12, 0.85);
+  color: #e6d6bc;
+  font-family: monospace;
+  font-size: 11px;
+  resize: none;
+  user-select: text;
+}

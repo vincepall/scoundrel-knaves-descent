@@ -47,6 +47,8 @@ import {
   getEndlessBoardForDifficulty,
   recordDailyDealWin,
   resetAllProgress,
+  exportBackupCode,
+  importBackupCode,
 } from './game/storage.js';
 import {
   playSfx,
@@ -89,6 +91,8 @@ import {
   renderDailyDealModal,
   renderArchetypesModal,
   renderContractsModal,
+  renderCareerStatsModal,
+  renderBackupModal,
 } from './ui/modals.js';
 
 function esc(str) {
@@ -292,6 +296,11 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
   });
   appState.pendingSeed = generateRandomSeed(); // Fresh seed ready for next visit to Map
   appState.profile.gamesPlayed = (appState.profile.gamesPlayed || 0) + 1;
+  if (!appState.profile.archetypeRuns || typeof appState.profile.archetypeRuns !== 'object') {
+    appState.profile.archetypeRuns = {};
+  }
+  const usedArch = appState.activeRun.archetypeId || 'scoundrel';
+  appState.profile.archetypeRuns[usedArch] = (appState.profile.archetypeRuns[usedArch] || 0) + 1;
   saveProfile(appState.profile);
   saveLastPlayed(appState.activeRun);
   playSfx('card', appState.profile.soundEnabled);
@@ -348,30 +357,49 @@ function renderGameTable() {
           .join('')}</span>`
       : `<span class="meta-chip" style="color:var(--gold)">Final</span>`;
   const baseEventMsg = formatEventText(run.lastEvent, run);
-  let eventMsg = isLastPick
+  const eventMsg = isLastPick
     ? `${baseEventMsg} · 1 move left — the last card stays`
     : baseEventMsg;
-  if (run.archetypeId === 'gambler' && Array.isArray(run.deck) && run.deck.length > 0 && run.status === 'playing') {
-    const suitSym = { spades: '♠', clubs: '♣', diamonds: '♦', hearts: '♥', shrine: '✦' };
-    const peek = run.deck
-      .slice(0, 2)
-      .map((c) => (c.type === 'shrine' ? '✦Shrine' : `${c.rank}${suitSym[c.suit] || ''}`))
-      .join(', ');
-    eventMsg = `Next: ${peek} · ${eventMsg}`;
-  }
   dom.eventText.classList.remove('is-scrolling');
   dom.eventText.innerHTML = `<span class="event-text-inner">${esc(eventMsg)}</span>`;
+
+  // Stationary Gambler Deck Sight & Active Class/Daily Pact info chip!
+  const suitSym = { spades: '♠', clubs: '♣', diamonds: '♦', hearts: '♥', shrine: '✦' };
+  const gamblerPeekHtml =
+    run.archetypeId === 'gambler' && Array.isArray(run.deck) && run.deck.length > 0 && run.status === 'playing'
+      ? `<span class="meta-chip is-sight" title="Gambler Deck Sight: Next 2 cards">${run.deck
+          .slice(0, 2)
+          .map((c) => (c.type === 'shrine' ? '✦' : `${c.rank}${suitSym[c.suit] || ''}`))
+          .join(' ')}</span>`
+      : '';
+  const activeModChipHtml = run.isDailyDeal
+    ? `<button type="button" class="meta-chip is-mod-btn" data-action="inspect-run-mods" title="View Today's Daily Pact">${iconSvg('sun', 'meta-ico')} Pact</button>`
+    : run.archetypeId && run.archetypeId !== 'scoundrel'
+    ? `<button type="button" class="meta-chip is-mod-btn" data-action="inspect-run-mods" title="View Active Class">${iconSvg(
+        getArchetypeById(run.archetypeId).icon,
+        'meta-ico'
+      )}</button>`
+    : '';
+
   dom.encounterMeta.innerHTML = run.isEndless
     ? `
+      ${activeModChipHtml}
+      ${gamblerPeekHtml}
       <span class="meta-chip endless-score-chip">${iconSvg('trophy', 'meta-ico')} ${Number(run.score || 0).toLocaleString()}</span>
       <span class="meta-chip" id="deck-stack-chip">${iconSvg('infinity', 'meta-ico')} W${run.waveNumber || 1}</span>
       ${pipsHtml}
     `
     : `
+      ${activeModChipHtml}
+      ${gamblerPeekHtml}
       <span class="meta-chip">Enc ${run.roomNumber}</span>
       <span class="meta-chip" id="deck-stack-chip">${iconSvg('cards', 'meta-ico')} ${remaining}</span>
       ${pipsHtml}
     `;
+
+  dom.encounterMeta.querySelector('[data-action="inspect-run-mods"]')?.addEventListener('click', () => {
+    openRunModifiersModal(run);
+  });
 
   // Track newly discovered artwork for the Bestiary & Armory Codex
   let discoveredChanged = false;
@@ -555,11 +583,15 @@ function renderGameTable() {
         statTone = 'tone-equip';
         statHtml = `${iconSvg('sword', 'badge-ico')} Equip · DEF/ATK ${card.value}`;
       } else if (card.type === 'potion') {
+        const maxPotions = run.archetypeId === 'alchemist' ? 2 : 1;
         if (run.potionUsedThisRoom) {
           statTone = 'tone-wasted';
-          statHtml = `Wasted (1/Enc)`;
+          statHtml = `Wasted (${maxPotions}/Enc)`;
         } else {
-          const healAmt = Math.min(run.maxHp - run.hp, card.value);
+          const archHealDelta = run.archetypeId === 'alchemist' ? -2 : 0;
+          const dailyHealBonus = run.dailyModifier?.potionBonus || 0;
+          const rawHeal = Math.max(1, card.value + archHealDelta + dailyHealBonus);
+          const healAmt = Math.min(run.maxHp - run.hp, rawHeal);
           statTone = 'tone-heal';
           statHtml =
             healAmt > 0
@@ -1022,17 +1054,12 @@ function handleRunFinished(runState) {
     triggerHaptic([50, 50, 80], appState.profile.hapticsEnabled);
   }
 
+  appState.profile.lifetimeMonstersSlain =
+    (appState.profile.lifetimeMonstersSlain || 0) + (runState.monstersSlain || 0);
   const dungeonObj = getDungeonById(runState.dungeonId);
   const newContracts = evaluateContracts(appState.profile, runState, dungeonObj);
   if (newContracts.length > 0) {
-    setTimeout(() => {
-      playSfx('unlock', appState.profile.soundEnabled);
-      showToast(
-        newContracts.length === 1
-          ? `Contract Complete: ${newContracts[0].name}!`
-          : `${newContracts.length} Mastery Contracts Completed!`
-      );
-    }, 650);
+    setTimeout(() => playSfx('unlock', appState.profile.soundEnabled), 500);
   }
 
   if (appState.profile.bestScore === null || runState.score > appState.profile.bestScore) {
@@ -1062,12 +1089,22 @@ function handleRunFinished(runState) {
         bodyEl: dom.modalBody,
         runState,
         newUnlocks,
+        newContracts,
         endlessBoard: endlessMeta?.board || null,
         endlessEntryId: endlessMeta?.entryId || null,
         isNewEndlessRecord: Boolean(endlessMeta?.isNewRecord),
         onPlayAgain: () => {
           closeModal();
-          startNewDungeon(runState.dungeonId, generateRandomSeed());
+          if (runState.isDailyDeal) {
+            const cfg = getDailyDealConfig(runState.dailyDateKey || undefined);
+            startNewDungeon(cfg.dungeonId, cfg.seed, { dailyDeal: cfg });
+          } else {
+            startNewDungeon(runState.dungeonId, generateRandomSeed());
+          }
+        },
+        onRetrySameSeed: () => {
+          closeModal();
+          startNewDungeon(runState.dungeonId, runState.seed);
         },
         onReturnMap: () => {
           closeModal();
@@ -1223,6 +1260,11 @@ function renderPopupMenu() {
         <span>Story &amp; Lore</span>
         <span class="menu-pill is-gold">${STORY_SEALS.filter((s) => (appState.profile.bossesDefeated || []).includes(s.bossId)).length}/${STORY_SEALS.length} Seals</span>
       </button>
+      <button type="button" class="popup-item" data-menu="career">
+        ${iconSvg('shield', 'menu-ico')}
+        <span>Knave’s Record</span>
+        <span class="menu-pill">${appState.profile.dungeonsCleared || 0} Wins</span>
+      </button>
     `;
   } else if (tab === 'customize') {
     const curDeck = CARD_DECKS.find((d) => d.id === appState.profile.selectedDeck) || CARD_DECKS[0];
@@ -1302,6 +1344,11 @@ function renderPopupMenu() {
         <span>Card Ranks</span>
         <span class="menu-pill is-gold">${numericOn ? '11–14' : 'J, Q, K, A'}</span>
       </button>
+      <div class="popup-divider"></div>
+      <button type="button" class="popup-item" data-menu="backup">
+        ${iconSvg('save', 'menu-ico')}
+        <span>Backup &amp; Transfer</span>
+      </button>
     `;
   }
 
@@ -1380,6 +1427,16 @@ function renderPopupMenu() {
       if (action === 'contracts') {
         setMenuOpen(false);
         openContractsModal();
+        return;
+      }
+      if (action === 'career') {
+        setMenuOpen(false);
+        openCareerStatsModal();
+        return;
+      }
+      if (action === 'backup') {
+        setMenuOpen(false);
+        openBackupModal();
         return;
       }
       if (action === 'story') {
@@ -1639,6 +1696,64 @@ function openSavesModal(mode = 'both') {
     });
   };
   openModal('saves', title, render);
+}
+
+function openRunModifiersModal(run) {
+  const arch = getArchetypeById(run.archetypeId);
+  const blocks = [];
+  if (run.isDailyDeal && run.dailyModifier) {
+    blocks.push(`
+      <div class="rule-block">
+        <h3>${iconSvg('sun', 'inline-ico')} Daily Pact: ${esc(run.dailyModifier.name)}</h3>
+        <p>${esc(run.dailyModifier.summary)}</p>
+      </div>
+    `);
+  }
+  blocks.push(`
+    <div class="rule-block">
+      <h3>${iconSvg(arch.icon, 'inline-ico')} Active Class: ${esc(arch.name)}</h3>
+      <p style="color:#9be8b8; margin-bottom:4px;">+ ${esc(arch.upside)}</p>
+      <p style="color:#e8a4ad;">− ${esc(arch.downside)}</p>
+    </div>
+  `);
+  openModal('run-mods', 'Active Run Rules', () => {
+    dom.modalBody.innerHTML = blocks.join('');
+  });
+}
+
+function openCareerStatsModal() {
+  openModal('career', 'Knave’s Record', () => {
+    renderCareerStatsModal({ bodyEl: dom.modalBody, profile: appState.profile });
+  });
+}
+
+function openBackupModal() {
+  openModal('backup', 'Backup & Transfer', () => {
+    renderBackupModal({
+      bodyEl: dom.modalBody,
+      backupCode: exportBackupCode(),
+      onCopyCode: (code) => {
+        navigator.clipboard?.writeText(code).catch(() => {});
+        playSfx('card', appState.profile.soundEnabled);
+        showToast('Backup code copied to clipboard!');
+      },
+      onImportCode: (raw) => {
+        const res = importBackupCode(raw);
+        if (!res.ok) {
+          showToast(res.reason || 'Invalid backup code');
+          return;
+        }
+        appState.profile = res.profile;
+        appState.activeRun = null;
+        appState.undoSnapshot = null;
+        applyCosmetics();
+        closeModal();
+        setView('map');
+        playSfx('unlock', appState.profile.soundEnabled);
+        showToast('Backup restored successfully!');
+      },
+    });
+  });
 }
 
 function openDailyDealModal() {

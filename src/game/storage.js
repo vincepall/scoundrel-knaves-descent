@@ -17,6 +17,8 @@ export function getDefaultProfile() {
     bossesDefeated: [],
     bestScore: null,
     gamesPlayed: 0,
+    lifetimeMonstersSlain: 0,
+    archetypeRuns: {},
     selectedDeck: 'gilded-arcana',
     selectedBackground: 'torchlit-vault',
     selectedHud: 'gilded-arcana',
@@ -96,6 +98,9 @@ export function loadProfile() {
       stored.dailyBestScores && typeof stored.dailyBestScores === 'object' ? stored.dailyBestScores : {},
     dailyStreak: Number(stored.dailyStreak || 0),
     lastDailyDate: typeof stored.lastDailyDate === 'string' ? stored.lastDailyDate : null,
+    lifetimeMonstersSlain: Number(stored.lifetimeMonstersSlain || 0),
+    archetypeRuns:
+      stored.archetypeRuns && typeof stored.archetypeRuns === 'object' ? stored.archetypeRuns : {},
   };
 }
 
@@ -262,4 +267,53 @@ export function resetAllProgress() {
   const fresh = getDefaultProfile();
   saveProfile(fresh);
   return fresh;
+}
+
+// Offline Export / Import Backup Code (base64-encoded JSON with strict validation & 256 KB cap)
+export function exportBackupCode() {
+  const payload = {
+    app: 'scoundrel-knaves-descent',
+    v: 1,
+    exportedAt: Date.now(),
+    profile: loadProfile(),
+    slots: loadSaveSlots(),
+  };
+  const json = JSON.stringify(payload);
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return `SKD1:${btoa(bin)}`;
+}
+
+export function importBackupCode(rawCode) {
+  const trimmed = String(rawCode || '').trim();
+  if (!trimmed || trimmed.length > 262144) {
+    return { ok: false, reason: 'Invalid or oversized backup code.' };
+  }
+  const b64 = trimmed.startsWith('SKD1:') ? trimmed.slice(5) : trimmed;
+  try {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const json = new TextDecoder().decode(bytes);
+    const parsed = JSON.parse(json);
+    if (!parsed || parsed.app !== 'scoundrel-knaves-descent' || !parsed.profile || typeof parsed.profile !== 'object') {
+      return { ok: false, reason: 'Unrecognized backup format.' };
+    }
+    const mergedProfile = { ...getDefaultProfile(), ...parsed.profile };
+    saveProfile(mergedProfile);
+    if (Array.isArray(parsed.slots)) {
+      const cleanSlots = [null, null, null];
+      for (let i = 0; i < MAX_SAVE_SLOTS; i++) {
+        const entry = parsed.slots[i];
+        if (entry && (isValidRunState(entry.state) || (entry.profile && typeof entry.profile === 'object'))) {
+          cleanSlots[i] = entry;
+        }
+      }
+      safeWriteJson(STORAGE_KEYS.SLOTS, cleanSlots);
+    }
+    return { ok: true, profile: loadProfile() };
+  } catch {
+    return { ok: false, reason: 'Backup code could not be decoded. Check that you copied the full text.' };
+  }
 }

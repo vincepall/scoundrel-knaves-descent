@@ -425,7 +425,8 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
 
   const relics = !puristMode && !dungeon.isEndless && !options.dailyDeal && options.relics ? options.relics : null;
   const dailyMod = options.dailyDeal?.modifier || null;
-  const archetypeId = puristMode || dungeon.isTutorial ? 'scoundrel' : options.archetypeId || 'scoundrel';
+  const archetypeId =
+    puristMode || dungeon.isTutorial || options.dailyDeal ? 'scoundrel' : options.archetypeId || 'scoundrel';
 
   const bonusHp = relics?.bonusMaxHp || 0;
   const archHpDelta = archetypeId === 'alchemist' ? -2 : archetypeId === 'gambler' ? -4 : 0;

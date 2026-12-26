@@ -315,10 +315,13 @@ test('balanced archetypes, daily deal determinism, mastery targets, and contract
   assert.equal(reforged.state.weapon.slain.length, 0);
   assert.equal(useRunesmithReforge(reforged.state).ok, false);
 
-  // Daily Deal is 100% deterministic for a UTC date
+  // Daily Deal is 100% deterministic for a UTC date AND enforces Classic Scoundrel class!
   const d1 = getDailyDealConfig('2026-12-26');
   const d2 = getDailyDealConfig('2026-12-26');
   assert.deepEqual(d1, d2);
+  const dailyRun = createNewRun(d1.dungeonId, d1.seed, { dailyDeal: d1, archetypeId: 'gambler' });
+  assert.equal(dailyRun.archetypeId, 'scoundrel');
+  assert.equal(dailyRun.isDailyDeal, true);
 
   // Mastery targets (x4): 20 Common, 12 Rare, 8 Mythic/Boss
   assert.equal(getMasteryTarget('common'), 20);
