@@ -1721,9 +1721,14 @@ function setMenuOpen(open) {
 }
 
 // ---------------- Modal Management ----------------
+const EXPANDED_MODAL_IDS = new Set(['customize', 'codex', 'contracts', 'rules', 'story', 'archetypes']);
+
 function openModal(id, title, renderFn) {
   appState.openModal = id;
   dom.modalTitle.textContent = title;
+  const sheet = dom.modalBackdrop.querySelector('.modal-sheet');
+  if (sheet) sheet.classList.toggle('is-expanded', EXPANDED_MODAL_IDS.has(id));
+  dom.modalBody.classList.toggle('is-pinned-layout', id === 'customize');
   renderFn();
   dom.modalBackdrop.classList.add('open');
 }
@@ -1731,6 +1736,7 @@ function openModal(id, title, renderFn) {
 function closeModal() {
   appState.openModal = null;
   dom.modalBackdrop.classList.remove('open');
+  dom.modalBody.classList.remove('is-pinned-layout');
 }
 
 function openCustomizeModal() {

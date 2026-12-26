@@ -234,9 +234,16 @@ export function renderCustomizeModal({
 
   const livePreviewHtml = `
     <div class="customize-live-preview" style="background-image:url('${esc(curBg.bgImg)}');">
-      <div class="clp-hud" style="background-image:url('${esc(curHud.hudImg)}');">
-        <span>♥ 20/20</span>
-        <span>ATK 6 · ANY</span>
+      <div class="clp-hud-half" style="background-image:url('${esc(curHud.hudImg)}');">
+        <div class="clp-hud-top">
+          <span>${iconSvg('heart', 'inline-ico')} HEALTH</span>
+          <strong>20 <small>/ 20</small></strong>
+        </div>
+        <div class="clp-hud-bar"><span style="width:82%;"></span></div>
+        <div class="clp-hud-sub">
+          <span>POTION READY</span>
+          <span>SLAIN: 4</span>
+        </div>
       </div>
       <div class="clp-card-row">
         <div class="clp-card ${curDeck.id === 'borderless-canvas' ? 'is-bare' : ''}">
