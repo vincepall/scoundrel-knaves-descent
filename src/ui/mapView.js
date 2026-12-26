@@ -9,6 +9,7 @@ import {
   getActiveLoreRelics,
 } from '../data/catalog.js';
 import { STORY_SEALS, CHAPTER2_RELICS } from '../data/storyLore.js';
+import { getArchetypeById, getTodayUtcKey } from '../data/endgame.js';
 import { iconSvg } from './icons.js';
 
 function esc(str) {
@@ -178,6 +179,8 @@ export function renderMapView({
   onOpenMenu,
   onInspectDetails,
   onOpenEndlessBoard,
+  onOpenDailyDeal,
+  onOpenArchetypes,
 }) {
   const clearedSet = new Set(profile.clearedDungeonIds || []);
   const defeatedBossSet = new Set(profile.bossesDefeated || []);
@@ -189,6 +192,13 @@ export function renderMapView({
   const selected = DUNGEONS.find((d) => d.id === selectedDungeonId) || DUNGEONS[0];
   const selectedUnlocked = isUnlocked(selected.unlock, profile);
   const selectedCleared = clearedSet.has(selected.id);
+
+  const todayDone = (profile.dailyDealsCompleted || []).includes(getTodayUtcKey());
+  const activeArch = getArchetypeById(profile.selectedArchetype);
+  const dailyBtnHtml = `<button type="button" class="metal-btn map-daily-btn ${todayDone ? 'is-done' : ''}" data-action="open-daily" title="Universal Daily Deal">${iconSvg(
+    todayDone ? 'check' : 'sun',
+    'inline-ico'
+  )}<span>Daily</span></button>`;
 
   const resumeBtnHtml =
     activeRun && activeRun.status === 'playing'
@@ -268,6 +278,15 @@ export function renderMapView({
     );
   }
 
+  if (!profile.puristMode && !selected.isTutorial) {
+    chips.unshift(`
+      <button type="button" class="detail-chip is-gold" data-action="open-archetypes" title="Choose Knave Archetype">
+        ${iconSvg(activeArch.icon, 'inline-ico')}
+        <span>${esc(activeArch.name.replace(/^The /, ''))}</span>
+      </button>
+    `);
+  }
+
   const chipsRowHtml =
     chips.length > 0
       ? `<div class="detail-chips-row">${chips.join('')}</div>`
@@ -287,8 +306,9 @@ export function renderMapView({
         }
         <div><strong>${profile.bestScore !== null ? profile.bestScore : '—'}</strong>Best</div>
       </div>
-      <div style="display:flex; align-items:center; gap:8px;">
+      <div style="display:flex; align-items:center; gap:6px;">
         ${resumeBtnHtml}
+        ${dailyBtnHtml}
         <button type="button" class="metal-btn map-menu-btn" data-action="open-menu" aria-label="Open Menu">${iconSvg('menu', 'fab-ico')}</button>
       </div>
     </div>
@@ -426,5 +446,15 @@ export function renderMapView({
   const boardBtn = container.querySelector('[data-action="open-endless-board"]');
   if (boardBtn && onOpenEndlessBoard) {
     boardBtn.addEventListener('click', () => onOpenEndlessBoard());
+  }
+
+  const dailyBtn = container.querySelector('[data-action="open-daily"]');
+  if (dailyBtn && onOpenDailyDeal) {
+    dailyBtn.addEventListener('click', () => onOpenDailyDeal());
+  }
+
+  const archBtn = container.querySelector('[data-action="open-archetypes"]');
+  if (archBtn && onOpenArchetypes) {
+    archBtn.addEventListener('click', () => onOpenArchetypes());
   }
 }

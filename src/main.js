@@ -11,6 +11,12 @@ import {
 } from './data/catalog.js';
 import { CODEX_ENTRIES } from './data/codexLore.js';
 import { STORY_SEALS, CHAPTER2_CINEMATIC_SCENES, CHAPTER2_RELICS } from './data/storyLore.js';
+import {
+  getDailyDealConfig,
+  getArchetypeById,
+  MASTERY_CONTRACTS,
+  evaluateContracts,
+} from './data/endgame.js';
 import { playStoryCinematic } from './ui/cinematic.js';
 import {
   createNewRun,
@@ -23,6 +29,7 @@ import {
   getWeaponMaxTarget,
   getCardsRemainingCount,
   previewMonsterDamage,
+  useRunesmithReforge,
 } from './game/engine.js';
 import {
   loadProfile,
@@ -37,6 +44,7 @@ import {
   deleteSaveSlot,
   recordEndlessRun,
   getEndlessBoardForDifficulty,
+  recordDailyDealWin,
   resetAllProgress,
 } from './game/storage.js';
 import {
@@ -77,6 +85,9 @@ import {
   renderResultModal,
   renderCodexModal,
   renderStoryModal,
+  renderDailyDealModal,
+  renderArchetypesModal,
+  renderContractsModal,
 } from './ui/modals.js';
 
 function esc(str) {
@@ -256,22 +267,27 @@ function renderCurrentView() {
       onOpenMenu: () => setMenuOpen(true),
       onInspectDetails: (dungeon) => openDungeonDetailsModal(dungeon),
       onOpenEndlessBoard: () => openEndlessBoardModal(),
+      onOpenDailyDeal: () => openDailyDealModal(),
+      onOpenArchetypes: () => openArchetypesModal(),
     });
   } else if (appState.activeRun) {
     renderGameTable();
   }
 }
 
-function startNewDungeon(dungeonId, seedInput = null) {
+function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
   appState.selectedDungeonId = dungeonId;
   appState.barehandedMode = false;
   appState.undoSnapshot = null;
   appState.musicOverride = null; // Every dungeon always starts with its default soundtrack!
-  const chosenSeed = seedInput || appState.pendingSeed || generateRandomSeed();
+  const chosenSeed = extraOptions.dailyDeal?.seed || seedInput || appState.pendingSeed || generateRandomSeed();
   appState.activeRun = createNewRun(dungeonId, chosenSeed, {
     puristMode: Boolean(appState.profile.puristMode),
     endlessDifficulty: appState.endlessDifficulty,
     relics: getActiveLoreRelics(appState.profile),
+    archetypeId: appState.profile.selectedArchetype || 'scoundrel',
+    hardcoreRun: appState.profile.allowUndo === false,
+    dailyDeal: extraOptions.dailyDeal || null,
   });
   appState.pendingSeed = generateRandomSeed(); // Fresh seed ready for next visit to Map
   appState.profile.gamesPlayed = (appState.profile.gamesPlayed || 0) + 1;
@@ -307,6 +323,16 @@ function renderGameTable() {
 
   renderHud(dom.hudPanel, run, {
     numericFaceCards: Boolean(appState.profile.numericFaceCards),
+    onReforge: () => {
+      const res = useRunesmithReforge(appState.activeRun);
+      if (!res.ok) return;
+      appState.activeRun = res.state;
+      saveLastPlayed(appState.activeRun);
+      playSfx('unlock', appState.profile.soundEnabled);
+      triggerHaptic(18, appState.profile.hapticsEnabled);
+      showToast('Runesmith Reforge: MAX reset to ANY!');
+      renderGameTable();
+    },
   });
 
   const coach = getTutorialCoach(run);
@@ -321,9 +347,17 @@ function renderGameTable() {
           .join('')}</span>`
       : `<span class="meta-chip" style="color:var(--gold)">Final</span>`;
   const baseEventMsg = formatEventText(run.lastEvent, run);
-  const eventMsg = isLastPick
+  let eventMsg = isLastPick
     ? `${baseEventMsg} · 1 move left — the last card stays`
     : baseEventMsg;
+  if (run.archetypeId === 'gambler' && Array.isArray(run.deck) && run.deck.length > 0 && run.status === 'playing') {
+    const suitSym = { spades: '♠', clubs: '♣', diamonds: '♦', hearts: '♥', shrine: '✦' };
+    const peek = run.deck
+      .slice(0, 2)
+      .map((c) => (c.type === 'shrine' ? '✦Shrine' : `${c.rank}${suitSym[c.suit] || ''}`))
+      .join(', ');
+    eventMsg = `Next: ${peek} · ${eventMsg}`;
+  }
   dom.eventText.classList.remove('is-scrolling');
   dom.eventText.innerHTML = `<span class="event-text-inner">${esc(eventMsg)}</span>`;
   dom.encounterMeta.innerHTML = run.isEndless
@@ -437,10 +471,12 @@ function renderGameTable() {
       : '';
 
     if (card.type === 'monster') {
-      const canUseWep = canUseWeaponOnMonster(run.weapon, card);
+      const canUseWep = canUseWeaponOnMonster(run.weapon, card, run.archetypeId);
       const wepDmg = canUseWep ? previewMonsterDamage(run, card, true) : null;
-      const nextMax = Math.max(0, card.value - 1);
-      const curMax = getWeaponMaxTarget(run.weapon);
+      const bareDmg = previewMonsterDamage(run, card, false);
+      const step = run.archetypeId === 'brawler' ? 2 : 1;
+      const nextMax = Math.max(0, card.value - step);
+      const curMax = getWeaponMaxTarget(run.weapon, run.archetypeId);
 
       let wepMain = 'No Blade';
       let wepSub = 'Equip ♦';
@@ -456,7 +492,8 @@ function renderGameTable() {
         wepSub = 'Too Strong';
       }
 
-      const bareLethal = card.value >= run.hp;
+      const bareLethal = bareDmg >= run.hp;
+      const bareMain = bareDmg === 0 ? 'Safe' : `-${bareDmg} HP`;
       const bareSub = bareLethal ? 'Lethal' : run.weapon ? 'Keep MAX' : 'Barehand';
       const pulseWep = isTutCard && coach.highlightAction === 'weapon';
       const pulseBare = isTutCard && coach.highlightAction === 'barehanded';
@@ -499,9 +536,9 @@ function renderGameTable() {
               class="card-act-btn act-bare ${bareLethal ? 'is-lethal' : ''} ${pulseBare ? 'tutorial-pulse' : ''}"
               data-card-id="${esc(card.id)}"
               data-mode="barehanded"
-              aria-label="Fight ${esc(cardName)} barehanded (-${card.value} HP${bareLethal ? ' lethal' : ''})"
+              aria-label="Fight ${esc(cardName)} barehanded (${esc(bareMain)}${bareLethal ? ' lethal' : ''})"
             >
-              <span class="act-main">${iconSvg(bareLethal ? 'skull' : 'fist', 'act-ico')}-${card.value} HP</span>
+              <span class="act-main">${iconSvg(bareLethal ? 'skull' : 'fist', 'act-ico')}${esc(bareMain)}</span>
               <span class="act-sub">${esc(bareSub)}</span>
             </button>
           </div>
@@ -629,7 +666,12 @@ function updateSlideFleeState(fleeAllowed, run) {
       ? `${iconSvg('flee', 'btn-ico')}<span>Flee Encounter</span>`
       : `<span>Slide to Flee</span><span class="slide-chevrons" aria-hidden="true"><span>›</span><span>›</span><span>›</span></span>`;
   } else {
-    const reason = run.fledLastRoom ? 'Fled Last Encounter' : 'Encounter Engaged';
+    const reason =
+      run.archetypeId === 'runesmith' || run.dailyModifier?.noFlee
+        ? 'Iron Oath · No Flee'
+        : run.fledLastRoom
+        ? 'Fled Last Encounter'
+        : 'Encounter Engaged';
     dom.slideFleeLabel.innerHTML = `<span>${reason}</span>`;
   }
 
@@ -780,7 +822,7 @@ function handleCardTap(cardId, mode = 'weapon') {
     return;
   }
 
-  const useWeapon = mode === 'weapon' && canUseWeaponOnMonster(run.weapon, card);
+  const useWeapon = mode === 'weapon' && canUseWeaponOnMonster(run.weapon, card, run.archetypeId);
   executeCard(cardId, { mode: useWeapon ? 'weapon' : 'barehanded' });
 }
 
@@ -962,12 +1004,34 @@ function handleRunFinished(runState) {
           appState.profile.bossesDefeated.push(runState.boss.id);
         }
       }
+      if (runState.archetypeId) {
+        if (!Array.isArray(appState.profile.archetypesWon)) appState.profile.archetypesWon = [];
+        if (!appState.profile.archetypesWon.includes(runState.archetypeId)) {
+          appState.profile.archetypesWon.push(runState.archetypeId);
+        }
+      }
+      if (runState.isDailyDeal && runState.dailyDateKey) {
+        recordDailyDealWin(appState.profile, runState.dailyDateKey, runState.score);
+      }
     }
     playSfx('win', appState.profile.soundEnabled);
     triggerHaptic([30, 40, 60], appState.profile.hapticsEnabled);
   } else {
     playSfx('lose', appState.profile.soundEnabled);
     triggerHaptic([50, 50, 80], appState.profile.hapticsEnabled);
+  }
+
+  const dungeonObj = getDungeonById(runState.dungeonId);
+  const newContracts = evaluateContracts(appState.profile, runState, dungeonObj);
+  if (newContracts.length > 0) {
+    setTimeout(() => {
+      playSfx('unlock', appState.profile.soundEnabled);
+      showToast(
+        newContracts.length === 1
+          ? `Contract Complete: ${newContracts[0].name}!`
+          : `${newContracts.length} Mastery Contracts Completed!`
+      );
+    }, 650);
   }
 
   if (appState.profile.bestScore === null || runState.score > appState.profile.bestScore) {
@@ -1112,6 +1176,16 @@ function renderPopupMenu() {
       <button type="button" class="popup-item" data-menu="map">
         ${iconSvg('map', 'menu-ico')}
         <span>Dungeon Map</span>
+      </button>
+      <button type="button" class="popup-item" data-menu="daily">
+        ${iconSvg('sun', 'menu-ico')}
+        <span>Daily Deal</span>
+        <span class="menu-pill is-gold">${appState.profile.dailyStreak ? `Streak ${appState.profile.dailyStreak}` : 'Today'}</span>
+      </button>
+      <button type="button" class="popup-item" data-menu="contracts">
+        ${iconSvg('trophy', 'menu-ico')}
+        <span>Mastery Contracts</span>
+        <span class="menu-pill is-gold">${(appState.profile.completedContracts || []).length}/${MASTERY_CONTRACTS.length}</span>
       </button>
       <button type="button" class="popup-item" data-menu="codex">
         ${iconSvg('codex', 'menu-ico')}
@@ -1282,6 +1356,16 @@ function renderPopupMenu() {
       if (action === 'codex') {
         setMenuOpen(false);
         openCodexModal();
+        return;
+      }
+      if (action === 'daily') {
+        setMenuOpen(false);
+        openDailyDealModal();
+        return;
+      }
+      if (action === 'contracts') {
+        setMenuOpen(false);
+        openContractsModal();
         return;
       }
       if (action === 'story') {
@@ -1510,6 +1594,55 @@ function openSavesModal(mode = 'both') {
     });
   };
   openModal('saves', title, render);
+}
+
+function openDailyDealModal() {
+  const dailyConfig = getDailyDealConfig();
+  openModal('daily-deal', 'Universal Daily Deal', () => {
+    renderDailyDealModal({
+      bodyEl: dom.modalBody,
+      profile: appState.profile,
+      dailyConfig,
+      onStartDaily: (cfg) => {
+        closeModal();
+        startNewDungeon(cfg.dungeonId, cfg.seed, { dailyDeal: cfg });
+      },
+    });
+  });
+}
+
+function openArchetypesModal() {
+  const render = () => {
+    renderArchetypesModal({
+      bodyEl: dom.modalBody,
+      profile: appState.profile,
+      onSelectArchetype: (archId) => {
+        appState.profile.selectedArchetype = archId;
+        saveProfile(appState.profile);
+        playSfx('card', appState.profile.soundEnabled);
+        showToast(`Selected ${getArchetypeById(archId).name}`);
+        render();
+        renderCurrentView();
+      },
+    });
+  };
+  openModal('archetypes', 'Knave Archetypes', render);
+}
+
+function openContractsModal() {
+  let activeTier = 'all';
+  const render = () => {
+    renderContractsModal({
+      bodyEl: dom.modalBody,
+      profile: appState.profile,
+      activeTier,
+      onSwitchTier: (tier) => {
+        activeTier = tier;
+        render();
+      },
+    });
+  };
+  openModal('contracts', 'Mastery Contracts', render);
 }
 
 function openEndlessBoardModal() {

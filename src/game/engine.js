@@ -423,15 +423,33 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     rng = createSeededRng(`${dungeon.id}:${seed}:${puristMode ? 'purist' : endlessPreset ? endlessPreset.id : 'adv'}`);
   }
 
-  const relics = !puristMode && !dungeon.isEndless && options.relics ? options.relics : null;
+  const relics = !puristMode && !dungeon.isEndless && !options.dailyDeal && options.relics ? options.relics : null;
+  const dailyMod = options.dailyDeal?.modifier || null;
+  const archetypeId = puristMode || dungeon.isTutorial ? 'scoundrel' : options.archetypeId || 'scoundrel';
+
   const bonusHp = relics?.bonusMaxHp || 0;
-  const baseMaxHp = puristMode ? MAX_HP : endlessPreset ? endlessPreset.maxHp : dungeon.maxHp || MAX_HP;
-  const runMaxHp = baseMaxHp + bonusHp;
+  const archHpDelta = archetypeId === 'alchemist' ? -2 : archetypeId === 'gambler' ? -4 : 0;
+  const dailyHpDelta = dailyMod?.maxHpDelta || 0;
+  const baseMaxHp =
+    typeof dailyMod?.overrideMaxHp === 'number'
+      ? dailyMod.overrideMaxHp
+      : puristMode
+      ? MAX_HP
+      : endlessPreset
+      ? endlessPreset.maxHp
+      : dungeon.maxHp || MAX_HP;
+  const runMaxHp = Math.max(10, baseMaxHp + bonusHp + archHpDelta + dailyHpDelta);
+
   const endlessWave1 = dungeon.isEndless ? getEndlessWaveConfig(1) : null;
   const runBoss = dungeon.isEndless ? endlessWave1.boss : dungeon.boss;
   const runBiome = dungeon.isEndless ? 'rift' : dungeon.biome || 'crypt';
-  const bossValue = puristMode ? 14 : dungeon.isEndless ? endlessWave1.bossPower : dungeon.bossValue || 14;
-  let deck = createStandardDeck(runBoss, rng, runBiome, bossValue, 1, '', 0);
+  const baseBossVal = puristMode ? 14 : dungeon.isEndless ? endlessWave1.bossPower : dungeon.bossValue || 14;
+  const bossValue =
+    typeof dailyMod?.overrideBossPower === 'number'
+      ? dailyMod.overrideBossPower
+      : baseBossVal + (dailyMod?.bossPowerBonus || 0);
+  const dailyFaceBonus = dailyMod?.faceCardBonus || 0;
+  let deck = createStandardDeck(runBoss, rng, runBiome, bossValue, 1, '', dailyFaceBonus);
 
   if (runBoss) {
     const bossIdx = deck.findIndex((c) => c.isBoss);
@@ -446,7 +464,11 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
   }
 
   // Insert deterministic Sanctuary Shrine cards in Adventure mode (never in Encounter 1)
-  const shrineCount = puristMode ? 0 : endlessPreset ? endlessPreset.shrineCount : dungeon.shrineCount || 0;
+  const baseShrines = puristMode ? 0 : endlessPreset ? endlessPreset.shrineCount : dungeon.shrineCount || 0;
+  const shrineCount =
+    typeof dailyMod?.overrideShrines === 'number'
+      ? dailyMod.overrideShrines
+      : Math.max(0, baseShrines + (dailyMod?.shrineBonus || 0));
   for (let s = 0; s < shrineCount; s++) {
     const shrineCard = {
       id: `shrine-${s + 1}`,
@@ -469,11 +491,18 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     deck.splice(pos, 0, shrineCard);
   }
 
-  // Optional starter blade in Adventure mode (+ Whetstone of the First King passive relic!)
-  const baseStarterAtk = puristMode ? 0 : endlessPreset ? endlessPreset.starterWeaponAtk : dungeon.starterWeaponAtk || 0;
+  // Optional starter blade in Adventure mode (+ Whetstone relic; Brawler always starts Unarmed!)
+  const baseStarterAtk =
+    typeof dailyMod?.overrideStarterAtk === 'number'
+      ? dailyMod.overrideStarterAtk
+      : puristMode
+      ? 0
+      : endlessPreset
+      ? endlessPreset.starterWeaponAtk
+      : dungeon.starterWeaponAtk || 0;
   const bonusStarterAtk = relics?.bonusStarterAtk || 0;
   const starterAtk =
-    puristMode
+    puristMode || archetypeId === 'brawler'
       ? 0
       : baseStarterAtk > 0
       ? baseStarterAtk + bonusStarterAtk
@@ -497,19 +526,33 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
         }
       : null;
 
+  const baseScoreMult = puristMode
+    ? 1.0
+    : endlessPreset
+    ? endlessPreset.scoreMultiplier
+    : dungeon.scoreMultiplier || 1.0;
+  const archScoreMult = archetypeId === 'gambler' ? 1.15 : 1.0;
+  const dailyScoreMult = dailyMod?.scoreBonusMult || 1.0;
+
   const state = {
     version: 3,
     seed,
     puristMode,
+    archetypeId,
+    reforgeUsed: false,
+    isDailyDeal: Boolean(options.dailyDeal),
+    dailyDateKey: options.dailyDeal?.dateKey || null,
+    dailyModifier: dailyMod ? { ...dailyMod } : null,
+    hardcoreRun: Boolean(options.hardcoreRun),
     isEndless: Boolean(dungeon.isEndless),
     endlessDifficulty: endlessPreset ? endlessPreset.id : null,
     shrinePerWave: shrineCount,
     waveNumber: 1,
     endlessScore: 0,
     dungeonId: dungeon.id,
-    dungeonName: dungeon.name,
-    scoreMultiplier: puristMode ? 1.0 : endlessPreset ? endlessPreset.scoreMultiplier : dungeon.scoreMultiplier || 1.0,
-    boss: dungeon.boss ? { ...dungeon.boss } : null,
+    dungeonName: options.dailyDeal ? `Daily Deal · ${dungeon.name}` : dungeon.name,
+    scoreMultiplier: Number((baseScoreMult * archScoreMult * dailyScoreMult).toFixed(3)),
+    boss: runBoss ? { ...runBoss } : null,
     bossDefeated: false,
     hp: runMaxHp,
     maxHp: runMaxHp,
@@ -520,7 +563,16 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     roomNumber: 0,
     resolvedInRoom: 0,
     potionUsedThisRoom: false,
+    potionsUsedThisRoom: 0,
     fledLastRoom: false,
+    fleeCount: 0,
+    wastedPotions: 0,
+    barehandedKills: 0,
+    cleanWeaponStreak: 0,
+    maxCleanWeaponStreak: 0,
+    bossKilledBarehanded: false,
+    bossKilledWithWeaponAtk: null,
+    mythicsSlain: 0,
     status: 'playing', // 'playing' | 'won' | 'lost'
     score: 0,
     lastCardResolved: null,
@@ -561,12 +613,15 @@ export function dealRoom(state) {
   next.roomNumber += 1;
   next.resolvedInRoom = 0;
   next.potionUsedThisRoom = false;
+  next.potionsUsedThisRoom = 0;
   next.updatedAt = Date.now();
   return checkEndCondition(next);
 }
 
 export function canFlee(state) {
   if (state.status !== 'playing') return false;
+  if (state.archetypeId === 'runesmith') return false;
+  if (state.dailyModifier?.noFlee) return false;
   if (state.fledLastRoom) return false;
   if (state.resolvedInRoom > 0) return false;
   // Need a full encounter of 4 active cards and at least 1 card in deck
@@ -582,8 +637,10 @@ export function fleeRoom(state) {
   next.deck.push(...getActiveRoomCards(next.room));
   next.room = [null, null, null, null];
   next.fledLastRoom = true;
+  next.fleeCount = (next.fleeCount || 0) + 1;
   next.resolvedInRoom = 0;
   next.potionUsedThisRoom = false;
+  next.potionsUsedThisRoom = 0;
   next.turnsTaken += 1;
 
   // Deal a brand new encounter of 4
@@ -603,25 +660,46 @@ export function fleeRoom(state) {
  * Returns the maximum monster value the currently equipped weapon can still strike,
  * or Infinity if the weapon has not yet slain any monster, or null if no weapon is equipped.
  */
-export function getWeaponMaxTarget(weapon) {
+export function getWeaponMaxTarget(weapon, archetypeId = 'scoundrel') {
   if (!weapon) return null;
   if (!weapon.slain || weapon.slain.length === 0) return Infinity;
   const lastSlain = weapon.slain[weapon.slain.length - 1];
-  return lastSlain.value - 1; // Strictly lower than the last slain monster
+  const step = archetypeId === 'brawler' ? 2 : 1;
+  return Math.max(0, lastSlain.value - step);
 }
 
-export function canUseWeaponOnMonster(weapon, monsterCard) {
+export function canUseWeaponOnMonster(weapon, monsterCard, archetypeId = 'scoundrel') {
   if (!weapon || !monsterCard || monsterCard.type !== 'monster') return false;
-  const maxTarget = getWeaponMaxTarget(weapon);
+  const maxTarget = getWeaponMaxTarget(weapon, archetypeId);
   return monsterCard.value <= maxTarget;
 }
 
 export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
   if (!monsterCard || monsterCard.type !== 'monster') return 0;
-  if (useWeapon && canUseWeaponOnMonster(state.weapon, monsterCard)) {
+  if (useWeapon && canUseWeaponOnMonster(state.weapon, monsterCard, state.archetypeId)) {
     return Math.max(0, monsterCard.value - state.weapon.card.value);
   }
-  return monsterCard.value;
+  const brawlerBlock = state.archetypeId === 'brawler' ? 3 : 0;
+  const dailyPen = state.dailyModifier?.barehandedPenalty || 0;
+  return Math.max(0, monsterCard.value - brawlerBlock + dailyPen);
+}
+
+export function useRunesmithReforge(state) {
+  if (!state || state.status !== 'playing') return { state, ok: false, reason: 'Run not active.' };
+  if (state.archetypeId !== 'runesmith') return { state, ok: false, reason: 'Runesmith only.' };
+  if (state.reforgeUsed) return { state, ok: false, reason: 'Reforge already used this run.' };
+  if (!state.weapon || !state.weapon.slain?.length) {
+    return { state, ok: false, reason: 'Weapon MAX is already ANY.' };
+  }
+  const next = cloneState(state);
+  next.weapon.slain = [];
+  next.reforgeUsed = true;
+  next.lastEvent = {
+    type: 'shrine-reforge',
+    text: 'Runesmith Reforge: Weapon MAX reset to ANY!',
+  };
+  next.updatedAt = Date.now();
+  return { state: next, ok: true };
 }
 
 /**
@@ -660,18 +738,32 @@ export function resolveCard(state, cardId, options = {}) {
     };
   } else if (card.type === 'potion') {
     next.discard.push(card);
-    if (next.potionUsedThisRoom) {
+    const maxPotions = next.archetypeId === 'alchemist' ? 2 : 1;
+    const usedSoFar = typeof next.potionsUsedThisRoom === 'number'
+      ? next.potionsUsedThisRoom
+      : next.potionUsedThisRoom
+      ? 1
+      : 0;
+    if (usedSoFar >= maxPotions) {
+      next.wastedPotions = (next.wastedPotions || 0) + 1;
       next.lastEvent = {
         type: 'potion-wasted',
         card,
         deltaHp: 0,
-        text: `Potion wasted! Only one potion heals per room.`,
+        text:
+          maxPotions > 1
+            ? `Potion wasted! Alchemist limit is 2 potions per encounter.`
+            : `Potion wasted! Only one potion heals per room.`,
       };
     } else {
+      const archHealDelta = next.archetypeId === 'alchemist' ? -2 : 0;
+      const dailyHealBonus = next.dailyModifier?.potionBonus || 0;
+      const healAmount = Math.max(1, card.value + archHealDelta + dailyHealBonus);
       const prevHp = next.hp;
-      next.hp = Math.min(next.maxHp, next.hp + card.value);
+      next.hp = Math.min(next.maxHp, next.hp + healAmount);
       deltaHp = next.hp - prevHp;
-      next.potionUsedThisRoom = true;
+      next.potionsUsedThisRoom = usedSoFar + 1;
+      next.potionUsedThisRoom = next.potionsUsedThisRoom >= maxPotions;
       next.lastEvent = {
         type: 'potion',
         card,
@@ -728,15 +820,24 @@ export function resolveCard(state, cardId, options = {}) {
     }
   } else if (card.type === 'monster') {
     const wantsWeapon = options.mode !== 'barehanded';
-    const eligible = canUseWeaponOnMonster(next.weapon, card);
+    const eligible = canUseWeaponOnMonster(next.weapon, card, next.archetypeId);
     const usedWeapon = wantsWeapon && eligible;
 
     let damage;
     if (usedWeapon) {
       damage = Math.max(0, card.value - next.weapon.card.value);
       next.weapon.slain.push(card);
+      if (damage === 0) {
+        next.cleanWeaponStreak = (next.cleanWeaponStreak || 0) + 1;
+        next.maxCleanWeaponStreak = Math.max(next.maxCleanWeaponStreak || 0, next.cleanWeaponStreak);
+      } else {
+        next.cleanWeaponStreak = 0;
+      }
     } else {
-      damage = card.value;
+      const brawlerBlock = next.archetypeId === 'brawler' ? 3 : 0;
+      const dailyPen = next.dailyModifier?.barehandedPenalty || 0;
+      damage = Math.max(0, card.value - brawlerBlock + dailyPen);
+      next.cleanWeaponStreak = 0;
       next.discard.push(card);
     }
 
@@ -745,10 +846,14 @@ export function resolveCard(state, cardId, options = {}) {
     if (next.hp > 0) {
       next.monstersSlain += 1;
       next.monsterValueSlain = (next.monsterValueSlain || 0) + card.value;
+      if (!usedWeapon) next.barehandedKills = (next.barehandedKills || 0) + 1;
+      if (card.rarity === 'mythic') next.mythicsSlain = (next.mythicsSlain || 0) + 1;
     }
 
     if (card.isBoss && next.hp > 0) {
       next.bossDefeated = true;
+      if (!usedWeapon) next.bossKilledBarehanded = true;
+      else if (next.weapon) next.bossKilledWithWeaponAtk = next.weapon.card.value;
     }
 
     const label = card.isBoss ? card.bossName : `${card.rank}${card.suit === 'spades' ? '♠' : '♣'}`;

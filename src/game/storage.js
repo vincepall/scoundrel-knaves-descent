@@ -29,6 +29,13 @@ export function getDefaultProfile() {
     discoveredArt: [],
     defeatedMonsters: {},
     endlessLeaderboard: [],
+    selectedArchetype: 'scoundrel',
+    archetypesWon: [],
+    completedContracts: [],
+    dailyDealsCompleted: [],
+    dailyBestScores: {},
+    dailyStreak: 0,
+    lastDailyDate: null,
     tutorialPrompted: false,
     tutorialCompleted: false,
   };
@@ -81,6 +88,14 @@ export function loadProfile() {
         ? stored.defeatedMonsters
         : {},
     endlessLeaderboard: Array.isArray(stored.endlessLeaderboard) ? stored.endlessLeaderboard : [],
+    selectedArchetype: typeof stored.selectedArchetype === 'string' ? stored.selectedArchetype : 'scoundrel',
+    archetypesWon: Array.isArray(stored.archetypesWon) ? stored.archetypesWon : [],
+    completedContracts: Array.isArray(stored.completedContracts) ? stored.completedContracts : [],
+    dailyDealsCompleted: Array.isArray(stored.dailyDealsCompleted) ? stored.dailyDealsCompleted : [],
+    dailyBestScores:
+      stored.dailyBestScores && typeof stored.dailyBestScores === 'object' ? stored.dailyBestScores : {},
+    dailyStreak: Number(stored.dailyStreak || 0),
+    lastDailyDate: typeof stored.lastDailyDate === 'string' ? stored.lastDailyDate : null,
   };
 }
 
@@ -125,6 +140,30 @@ export function recordEndlessRun(profile, runState) {
     isNewRecord: entry.score > prevBest && entry.score > 0,
     board: trimmedDiff,
   };
+}
+
+export function recordDailyDealWin(profile, dateKey, score = 0) {
+  if (!dateKey) return;
+  if (!Array.isArray(profile.dailyDealsCompleted)) profile.dailyDealsCompleted = [];
+  if (!profile.dailyBestScores || typeof profile.dailyBestScores !== 'object') profile.dailyBestScores = {};
+
+  const prevScore = profile.dailyBestScores[dateKey] || 0;
+  if (score > prevScore) profile.dailyBestScores[dateKey] = score;
+
+  if (!profile.dailyDealsCompleted.includes(dateKey)) {
+    profile.dailyDealsCompleted.push(dateKey);
+    // Compute consecutive UTC day streak
+    const prev = profile.lastDailyDate;
+    if (prev) {
+      const prevMs = Date.parse(`${prev}T00:00:00Z`);
+      const curMs = Date.parse(`${dateKey}T00:00:00Z`);
+      const diffDays = Math.round((curMs - prevMs) / 86400000);
+      profile.dailyStreak = diffDays === 1 ? (profile.dailyStreak || 0) + 1 : 1;
+    } else {
+      profile.dailyStreak = 1;
+    }
+    profile.lastDailyDate = dateKey;
+  }
 }
 
 export function loadLastPlayed() {

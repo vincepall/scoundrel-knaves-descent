@@ -11,13 +11,13 @@ function esc(str) {
     .replaceAll('"', '&quot;');
 }
 
-export function renderHud(container, runState, { numericFaceCards = false } = {}) {
+export function renderHud(container, runState, { numericFaceCards = false, onReforge } = {}) {
   const hpPct = Math.max(0, Math.min(100, (runState.hp / runState.maxHp) * 100));
 
   const hasWeapon = Boolean(runState.weapon);
   const weaponName = hasWeapon ? getCardFlavorName(runState.weapon.card) : 'Unarmed';
   const weaponAtk = hasWeapon ? runState.weapon.card.value : 0;
-  const maxTarget = hasWeapon ? getWeaponMaxTarget(runState.weapon) : null;
+  const maxTarget = hasWeapon ? getWeaponMaxTarget(runState.weapon, runState.archetypeId) : null;
   const capNum = !hasWeapon
     ? '—'
     : maxTarget === Infinity
@@ -49,6 +49,19 @@ export function renderHud(container, runState, { numericFaceCards = false } = {}
     }
   }
 
+  const canReforge =
+    runState.archetypeId === 'runesmith' &&
+    !runState.reforgeUsed &&
+    hasWeapon &&
+    runState.weapon.slain.length > 0;
+
+  const potionStatusText =
+    runState.archetypeId === 'alchemist'
+      ? `Potions: ${Math.max(0, 2 - (runState.potionsUsedThisRoom || 0))}/2`
+      : runState.potionUsedThisRoom
+      ? 'Potion used'
+      : 'Potion ready';
+
   container.innerHTML = `
     <div class="hud-split">
       <!-- Left Column: Health -->
@@ -61,7 +74,7 @@ export function renderHud(container, runState, { numericFaceCards = false } = {}
           <div class="hp-bar-fill" style="width:${hpPct}%"></div>
         </div>
         <div class="hud-sub-row">
-          <span>${runState.potionUsedThisRoom ? 'Potion used' : 'Potion ready'}</span>
+          <span>${potionStatusText}</span>
           <span>Slain: ${runState.monstersSlain}</span>
         </div>
       </div>
@@ -72,6 +85,11 @@ export function renderHud(container, runState, { numericFaceCards = false } = {}
       <div class="hud-col hud-col-weapon">
         <div class="weapon-header-row">
           <div class="weapon-name-full" title="${esc(weaponName)}">${esc(weaponName)}</div>
+          ${
+            canReforge
+              ? `<button type="button" class="hud-reforge-btn" data-action="reforge-weapon" title="Runesmith: Reset MAX to ANY (once per run)">${iconSvg('flame', 'inline-ico')} Reforge</button>`
+              : ''
+          }
         </div>
         <div class="weapon-twin-row">
           <div class="atk-crest ${hasWeapon ? 'active' : ''}" title="Weapon attack & damage blocked">
@@ -87,4 +105,9 @@ export function renderHud(container, runState, { numericFaceCards = false } = {}
       </div>
     </div>
   `;
+
+  const reforgeBtn = container.querySelector('[data-action="reforge-weapon"]');
+  if (reforgeBtn && onReforge) {
+    reforgeBtn.addEventListener('click', () => onReforge());
+  }
 }

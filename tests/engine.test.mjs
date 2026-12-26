@@ -8,9 +8,12 @@ import {
   canFlee,
   canUseWeaponOnMonster,
   getWeaponMaxTarget,
+  previewMonsterDamage,
+  useRunesmithReforge,
   calculateScore,
   MAX_HP,
 } from '../src/game/engine.js';
+import { getDailyDealConfig, evaluateContracts, getMasteryTarget } from '../src/data/endgame.js';
 import { DUNGEONS, CARD_DECKS, BACKGROUNDS, HUD_THEMES, isUnlocked } from '../src/data/catalog.js';
 
 test('standard deck has exactly 44 cards with no red face cards or red aces', () => {
@@ -279,4 +282,50 @@ test('chapter 2 dungeons use eclipse biome and passive lore relics apply only ou
   });
   assert.equal(riftRun.maxHp, 20);
   assert.equal(riftRun.weapon, null);
+});
+
+test('balanced archetypes, daily deal determinism, mastery targets, and contracts work accurately', () => {
+  // Alchemist: -2 Max HP, 2 potions per room, each heals -2 HP (min 1)
+  let alc = createNewRun('whispering-crypt', 'ALC1', { archetypeId: 'alchemist' });
+  assert.equal(alc.maxHp, 22); // 24 - 2
+  alc.hp = 10;
+  alc.room[0] = { id: 'p1', suit: 'hearts', value: 5, rank: '5', type: 'potion' };
+  alc.room[1] = { id: 'p2', suit: 'hearts', value: 4, rank: '4', type: 'potion' };
+  alc = resolveCard(alc, 'p1').state;
+  assert.equal(alc.hp, 13); // +3 (5 - 2)
+  alc = resolveCard(alc, 'p2').state;
+  assert.equal(alc.hp, 15); // +2 (4 - 2) — 2nd potion works!
+
+  // Brawler: Unarmed start, barehanded blocks 3 dmg, weapon MAX drops by 2
+  const brw = createNewRun('whispering-crypt', 'BRW1', { archetypeId: 'brawler' });
+  assert.equal(brw.weapon, null);
+  assert.equal(previewMonsterDamage(brw, { type: 'monster', value: 7 }, false), 4); // 7 - 3
+  assert.equal(getWeaponMaxTarget({ card: { value: 6 }, slain: [{ value: 9 }] }, 'brawler'), 7); // 9 - 2
+
+  // Runesmith: Cannot Flee, Reforge resets MAX to ANY once per run
+  let rsm = createNewRun('whispering-crypt', 'RSM1', { archetypeId: 'runesmith' });
+  assert.equal(canFlee(rsm), false);
+  rsm.weapon.slain.push({ value: 5 });
+  const reforged = useRunesmithReforge(rsm);
+  assert.equal(reforged.ok, true);
+  assert.equal(reforged.state.weapon.slain.length, 0);
+  assert.equal(useRunesmithReforge(reforged.state).ok, false);
+
+  // Daily Deal is 100% deterministic for a UTC date
+  const d1 = getDailyDealConfig('2026-12-26');
+  const d2 = getDailyDealConfig('2026-12-26');
+  assert.deepEqual(d1, d2);
+
+  // Mastery targets (x4): 20 Common, 12 Rare, 8 Mythic/Boss
+  assert.equal(getMasteryTarget('common'), 20);
+  assert.equal(getMasteryTarget('rare'), 12);
+  assert.equal(getMasteryTarget('mythic'), 8);
+  assert.equal(getMasteryTarget('boss'), 8);
+
+  // Mastery Contracts evaluate cleanly
+  const prof = { dungeonsCleared: 1, bossesDefeated: [], clearedDungeonIds: [], archetypesWon: ['alchemist'], dailyDealsCompleted: [] };
+  const newly = evaluateContracts(prof, { status: 'won', wastedPotions: 0, hp: 3, barehandedKills: 5 }, { difficulty: 2 });
+  assert.ok(newly.some((c) => c.id === 'c-first-blood'));
+  assert.ok(newly.some((c) => c.id === 'c-no-waste'));
+  assert.ok(newly.some((c) => c.id === 'c-brink'));
 });

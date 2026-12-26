@@ -18,6 +18,12 @@ import {
   CHAPTER2_RELICS,
   CHAPTER2_EPILOGUE,
 } from '../data/storyLore.js';
+import {
+  ARCHETYPES,
+  isArchetypeUnlocked,
+  MASTERY_CONTRACTS,
+  getMasteryTarget,
+} from '../data/endgame.js';
 import { iconSvg } from './icons.js';
 
 function esc(str) {
@@ -658,9 +664,13 @@ export function renderCodexModal({
   };
   const isSeen = (entry) =>
     discoveredSet.has(entry.id) || (entry.bossId && defeatedBossSet.has(entry.bossId));
+  const isMastered = (entry) =>
+    entry.category === 'monsters' && getKills(entry) >= getMasteryTarget(getCodexRarity(entry));
   const tabItems = CODEX_ENTRIES.filter((e) => e.category === activeTab);
   const items =
-    activeTab === 'monsters' && rarityFilter !== 'all'
+    activeTab === 'monsters' && rarityFilter === 'mastered'
+      ? tabItems.filter(isMastered)
+      : activeTab === 'monsters' && rarityFilter !== 'all'
       ? tabItems.filter((e) => getCodexRarity(e) === rarityFilter)
       : tabItems;
   const discoveredInTab = tabItems.filter(isSeen).length;
@@ -673,6 +683,8 @@ export function renderCodexModal({
   if (selectedEntry) {
     const kills = getKills(selectedEntry);
     const rarity = getCodexRarity(selectedEntry);
+    const masteryTarget = getMasteryTarget(rarity);
+    const mastered = selectedEntry.category === 'monsters' && kills >= masteryTarget;
     const artFile = selectedEntry.img || selectedEntry.id;
     const rarityPillHtml =
       rarity && rarity !== 'common'
@@ -680,16 +692,18 @@ export function renderCodexModal({
         : '';
     const slayBadgeHtml =
       selectedEntry.category === 'monsters'
-        ? kills > 0
-          ? `<div class="codex-slain-pill is-slain">${iconSvg('swords', 'inline-ico')} Defeated ×${kills}</div>`
-          : `<div class="codex-slain-pill">Not Yet Defeated</div>`
+        ? mastered
+          ? `<div class="codex-slain-pill is-mastered">${iconSvg('crown', 'inline-ico')} Gilded Master (×${kills})</div>`
+          : kills > 0
+          ? `<div class="codex-slain-pill is-slain">${iconSvg('swords', 'inline-ico')} Defeated ${kills} / ${masteryTarget}</div>`
+          : `<div class="codex-slain-pill">Defeated 0 / ${masteryTarget}</div>`
         : '';
     bodyEl.innerHTML = `
       <div class="codex-detail">
         <button type="button" class="metal-btn codex-back-btn" data-codex-back>
           ${iconSvg('undo', 'btn-ico')} Back to ${esc(tabs.find((t) => t.id === activeTab)?.label || 'Codex')}
         </button>
-        <div class="codex-hero-card ${rarity ? `rarity-${rarity}` : ''}">
+        <div class="codex-hero-card ${mastered ? 'is-mastered' : ''} ${rarity ? `rarity-${rarity}` : ''}">
           <img class="codex-hero-img" src="./assets/art/${esc(artFile)}" alt="${esc(selectedEntry.name)}" />
         </div>
         <div class="codex-detail-meta">
@@ -722,6 +736,7 @@ export function renderCodexModal({
         <div class="codex-filter-row">
           ${[
             { id: 'all', label: 'All' },
+            { id: 'mastered', label: 'Mastered' },
             { id: 'common', label: 'Common' },
             { id: 'rare', label: 'Rare' },
             { id: 'mythic', label: 'Mythic' },
@@ -729,9 +744,12 @@ export function renderCodexModal({
           ]
             .map((f) => {
               const bucket =
-                f.id === 'all' ? tabItems : tabItems.filter((e) => getCodexRarity(e) === f.id);
-              const seenCount = bucket.filter(isSeen).length;
-              return `<button type="button" class="codex-filter-pill ${f.id === rarityFilter ? 'active' : ''} rarity-${f.id}" data-codex-rarity="${f.id}"><span>${f.label}</span> <span class="codex-pill-count">${seenCount}/${bucket.length}</span></button>`;
+                f.id === 'all' || f.id === 'mastered'
+                  ? tabItems
+                  : tabItems.filter((e) => getCodexRarity(e) === f.id);
+              const countNum =
+                f.id === 'mastered' ? tabItems.filter(isMastered).length : bucket.filter(isSeen).length;
+              return `<button type="button" class="codex-filter-pill ${f.id === rarityFilter ? 'active' : ''} rarity-${f.id}" data-codex-rarity="${f.id}"><span>${f.label}</span> <span class="codex-pill-count">${countNum}/${bucket.length}</span></button>`;
             })
             .join('')}
         </div>
@@ -742,6 +760,7 @@ export function renderCodexModal({
     .map((entry) => {
       const seen = isSeen(entry);
       const rarity = getCodexRarity(entry);
+      const mastered = isMastered(entry);
       const artFile = entry.img || entry.id;
       if (!seen) {
         return `
@@ -752,10 +771,11 @@ export function renderCodexModal({
         `;
       }
       const kills = entry.category === 'monsters' ? getKills(entry) : 0;
-      const slainTag =
-        kills > 0
-          ? `<span class="codex-slain-tag" title="Defeated ${kills} time${kills === 1 ? '' : 's'}">${iconSvg('check', 'codex-tag-ico')}${kills > 1 ? `×${kills}` : ''}</span>`
-          : '';
+      const slainTag = mastered
+        ? `<span class="codex-slain-tag is-mastered" title="Gilded Master (${kills} defeated)">${iconSvg('crown', 'codex-tag-ico')}</span>`
+        : kills > 0
+        ? `<span class="codex-slain-tag" title="Defeated ${kills} time${kills === 1 ? '' : 's'}">${iconSvg('check', 'codex-tag-ico')}${kills > 1 ? `×${kills}` : ''}</span>`
+        : '';
       const rarityTag =
         rarity && rarity !== 'common'
           ? `<span class="codex-rarity-tag rarity-${rarity}">${
@@ -767,7 +787,7 @@ export function renderCodexModal({
             }</span>`
           : '';
       return `
-        <button type="button" class="codex-tile ${kills > 0 ? 'is-defeated' : ''} ${rarity ? `rarity-${rarity}` : ''}" data-codex-id="${esc(entry.id)}">
+        <button type="button" class="codex-tile ${mastered ? 'is-mastered' : ''} ${kills > 0 ? 'is-defeated' : ''} ${rarity ? `rarity-${rarity}` : ''}" data-codex-id="${esc(entry.id)}">
           <div class="codex-tile-art">
             <img src="./assets/art/${esc(artFile)}" alt="${esc(entry.name)}" loading="lazy" />
             ${rarityTag}
@@ -943,4 +963,144 @@ export function renderStoryModal({ bodyEl, profile, onWatchCinematic, onWatchCh2
   if (ch2Btn && onWatchCh2Cinematic) {
     ch2Btn.addEventListener('click', () => onWatchCh2Cinematic());
   }
+}
+
+export function renderDailyDealModal({ bodyEl, profile, dailyConfig, onStartDaily }) {
+  const dungeon = getDungeonById(dailyConfig.dungeonId);
+  const completedToday = (profile.dailyDealsCompleted || []).includes(dailyConfig.dateKey);
+  const todayBest = profile.dailyBestScores?.[dailyConfig.dateKey] || null;
+  const streak = profile.dailyStreak || 0;
+  const totalDone = (profile.dailyDealsCompleted || []).length;
+
+  bodyEl.innerHTML = `
+    <div class="daily-deal-card">
+      <div class="daily-deal-head">
+        <span class="daily-date-badge">${esc(dailyConfig.dateKey)} UTC</span>
+        <span class="daily-streak-badge">${iconSvg('flame', 'inline-ico')} Streak: ${streak}</span>
+      </div>
+      <h3 class="daily-dungeon-name">${esc(dungeon.name)}</h3>
+      <div class="daily-dungeon-sub">${esc(dungeon.subtitle)} · Seed <strong>${esc(dailyConfig.seed)}</strong></div>
+      <div class="daily-mod-box">
+        <div class="daily-mod-kicker">${iconSvg('sparkle', 'inline-ico')} Today’s Pact: ${esc(dailyConfig.modifier.name)}</div>
+        <p>${esc(dailyConfig.modifier.summary)}</p>
+      </div>
+      <div class="daily-stats-row">
+        <div><strong>${completedToday ? 'Cleared' : 'Pending'}</strong>Today</div>
+        <div><strong>${todayBest !== null ? todayBest.toLocaleString() : '—'}</strong>Best Score</div>
+        <div><strong>${totalDone}</strong>Total Cleared</div>
+      </div>
+      <p class="daily-hint">Every player worldwide gets the exact same shuffled deck and Pact today. Campaign Relics are suppressed for fair competition.</p>
+      <button type="button" class="primary-btn" data-action="start-daily" style="width:100%;">
+        ${completedToday ? 'Replay Today’s Daily Deal' : 'Enter Daily Deal'}
+      </button>
+    </div>
+  `;
+
+  bodyEl.querySelector('[data-action="start-daily"]').addEventListener('click', () => {
+    if (onStartDaily) onStartDaily(dailyConfig);
+  });
+}
+
+export function renderArchetypesModal({ bodyEl, profile, onSelectArchetype }) {
+  const currentId = profile.selectedArchetype || 'scoundrel';
+  const puristNote = profile.puristMode
+    ? `<div class="music-muted-banner" role="status"><div class="music-muted-text">${iconSvg('shield', 'inline-ico')}<span>Purist Mode is active — class abilities are disabled until you switch back to Adventure Mode.</span></div></div>`
+    : '';
+
+  const listHtml = ARCHETYPES.map((arch) => {
+    const unlocked = isArchetypeUnlocked(arch, profile);
+    const selected = arch.id === currentId;
+    const won = (profile.archetypesWon || []).includes(arch.id);
+    return `
+      <button
+        type="button"
+        class="arch-card ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'}"
+        data-arch-id="${esc(arch.id)}"
+        ${unlocked ? '' : 'disabled'}
+      >
+        <div class="arch-ico-box">${iconSvg(unlocked ? arch.icon : 'lock', 'btn-ico')}</div>
+        <div class="arch-body">
+          <div class="arch-head">
+            <strong>${esc(arch.name)}</strong>
+            <span class="arch-title">${esc(arch.title)}${won ? ' · ✓ Won' : ''}</span>
+          </div>
+          ${
+            unlocked
+              ? `<div class="arch-pro">+ ${esc(arch.upside)}</div>
+                 <div class="arch-con">− ${esc(arch.downside)}</div>`
+              : `<div class="arch-lock-txt">Unlock: ${esc(arch.unlock.label)}</div>`
+          }
+        </div>
+        <span class="cosmetic-status ${selected ? 'status-equipped' : unlocked ? 'status-available' : 'status-locked'}">
+          ${selected ? 'Active' : unlocked ? 'Select' : 'Locked'}
+        </span>
+      </button>
+    `;
+  }).join('');
+
+  bodyEl.innerHTML = `
+    ${puristNote}
+    <div class="arch-list">${listHtml}</div>
+  `;
+
+  bodyEl.querySelectorAll('[data-arch-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      onSelectArchetype(btn.dataset.archId);
+    });
+  });
+}
+
+export function renderContractsModal({ bodyEl, profile, activeTier = 'all', onSwitchTier }) {
+  const completed = new Set(profile.completedContracts || []);
+  const tiers = [
+    { id: 'all', label: 'All' },
+    { id: 'novice', label: 'Nov' },
+    { id: 'adventurer', label: 'Adv' },
+    { id: 'veteran', label: 'Vet' },
+    { id: 'master', label: 'Mst' },
+    { id: 'rift', label: 'Rift' },
+  ];
+
+  const tabsHtml = tiers
+    .map((t) => {
+      const bucket = t.id === 'all' ? MASTERY_CONTRACTS : MASTERY_CONTRACTS.filter((c) => c.tier === t.id);
+      const done = bucket.filter((c) => completed.has(c.id)).length;
+      return `<button type="button" class="codex-filter-pill ${t.id === activeTier ? 'active' : ''}" data-contract-tier="${t.id}"><span>${t.label}</span> <span class="codex-pill-count">${done}/${bucket.length}</span></button>`;
+    })
+    .join('');
+
+  const filtered =
+    activeTier === 'all' ? MASTERY_CONTRACTS : MASTERY_CONTRACTS.filter((c) => c.tier === activeTier);
+
+  const rowsHtml = filtered
+    .map((c) => {
+      const done = completed.has(c.id);
+      return `
+        <div class="contract-row ${done ? 'is-done' : ''}">
+          <div class="contract-ico">${iconSvg(done ? 'check' : 'crown', 'inline-ico')}</div>
+          <div class="contract-body">
+            <div class="contract-head">
+              <strong>${esc(c.name)}</strong>
+              <span class="contract-tier-tag">${esc(c.tier)}</span>
+            </div>
+            <p>${esc(c.desc)}</p>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  bodyEl.innerHTML = `
+    <div class="codex-summary">
+      <span>Completed: <strong>${completed.size} / ${MASTERY_CONTRACTS.length}</strong></span>
+      <span class="codex-total">${Math.round((completed.size / MASTERY_CONTRACTS.length) * 100)}% Mastery</span>
+    </div>
+    <div class="codex-filter-row">${tabsHtml}</div>
+    <div class="contracts-list">${rowsHtml}</div>
+  `;
+
+  bodyEl.querySelectorAll('[data-contract-tier]').forEach((btn) => {
+    btn.addEventListener('click', () => onSwitchTier && onSwitchTier(btn.dataset.contractTier));
+  });
 }

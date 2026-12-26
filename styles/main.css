@@ -4270,7 +4270,10 @@ body[data-deck="borderless-canvas"] .play-card {
   align-items: center;
   justify-content: center;
   gap: 1px;
-  padding: 5px 3px;
+  min-width: 0;
+  padding: 5px 2px;
+  font-size: 8.8px;
+  letter-spacing: 0.02em;
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -4313,4 +4316,332 @@ body[data-deck="borderless-canvas"] .play-card {
   padding: 4px 11px;
   font-size: 11px;
   flex-shrink: 0;
+}
+
+/* ==================== ENDGAME: DAILY DEAL, ARCHETYPES, CONTRACTS & GILDED MASTERY ==================== */
+.map-daily-btn {
+  min-height: 36px;
+  padding: 5px 10px;
+  font-size: 11px;
+  gap: 5px;
+  color: #ffe6a0;
+  border-color: rgba(234, 185, 92, 0.55);
+}
+
+.map-daily-btn.is-done {
+  color: #a4f5c1;
+  border-color: rgba(95, 209, 136, 0.48);
+}
+
+.daily-deal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.daily-deal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.daily-date-badge,
+.daily-streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 5px;
+  background: rgba(234, 185, 92, 0.14);
+  border: 1px solid rgba(234, 185, 92, 0.38);
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.daily-dungeon-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: #fff3da;
+}
+
+.daily-dungeon-sub {
+  font-size: 12px;
+  color: #b7a996;
+}
+
+.daily-mod-box {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(64, 38, 16, 0.45), rgba(18, 12, 22, 0.92));
+  border: 1px solid rgba(234, 185, 92, 0.48);
+}
+
+.daily-mod-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+
+.daily-mod-box p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #eee2cc;
+}
+
+.daily-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+
+.daily-stats-row > div {
+  padding: 8px 6px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #a99b87;
+}
+
+.daily-stats-row strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: #fff3da;
+  margin-bottom: 2px;
+}
+
+.daily-hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #9f917f;
+}
+
+/* Knave Archetype Picker */
+.arch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.arch-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(212, 168, 92, 0.28);
+  background: linear-gradient(180deg, rgba(28, 21, 36, 0.94), rgba(14, 10, 20, 0.96));
+  color: #eee2cc;
+  cursor: pointer;
+}
+
+.arch-card.selected {
+  border-color: #ffd875;
+  box-shadow: 0 0 14px rgba(234, 185, 92, 0.25);
+}
+
+.arch-card.locked {
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+
+.arch-ico-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid rgba(234, 185, 92, 0.42);
+  background: rgba(234, 185, 92, 0.12);
+  color: var(--gold);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.arch-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.arch-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.arch-head strong {
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: #fff3da;
+}
+
+.arch-title {
+  font-size: 10.5px;
+  color: #a99b87;
+}
+
+.arch-pro {
+  font-size: 11.5px;
+  color: #9be8b8;
+  line-height: 1.3;
+}
+
+.arch-con {
+  font-size: 11px;
+  color: #e8a4ad;
+  line-height: 1.3;
+}
+
+.arch-lock-txt {
+  font-size: 11px;
+  color: #b7a996;
+}
+
+/* Runesmith HUD Reforge Button */
+.hud-reforge-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid #ffd875;
+  background: linear-gradient(180deg, #b86c1c, #6e370a);
+  color: #fff4d6;
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Mastery Contracts */
+.contracts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.contract-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(18, 14, 24, 0.85);
+}
+
+.contract-row.is-done {
+  border-color: rgba(234, 185, 92, 0.52);
+  background: linear-gradient(90deg, rgba(234, 185, 92, 0.12), rgba(18, 14, 24, 0.92));
+}
+
+.contract-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #8f8272;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.contract-row.is-done .contract-ico {
+  border-color: #ffd875;
+  background: rgba(234, 185, 92, 0.22);
+  color: #ffd875;
+}
+
+.contract-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.contract-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.contract-head strong {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  color: #fff3da;
+}
+
+.contract-tier-tag {
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #a99b87;
+}
+
+.contract-body p {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: #c8bba6;
+  line-height: 1.35;
+}
+
+/* Gilded Bestiary Mastery Borders & Shimmer */
+.codex-tile.is-mastered {
+  border: 2px solid #ffd875 !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 244, 196, 0.55),
+    0 0 16px rgba(255, 206, 86, 0.45) !important;
+  background: linear-gradient(180deg, rgba(112, 74, 16, 0.42), rgba(24, 16, 8, 0.96)) !important;
+}
+
+.codex-tile.is-mastered .codex-tile-name {
+  color: #ffe89e;
+}
+
+.codex-slain-tag.is-mastered {
+  background: linear-gradient(180deg, #ffd875, #b87414);
+  border-color: #fff3c4;
+  color: #1c1004;
+}
+
+.codex-hero-card.is-mastered {
+  border: 2.5px solid #ffd875 !important;
+  box-shadow: 0 0 28px rgba(255, 206, 86, 0.5) !important;
+}
+
+.codex-slain-pill.is-mastered {
+  background: linear-gradient(180deg, rgba(234, 185, 92, 0.32), rgba(140, 86, 18, 0.35));
+  border-color: #ffd875;
+  color: #ffeaa8;
+}
+
+.codex-filter-pill.active.rarity-mastered {
+  background: rgba(234, 185, 92, 0.32);
+  border-color: #ffd875;
+  color: #fff6d6;
 }
