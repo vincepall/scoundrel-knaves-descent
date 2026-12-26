@@ -23,20 +23,33 @@ export class ScroundrelFX {
     this.height = 915;
     this.rafId = null;
     this.time = 0;
+    this.lastFrameTs = 0;
+    this.lastAmbientTs = 0;
+    this.fxDirty = false;
+    this.paused = false;
+    this.reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 
     if (this.bgCtx && this.fxCtx) {
       this.resize();
-      window.addEventListener('resize', () => this.resize());
+      window.addEventListener('resize', () => this.resize(), { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) this.pause();
+        else this.resume();
+      });
       this.seedAmbient();
-      this.start();
+      if (!document.hidden) this.start();
     }
   }
 
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const baseDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const bgDpr = Math.min(baseDpr, 1.5); // Soft ambient glow needs less fill-rate
     this.width = window.innerWidth;
     this.height = window.innerHeight;
-    for (const c of [this.bgCanvas, this.fxCanvas]) {
+    for (const [c, dpr] of [
+      [this.bgCanvas, bgDpr],
+      [this.fxCanvas, baseDpr],
+    ]) {
       if (!c) continue;
       c.width = Math.floor(this.width * dpr);
       c.height = Math.floor(this.height * dpr);
@@ -78,6 +91,11 @@ export class ScroundrelFX {
     const colors = palettes[kind] || palettes.slash;
     const count = kind === 'boss' ? 38 : 22;
 
+    // Cap max active particles so rapid tapping never balloons memory
+    if (this.bursts.length > 96) {
+      this.bursts.splice(0, this.bursts.length - 96);
+    }
+    this.fxDirty = true;
     for (let i = 0; i < count; i++) {
       const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
       const speed = 1.8 + Math.random() * (kind === 'boss' ? 7 : 5.2);
@@ -104,11 +122,48 @@ export class ScroundrelFX {
     }
   }
 
+  pause() {
+    this.paused = true;
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
+
+  resume() {
+    if (!this.paused) return;
+    this.paused = false;
+    this.lastFrameTs = 0;
+    this.lastAmbientTs = 0;
+    this.start();
+  }
+
   start() {
-    const loop = () => {
-      this.time += 0.016;
-      this.drawAmbient();
-      this.drawBursts();
+    if (this.rafId !== null || this.paused) return;
+    const loop = (ts) => {
+      if (this.paused || document.hidden) {
+        this.rafId = null;
+        return;
+      }
+      const dt = this.lastFrameTs ? Math.min(0.05, (ts - this.lastFrameTs) / 1000) : 0.016;
+      this.lastFrameTs = ts;
+
+      // Ambient embers run at ~30 FPS (halves mobile GPU/battery draw with zero visual loss)
+      if (!this.reducedMotion && ts - this.lastAmbientTs >= 32) {
+        this.time += Math.min(0.05, (ts - (this.lastAmbientTs || ts)) / 1000) || 0.033;
+        this.lastAmbientTs = ts;
+        this.drawAmbient();
+      }
+
+      // Combat FX canvas only renders/clears when bursts or slashes are actually active
+      if (this.bursts.length > 0 || this.slashes.length > 0) {
+        this.fxDirty = true;
+        this.drawBursts(dt);
+      } else if (this.fxDirty && this.fxCtx) {
+        this.fxCtx.clearRect(0, 0, this.width, this.height);
+        this.fxDirty = false;
+      }
+
       this.rafId = requestAnimationFrame(loop);
     };
     this.rafId = requestAnimationFrame(loop);

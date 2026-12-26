@@ -64,6 +64,7 @@ import {
   playSfx,
   startBackgroundMusic,
   stopBackgroundMusic,
+  suspendAudio,
   setMusicBiome,
   SOUNDTRACKS,
   getSoundtrackById,
@@ -132,7 +133,18 @@ const appState = {
   undoSnapshot: null,
   openModal: null,
   menuOpen: false,
+  deferredInstallPrompt: null,
+  isInstalled: false,
 };
+
+function isAppInstalled() {
+  if (appState.isInstalled) return true;
+  return Boolean(
+    window.matchMedia?.('(display-mode: standalone)')?.matches ||
+      window.matchMedia?.('(display-mode: fullscreen)')?.matches ||
+      window.navigator?.standalone === true
+  );
+}
 
 const dom = {
   mapView: document.getElementById('map-view'),
@@ -1382,6 +1394,15 @@ function renderPopupMenu() {
         ${iconSvg('book', 'menu-ico')}
         <span>How to Play</span>
       </button>
+      ${
+        !isAppInstalled()
+          ? `<button type="button" class="popup-item" data-menu="install-app">
+               ${iconSvg('sparkle', 'menu-ico')}
+               <span>Install App</span>
+               <span class="menu-pill is-gold">${appState.deferredInstallPrompt ? 'Ready' : 'Offline'}</span>
+             </button>`
+          : ''
+      }
       <div class="popup-divider"></div>
       <button type="button" class="popup-item is-danger" data-menu="new-game">
         ${iconSvg('undo', 'menu-ico')}
@@ -1567,6 +1588,11 @@ function renderPopupMenu() {
       if (action === 'codex') {
         setMenuOpen(false);
         openCodexModal();
+        return;
+      }
+      if (action === 'install-app') {
+        setMenuOpen(false);
+        handleInstallApp();
         return;
       }
       if (action === 'daily') {
@@ -1959,6 +1985,46 @@ function openBackupModal() {
         showToast('Backup restored successfully!');
       },
     });
+  });
+}
+
+async function handleInstallApp() {
+  if (isAppInstalled()) {
+    showToast('Scoundrel is already installed!');
+    return;
+  }
+  if (appState.deferredInstallPrompt) {
+    try {
+      const promptEvent = appState.deferredInstallPrompt;
+      appState.deferredInstallPrompt = null;
+      promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice?.outcome === 'accepted') {
+        appState.isInstalled = true;
+        showToast('Installing Scoundrel to your device…');
+      }
+      if (appState.menuOpen) renderPopupMenu();
+      return;
+    } catch {
+      // Fall through to manual instructions
+    }
+  }
+  openModal('install', 'Install Scoundrel', () => {
+    dom.modalBody.innerHTML = `
+      <p class="daily-hint" style="margin:0 0 10px;">Install <strong>Scoundrel: Knave’s Descent</strong> as a full-screen offline app—no app store needed and zero battery drain in the background.</p>
+      <div class="rule-block">
+        <h3>Android (Chrome / Edge / Brave)</h3>
+        <p>Tap the browser menu (<strong>⋮</strong>) in the top corner and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+      </div>
+      <div class="rule-block">
+        <h3>iPhone / iPad (Safari)</h3>
+        <p>Tap the <strong>Share</strong> icon at the bottom of Safari, scroll down, and tap <strong>Add to Home Screen</strong>.</p>
+      </div>
+      <div class="rule-block">
+        <h3>Desktop (Chrome / Edge)</h3>
+        <p>Click the <strong>Install</strong> icon inside the right edge of your address bar.</p>
+      </div>
+    `;
   });
 }
 
@@ -2469,10 +2535,23 @@ function wireEvents() {
   window.addEventListener('pointerdown', unlockAudio, { passive: true });
   window.addEventListener('keydown', unlockAudio, { passive: true });
 
-  window.addEventListener('visibilitychange', () => {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    appState.deferredInstallPrompt = e;
+    if (appState.menuOpen) renderPopupMenu();
+  });
+  window.addEventListener('appinstalled', () => {
+    appState.deferredInstallPrompt = null;
+    appState.isInstalled = true;
+    if (appState.menuOpen) renderPopupMenu();
+    showToast('Scoundrel installed!');
+  });
+
+  document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       if (appState.activeRun) saveLastPlayed(appState.activeRun);
       stopBackgroundMusic();
+      suspendAudio();
     } else {
       requestWakeLock();
       if (appState.profile.musicEnabled) {

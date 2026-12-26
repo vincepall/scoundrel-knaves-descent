@@ -1327,6 +1327,12 @@ export function stopBackgroundMusic() {
   };
 }
 
+export function suspendAudio() {
+  if (audioCtx && audioCtx.state === 'running') {
+    audioCtx.suspend().catch(() => {});
+  }
+}
+
 export function triggerHaptic(pattern, enabled = true) {
   if (!enabled) return;
   try {
