@@ -194,17 +194,17 @@ body {
   transform: scale(0.92);
 }
 
-/* Pop-up menu anchored cleanly from bottom-left on game table (easy thumb reach!) */
+/* Pop-up menu centered cleanly in the middle of the screen */
 .popup-backdrop {
   position: fixed;
   inset: 0;
   z-index: 140;
-  background: rgba(5, 4, 9, 0.65);
-  backdrop-filter: blur(4px);
+  background: rgba(5, 4, 9, 0.72);
+  backdrop-filter: blur(5px);
   display: none;
-  justify-content: flex-start;
-  align-items: flex-end;
-  padding: 14px 14px calc(66px + var(--safe-bottom));
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
 }
 
 .popup-backdrop.open {
@@ -212,7 +212,9 @@ body {
 }
 
 .popup-menu {
-  width: min(312px, 92vw);
+  width: min(368px, 92vw);
+  max-height: 86dvh;
+  overflow-y: auto;
   border-radius: 16px;
   background:
     radial-gradient(ellipse at 50% 0%, rgba(234, 185, 92, 0.1), transparent 55%),
