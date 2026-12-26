@@ -604,9 +604,33 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
         ? `Entered ${dungeon.name} with a Starter Blade (ATK ${starterAtk}).`
         : `Entered ${dungeon.name}. Draw your fate.`,
     },
+    journal: [
+      {
+        enc: 1,
+        type: 'start',
+        hp: runMaxHp,
+        text: starterWeapon
+          ? `Entered ${dungeon.name} armed with a Starter Blade (ATK ${starterAtk}).`
+          : `Entered ${dungeon.name} unarmed. Drew the first hand of fate.`,
+      },
+    ],
   };
 
   return dealRoom(state);
+}
+
+function appendJournal(state, type, text, encOverride = null) {
+  if (!text) return;
+  if (!Array.isArray(state.journal)) state.journal = [];
+  state.journal.push({
+    enc: encOverride ?? Math.max(1, state.roomNumber || 1),
+    type: type || 'note',
+    hp: Math.max(0, state.hp || 0),
+    text,
+  });
+  if (state.journal.length > 200) {
+    state.journal.splice(0, state.journal.length - 200);
+  }
 }
 
 export function getActiveRoomCards(room) {
@@ -712,6 +736,7 @@ export function fleeRoom(state) {
     type: 'flee',
     text: 'You fled! The 4 cards retreat to the bottom of the deck.',
   };
+  appendJournal(next, 'flee', 'Fled the encounter; all four cards retreated to the bottom of the deck.', Math.max(1, next.roomNumber - 1));
   next.updatedAt = Date.now();
   return { state: next, ok: true };
 }
@@ -762,6 +787,7 @@ export function useRunesmithReforge(state) {
     type: 'shrine-reforge',
     text: 'Runesmith Reforge: Weapon MAX reset to ANY!',
   };
+  appendJournal(next, 'shrine-reforge', 'Invoked the Runesmith’s Anvil — weapon MAX restored to ANY.');
   next.updatedAt = Date.now();
   return { state: next, ok: true };
 }
@@ -987,10 +1013,15 @@ export function resolveCard(state, cardId, options = {}) {
   // Live score update
   next.score = calculateScore(next);
 
+  if (next.lastEvent?.text) {
+    appendJournal(next, next.lastEvent.type, next.lastEvent.text);
+  }
+
   // Check defeat immediately
   if (next.hp <= 0) {
     next.status = 'lost';
     next.score = calculateScore(next);
+    appendJournal(next, 'defeat', `Fell in the dark on Encounter ${next.roomNumber} (Final Score: ${next.score.toLocaleString()}).`);
     next.updatedAt = Date.now();
     return { state: next, ok: true, deltaHp };
   }
@@ -1026,6 +1057,7 @@ export function checkEndCondition(state) {
       state.bossDefeated = true;
     }
     state.score = calculateScore(state);
+    appendJournal(state, 'victory', `Conquered ${state.dungeonName} with ${state.hp}/${state.maxHp} HP remaining (Final Score: ${state.score.toLocaleString()}).`);
     return state;
   }
 

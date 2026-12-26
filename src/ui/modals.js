@@ -751,6 +751,7 @@ export function renderResultModal({
   onRetrySameSeed,
   onReturnMap,
   onShareResult,
+  onOpenJournal,
 }) {
   const won = runState.status === 'won';
   const killerName =
@@ -847,10 +848,19 @@ export function renderResultModal({
       </div>
     </div>
     <div class="result-seed-strip">
-      <span>Dungeon Seed: <strong>${esc(seed)}</strong></span>
-      <button type="button" class="share-btn" data-action="share-result">
-        ${iconSvg('share', 'inline-ico')} Share Card
-      </button>
+      <span>Seed: <strong>${esc(seed)}</strong></span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        ${
+          onOpenJournal
+            ? `<button type="button" class="metal-btn result-journal-btn" data-action="open-journal">
+                 ${iconSvg('book', 'inline-ico')} Journal
+               </button>`
+            : ''
+        }
+        <button type="button" class="share-btn" data-action="share-result">
+          ${iconSvg('share', 'inline-ico')} Share
+        </button>
+      </div>
     </div>
   `;
 
@@ -998,6 +1008,73 @@ export function renderResultModal({
   const shareBtn = bodyEl.querySelector('[data-action="share-result"]');
   if (shareBtn && onShareResult) {
     shareBtn.addEventListener('click', () => onShareResult(shareBtn));
+  }
+  const journalBtn = bodyEl.querySelector('[data-action="open-journal"]');
+  if (journalBtn && onOpenJournal) {
+    journalBtn.addEventListener('click', () => onOpenJournal());
+  }
+}
+
+export function renderDungeonJournalModal({ bodyEl, runState, onBack }) {
+  const entries = Array.isArray(runState?.journal) ? runState.journal : [];
+  const grouped = new Map();
+  for (const item of entries) {
+    const enc = item.enc || 1;
+    if (!grouped.has(enc)) grouped.set(enc, []);
+    grouped.get(enc).push(item);
+  }
+
+  const chaptersHtml =
+    grouped.size > 0
+      ? [...grouped.entries()]
+          .map(
+            ([enc, list]) => `
+              <div class="journal-enc-group">
+                <div class="journal-enc-head">Encounter ${enc}</div>
+                ${list
+                  .map(
+                    (it) => `
+                      <div class="journal-entry is-${esc(it.type || 'note')}">
+                        <span class="journal-ink-text">${esc(it.text)}</span>
+                        <span class="journal-hp-mark">${it.hp} HP</span>
+                      </div>
+                    `
+                  )
+                  .join('')}
+              </div>
+            `
+          )
+          .join('')
+      : '<p class="journal-empty">No chronicle entries recorded yet for this descent.</p>';
+
+  const outcomeLine =
+    runState.status === 'won'
+      ? `Conquered · ${runState.score.toLocaleString()} pts`
+      : runState.status === 'lost'
+      ? `Fallen on Encounter ${runState.roomNumber} · ${runState.score.toLocaleString()} pts`
+      : `In Progress · Encounter ${runState.roomNumber}`;
+
+  bodyEl.innerHTML = `
+    ${
+      onBack
+        ? `<button type="button" class="metal-btn" data-action="journal-back" style="width:100%; margin-bottom:2px;">
+             ${iconSvg('undo', 'btn-ico')} Back to Run Summary
+           </button>`
+        : ''
+    }
+    <div class="journal-sheet">
+      <div class="journal-header">
+        <div class="journal-kicker">Field Chronicle of the Knave</div>
+        <h3 class="journal-title">${esc(runState.dungeonName || 'Dungeon Descent')}</h3>
+        <div class="journal-meta">Seed ${esc(runState.seed || 'RANDOM')} · ${esc(outcomeLine)}</div>
+      </div>
+      <div class="journal-entries">${chaptersHtml}</div>
+    </div>
+  `;
+
+  const backBtn = bodyEl.querySelector('[data-action="journal-back"]');
+  if (backBtn && onBack) {
+    backBtn.addEventListener('click', onBack);
   }
 }
 

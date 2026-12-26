@@ -97,6 +97,7 @@ import {
   renderShrineModal,
   renderTutorialPromptModal,
   renderResultModal,
+  renderDungeonJournalModal,
   renderCodexModal,
   renderStoryModal,
   renderDailyDealModal,
@@ -376,6 +377,7 @@ function renderGameTable() {
       showToast('Runesmith Reforge: MAX reset to ANY!');
       renderGameTable();
     },
+    onInspectChain: () => openWeaponChainModal(run),
   });
 
   const coach = getTutorialCoach(run);
@@ -1227,21 +1229,23 @@ function handleRunFinished(runState) {
 
   const justUnlockedCh2 = !wasCh2UnlockedBefore && isChapter2Unlocked(appState.profile);
 
-  openModal(
-    'result',
-    runState.isEndless ? 'Endless Descent' : runState.status === 'won' ? 'Victory' : 'Defeat',
-    () => {
-      renderResultModal({
-        bodyEl: dom.modalBody,
-        runState,
-        newUnlocks,
-        newContracts,
-        weeklyResult,
-        defeatProgressLines,
-        endlessBoard: endlessMeta?.board || null,
-        endlessEntryId: endlessMeta?.entryId || null,
-        isNewEndlessRecord: Boolean(endlessMeta?.isNewRecord),
-        onPlayAgain: () => {
+  const showResultModal = () => {
+    openModal(
+      'result',
+      runState.isEndless ? 'Endless Descent' : runState.status === 'won' ? 'Victory' : 'Defeat',
+      () => {
+        renderResultModal({
+          bodyEl: dom.modalBody,
+          runState,
+          newUnlocks,
+          newContracts,
+          weeklyResult,
+          defeatProgressLines,
+          endlessBoard: endlessMeta?.board || null,
+          endlessEntryId: endlessMeta?.entryId || null,
+          isNewEndlessRecord: Boolean(endlessMeta?.isNewRecord),
+          onOpenJournal: () => openDungeonJournalModal(runState, showResultModal),
+          onPlayAgain: () => {
           closeModal();
           if (runState.isDailyDeal) {
             const cfg = getDailyDealConfig(runState.dailyDateKey || undefined);
@@ -1302,6 +1306,8 @@ function handleRunFinished(runState) {
       },
     });
   });
+  };
+  showResultModal();
 }
 
 // ---------------- Pop-Up Game Menu ----------------
@@ -1383,7 +1389,12 @@ function renderPopupMenu() {
       </button>
       ${
         appState.activeRun?.seed
-          ? `<button type="button" class="popup-item" data-menu="copy-seed">
+          ? `<button type="button" class="popup-item" data-menu="journal">
+               ${iconSvg('book', 'menu-ico')}
+               <span>Dungeon Journal</span>
+               <span class="menu-pill is-gold">${(appState.activeRun.journal || []).length}</span>
+             </button>
+             <button type="button" class="popup-item" data-menu="copy-seed">
                ${iconSvg('copy', 'menu-ico')}
                <span>Copy Seed</span>
                <span class="menu-pill is-gold">${esc(appState.activeRun.seed)}</span>
@@ -1590,6 +1601,11 @@ function renderPopupMenu() {
         openCodexModal();
         return;
       }
+      if (action === 'journal') {
+        setMenuOpen(false);
+        if (appState.activeRun) openDungeonJournalModal(appState.activeRun);
+        return;
+      }
       if (action === 'install-app') {
         setMenuOpen(false);
         handleInstallApp();
@@ -1721,7 +1737,7 @@ function setMenuOpen(open) {
 }
 
 // ---------------- Modal Management ----------------
-const EXPANDED_MODAL_IDS = new Set(['customize', 'codex', 'contracts', 'rules', 'story', 'archetypes']);
+const EXPANDED_MODAL_IDS = new Set(['customize', 'codex', 'contracts', 'rules', 'story', 'archetypes', 'journal']);
 
 function openModal(id, title, renderFn) {
   appState.openModal = id;
@@ -1900,6 +1916,39 @@ function openSavesModal(mode = 'both') {
     });
   };
   openModal('saves', title, render);
+}
+
+function openWeaponChainModal(run) {
+  const slain = run?.weapon?.slain || [];
+  const wepName = run?.weapon ? getCardFlavorName(run.weapon.card) : 'Equipped Blade';
+  const rowsHtml = slain
+    .map((m, i) => {
+      const sym = m.suit === 'spades' ? '♠' : '♣';
+      const name = getCardFlavorName(m);
+      return `
+        <div class="chain-slain-row">
+          <span class="chain-slain-idx">#${i + 1}</span>
+          <strong>${esc(name)}</strong>
+          <span class="chain-slain-val">${esc(m.rank)}${sym} (${m.value})</span>
+        </div>
+      `;
+    })
+    .join('');
+  openModal('weapon-chain', `${run.weaponChain || slain.length}× Blade Chain`, () => {
+    dom.modalBody.innerHTML = `
+      <div class="rule-block" style="margin-bottom:4px;">
+        <h3>${iconSvg('sword', 'inline-ico')} ${esc(wepName)} (DEF/ATK ${run.weapon?.card?.value || 0})</h3>
+        <p>Consecutive kills with this blade: <strong>${run.weaponChain || 0}×</strong> · Total Combo Bonus: <strong>+${(run.comboScoreBonus || 0).toLocaleString()} pts</strong></p>
+      </div>
+      <div class="chain-slain-list">${rowsHtml}</div>
+    `;
+  });
+}
+
+function openDungeonJournalModal(runState, onBack = null) {
+  openModal('journal', 'Dungeon Journal', () => {
+    renderDungeonJournalModal({ bodyEl: dom.modalBody, runState, onBack });
+  });
 }
 
 function openDeckBreakdownModal(run) {

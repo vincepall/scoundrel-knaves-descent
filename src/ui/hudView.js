@@ -11,7 +11,7 @@ function esc(str) {
     .replaceAll('"', '&quot;');
 }
 
-export function renderHud(container, runState, { numericFaceCards = false, onReforge } = {}) {
+export function renderHud(container, runState, { numericFaceCards = false, onReforge, onInspectChain } = {}) {
   const hpPct = Math.max(0, Math.min(100, (runState.hp / runState.maxHp) * 100));
 
   const hasWeapon = Boolean(runState.weapon);
@@ -48,13 +48,10 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
 
   if (hasWeapon) {
     if (runState.weapon.slain.length > 0) {
-      const chainChip =
-        (runState.weaponChain || 0) >= 2
-          ? `<span class="slain-chip is-chain">${runState.weaponChain}× Chain</span>`
-          : '';
-      slainHtml =
-        chainChip +
-        runState.weapon.slain
+      if ((runState.weaponChain || 0) >= 2) {
+        slainHtml = `<button type="button" class="slain-chip is-chain is-chain-btn" data-action="inspect-chain" title="Tap to view cards slain by this blade">${runState.weaponChain}× Chain · ${runState.weapon.slain.length} slain ▸</button>`;
+      } else {
+        slainHtml = runState.weapon.slain
           .slice(-4)
           .map((m) => {
             const sym = m.suit === 'spades' ? '♠' : '♣';
@@ -62,8 +59,9 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
             return `<span class="slain-chip">${esc(lbl)}${sym}</span>`;
           })
           .join('');
+      }
     } else if (reforgeReadyBadge) {
-      slainHtml = '<span class="slain-chip is-chain">Reforge Ready</span><span class="slain-chip muted">Fresh edge</span>';
+      slainHtml = '<span class="slain-chip is-chain">Reforge Ready</span>';
     } else {
       slainHtml = '<span class="slain-chip muted">Fresh edge · Hits any foe</span>';
     }
@@ -123,5 +121,9 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
   const reforgeBtn = container.querySelector('[data-action="reforge-weapon"]');
   if (reforgeBtn && onReforge) {
     reforgeBtn.addEventListener('click', () => onReforge());
+  }
+  const chainBtn = container.querySelector('[data-action="inspect-chain"]');
+  if (chainBtn && onInspectChain) {
+    chainBtn.addEventListener('click', () => onInspectChain());
   }
 }
