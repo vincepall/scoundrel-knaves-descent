@@ -1075,7 +1075,14 @@ export function renderArchetypesModal({ bodyEl, profile, onSelectArchetype }) {
   });
 }
 
-export function renderContractsModal({ bodyEl, profile, activeTier = 'all', onSwitchTier }) {
+export function renderContractsModal({
+  bodyEl,
+  profile,
+  activeTier = 'all',
+  statusFilter = 'all',
+  onSwitchTier,
+  onSwitchStatus,
+}) {
   const completed = new Set(profile.completedContracts || []);
   const tiers = [
     { id: 'all', label: 'All' },
@@ -1086,6 +1093,22 @@ export function renderContractsModal({ bodyEl, profile, activeTier = 'all', onSw
     { id: 'rift', label: 'Rift' },
   ];
 
+  const tierFiltered =
+    activeTier === 'all' ? MASTERY_CONTRACTS : MASTERY_CONTRACTS.filter((c) => c.tier === activeTier);
+  const doneInTier = tierFiltered.filter((c) => completed.has(c.id)).length;
+  const todoInTier = tierFiltered.length - doneInTier;
+
+  const statusTabsHtml = [
+    { id: 'all', label: `All (${tierFiltered.length})` },
+    { id: 'uncompleted', label: `To Do (${todoInTier})` },
+    { id: 'completed', label: `Done (${doneInTier})` },
+  ]
+    .map(
+      (s) =>
+        `<button type="button" class="seg-tab ${s.id === statusFilter ? 'active' : ''}" data-contract-status="${s.id}">${s.label}</button>`
+    )
+    .join('');
+
   const tabsHtml = tiers
     .map((t) => {
       const bucket = t.id === 'all' ? MASTERY_CONTRACTS : MASTERY_CONTRACTS.filter((c) => c.tier === t.id);
@@ -1094,44 +1117,58 @@ export function renderContractsModal({ bodyEl, profile, activeTier = 'all', onSw
     })
     .join('');
 
-  const filtered =
-    activeTier === 'all' ? MASTERY_CONTRACTS : MASTERY_CONTRACTS.filter((c) => c.tier === activeTier);
+  const filtered = tierFiltered.filter((c) => {
+    if (statusFilter === 'completed') return completed.has(c.id);
+    if (statusFilter === 'uncompleted') return !completed.has(c.id);
+    return true;
+  });
 
-  const rowsHtml = filtered
-    .map((c) => {
-      const done = completed.has(c.id);
-      return `
-        <div class="contract-row ${done ? 'is-done' : ''}">
-          <div class="contract-ico">${iconSvg(done ? 'check' : 'crown', 'inline-ico')}</div>
-          <div class="contract-body">
-            <div class="contract-head">
-              <strong>${esc(c.name)}</strong>
-              <span class="contract-tier-tag">${esc(c.tier)}</span>
-            </div>
-            <p>${esc(c.desc)}</p>
-            ${
-              c.reward
-                ? `<div class="contract-reward-tag">${iconSvg(done ? 'check' : 'gift', 'inline-ico')} ${
-                    done ? 'Unlocked: ' : 'Unlocks: '
-                  }${esc(c.reward)}</div>`
-                : ''
-            }
-          </div>
-        </div>
-      `;
-    })
-    .join('');
+  const rowsHtml =
+    filtered.length > 0
+      ? filtered
+          .map((c) => {
+            const done = completed.has(c.id);
+            return `
+              <div class="contract-row ${done ? 'is-done' : ''}">
+                <div class="contract-ico">${iconSvg(done ? 'check' : 'crown', 'inline-ico')}</div>
+                <div class="contract-body">
+                  <div class="contract-head">
+                    <strong>${esc(c.name)}</strong>
+                    <span class="contract-tier-tag">${esc(c.tier)}</span>
+                  </div>
+                  <p>${esc(c.desc)}</p>
+                  ${
+                    c.reward
+                      ? `<div class="contract-reward-tag">${iconSvg(done ? 'check' : 'gift', 'inline-ico')} ${
+                          done ? 'Unlocked: ' : 'Unlocks: '
+                        }${esc(c.reward)}</div>`
+                      : ''
+                  }
+                </div>
+              </div>
+            `;
+          })
+          .join('')
+      : `<div class="endless-empty-note" style="text-align:center; padding:18px 8px;">${
+          statusFilter === 'completed'
+            ? 'No completed contracts in this tier yet.'
+            : 'All contracts in this tier are complete!'
+        }</div>`;
 
   bodyEl.innerHTML = `
     <div class="codex-summary">
       <span>Completed: <strong>${completed.size} / ${MASTERY_CONTRACTS.length}</strong></span>
       <span class="codex-total">${Math.round((completed.size / MASTERY_CONTRACTS.length) * 100)}% Mastery</span>
     </div>
+    <div class="seg-tabs">${statusTabsHtml}</div>
     <div class="codex-filter-row">${tabsHtml}</div>
     <div class="contracts-list">${rowsHtml}</div>
   `;
 
   bodyEl.querySelectorAll('[data-contract-tier]').forEach((btn) => {
     btn.addEventListener('click', () => onSwitchTier && onSwitchTier(btn.dataset.contractTier));
+  });
+  bodyEl.querySelectorAll('[data-contract-status]').forEach((btn) => {
+    btn.addEventListener('click', () => onSwitchStatus && onSwitchStatus(btn.dataset.contractStatus));
   });
 }

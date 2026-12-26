@@ -568,6 +568,9 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     fleeCount: 0,
     wastedPotions: 0,
     potionsDrankCount: 0,
+    shrinesUsed: 0,
+    maxWeaponEquipped: starterAtk || 0,
+    bossesSlainInRun: 0,
     barehandedKills: 0,
     cleanWeaponStreak: 0,
     maxCleanWeaponStreak: 0,
@@ -732,6 +735,7 @@ export function resolveCard(state, cardId, options = {}) {
       next.discard.push(next.weapon.card, ...next.weapon.slain);
     }
     next.weapon = { card, slain: [] };
+    next.maxWeaponEquipped = Math.max(next.maxWeaponEquipped || 0, card.value || 0);
     next.lastEvent = {
       type: 'weapon',
       card,
@@ -778,6 +782,7 @@ export function resolveCard(state, cardId, options = {}) {
     }
   } else if (card.type === 'shrine') {
     next.discard.push(card);
+    next.shrinesUsed = (next.shrinesUsed || 0) + 1;
     if (options.shrineChoice === 'reforge') {
       if (next.weapon) {
         const boosted = Math.min(10, next.weapon.card.value + 2);
@@ -854,6 +859,7 @@ export function resolveCard(state, cardId, options = {}) {
 
     if (card.isBoss && next.hp > 0) {
       next.bossDefeated = true;
+      next.bossesSlainInRun = (next.bossesSlainInRun || 0) + 1;
       if (!usedWeapon) next.bossKilledBarehanded = true;
       else if (next.weapon) next.bossKilledWithWeaponAtk = next.weapon.card.value;
     }

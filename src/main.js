@@ -1645,13 +1645,19 @@ function openArchetypesModal() {
 
 function openContractsModal() {
   let activeTier = 'all';
+  let statusFilter = 'all';
   const render = () => {
     renderContractsModal({
       bodyEl: dom.modalBody,
       profile: appState.profile,
       activeTier,
+      statusFilter,
       onSwitchTier: (tier) => {
         activeTier = tier;
+        render();
+      },
+      onSwitchStatus: (status) => {
+        statusFilter = status;
         render();
       },
     });
