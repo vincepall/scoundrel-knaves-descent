@@ -4777,3 +4777,191 @@ body[data-deck="borderless-canvas"] .play-card {
   resize: none;
   user-select: text;
 }
+
+/* Monthly Daily Calendar & Sunday Class Showcase */
+.daily-showcase-box {
+  margin: 10px 0 8px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(234, 185, 92, 0.55);
+  background: linear-gradient(180deg, rgba(66, 42, 18, 0.42), rgba(24, 16, 12, 0.72));
+}
+
+.daily-showcase-box p {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #e6d8c0;
+}
+
+.daily-calendar-box {
+  margin: 10px 0;
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(212, 168, 92, 0.25);
+  background: rgba(12, 9, 18, 0.72);
+}
+
+.daily-cal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #d6c3a5;
+  margin-bottom: 6px;
+}
+
+.daily-cal-count {
+  color: #eab95c;
+}
+
+.daily-cal-dow,
+.daily-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.daily-cal-dow {
+  margin-bottom: 4px;
+}
+
+.daily-cal-dow span {
+  text-align: center;
+  font-size: 9px;
+  font-weight: 800;
+  color: #8a7c6a;
+}
+
+.daily-cal-cell {
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #9e9180;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.daily-cal-cell.is-pad {
+  background: transparent;
+  border-color: transparent;
+}
+
+.daily-cal-cell.is-future {
+  opacity: 0.35;
+}
+
+.daily-cal-cell.is-today {
+  border-color: rgba(234, 185, 92, 0.85);
+  color: #fff3da;
+}
+
+.daily-cal-cell.is-done {
+  background: linear-gradient(180deg, rgba(234, 185, 92, 0.34), rgba(146, 98, 28, 0.38));
+  border-color: rgba(234, 185, 92, 0.8);
+  color: #fff4d4;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 190, 0.25);
+}
+
+/* Weekly Bounties */
+.weekly-bounties-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.weekly-bounty-card {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(212, 168, 92, 0.28);
+  background: linear-gradient(180deg, rgba(28, 21, 36, 0.92), rgba(14, 10, 20, 0.96));
+}
+
+.weekly-bounty-card.is-done {
+  border-color: rgba(140, 240, 190, 0.5);
+  background: linear-gradient(180deg, rgba(18, 44, 34, 0.72), rgba(12, 22, 20, 0.92));
+}
+
+.weekly-bounty-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #fff3da;
+}
+
+.weekly-bounty-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 5px;
+  border: 1px solid rgba(212, 168, 92, 0.4);
+  background: rgba(20, 14, 24, 0.85);
+  color: #eab95c;
+  white-space: nowrap;
+}
+
+.weekly-bounty-card.is-done .weekly-bounty-pill {
+  border-color: rgba(140, 240, 190, 0.5);
+  color: #8cf0be;
+}
+
+.weekly-bounty-desc {
+  margin: 5px 0 8px;
+  font-size: 12px;
+  color: #bfb09a;
+}
+
+.weekly-progress-track {
+  height: 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.weekly-progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #b87c24, #f0c46c);
+  transition: width 0.25s ease;
+}
+
+.weekly-bounty-card.is-done .weekly-progress-fill {
+  background: linear-gradient(90deg, #2d8a61, #7be6b4);
+}
+
+/* Defeat Progress Saved Box */
+.defeat-progress-box {
+  margin-top: 8px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(140, 200, 240, 0.32);
+  background: linear-gradient(180deg, rgba(18, 28, 42, 0.65), rgba(12, 16, 26, 0.85));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.defeat-progress-head {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #9fd4f5;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.defeat-progress-line {
+  font-size: 12px;
+  color: #d6e4f0;
+  line-height: 1.35;
+}

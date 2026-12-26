@@ -13,7 +13,15 @@ import {
   calculateScore,
   MAX_HP,
 } from '../src/game/engine.js';
-import { getDailyDealConfig, evaluateContracts, getMasteryTarget } from '../src/data/endgame.js';
+import {
+  DAILY_MODIFIERS,
+  getDailyDealConfig,
+  evaluateContracts,
+  getMasteryTarget,
+  getIsoWeekKey,
+  getWeeklyBounties,
+  evaluateWeeklyBounties,
+} from '../src/data/endgame.js';
 import { DUNGEONS, CARD_DECKS, BACKGROUNDS, HUD_THEMES, isUnlocked } from '../src/data/catalog.js';
 
 test('standard deck has exactly 44 cards with no red face cards or red aces', () => {
@@ -335,4 +343,51 @@ test('balanced archetypes, daily deal determinism, mastery targets, and contract
   assert.ok(newly.some((c) => c.id === 'c-first-blood'));
   assert.ok(newly.some((c) => c.id === 'c-no-waste'));
   assert.ok(newly.some((c) => c.id === 'c-brink'));
+});
+
+test('18 daily pacts, sunday class showcase, and rotating weekly bounties work accurately', () => {
+  assert.equal(DAILY_MODIFIERS.length, 18);
+
+  // Saturday (2026-12-26) is strictly Classic Scoundrel
+  const sat = getDailyDealConfig('2026-12-26');
+  assert.equal(sat.isSundayShowcase, false);
+  assert.equal(sat.archetypeId, 'scoundrel');
+
+  // Sunday (2026-12-27) is a Sunday Class Showcase locked to a non-Scoundrel class worldwide
+  const sun = getDailyDealConfig('2026-12-27');
+  assert.equal(sun.isSundayShowcase, true);
+  assert.notEqual(sun.archetypeId, 'scoundrel');
+  const sunRun = createNewRun(sun.dungeonId, sun.seed, { dailyDeal: sun, archetypeId: 'scoundrel' });
+  assert.equal(sunRun.archetypeId, sun.archetypeId);
+  assert.equal(sunRun.dailySundayShowcase, true);
+
+  // Weekly Bounties are deterministic per ISO week and award a Crown when all 3 complete
+  const wk = getIsoWeekKey(new Date('2026-12-26T12:00:00Z'));
+  assert.equal(wk, '2026-W52');
+  const bList = getWeeklyBounties(wk);
+  assert.equal(bList.length, 3);
+  const prof = { weeklyCrowns: 0, weeklyBounties: null };
+  const res = evaluateWeeklyBounties(
+    prof,
+    {
+      status: 'won',
+      monstersSlain: 40,
+      bossesSlainInRun: 2,
+      barehandedKills: 15,
+      shrinesUsed: 5,
+      usedUndo: false,
+      hp: 18,
+      fleesUsed: 0,
+      potionsWasted: 0,
+      isDailyDeal: true,
+      isEndless: true,
+      waveNumber: 3,
+      archetypeId: bList[2].id.startsWith('wb-class-') ? bList[2].id.replace('wb-class-', '') : 'scoundrel',
+    },
+    { isTutorial: false },
+    wk
+  );
+  assert.equal(res.newlyCompleted.length, 3);
+  assert.equal(res.earnedCrown, true);
+  assert.equal(prof.weeklyCrowns, 1);
 });

@@ -38,6 +38,8 @@ export function getDefaultProfile() {
     dailyBestScores: {},
     dailyStreak: 0,
     lastDailyDate: null,
+    weeklyBounties: null,
+    weeklyCrowns: 0,
     tutorialPrompted: false,
     tutorialCompleted: false,
   };

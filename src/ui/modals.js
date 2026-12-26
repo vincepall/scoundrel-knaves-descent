@@ -25,6 +25,9 @@ import {
   isArchetypeUnlocked,
   MASTERY_CONTRACTS,
   getMasteryTarget,
+  getIsoWeekKey,
+  getWeeklyBounties,
+  ensureWeeklyBountiesState,
 } from '../data/endgame.js';
 import { iconSvg } from './icons.js';
 
@@ -509,6 +512,8 @@ export function renderResultModal({
   runState,
   newUnlocks,
   newContracts = [],
+  weeklyResult = null,
+  defeatProgressLines = [],
   endlessBoard = null,
   endlessEntryId = null,
   isNewEndlessRecord = false,
@@ -540,6 +545,30 @@ export function renderResultModal({
               `
             )
             .join('')}
+        </div>
+      `
+      : '';
+
+  const bountiesHtml =
+    weeklyResult && (weeklyResult.newlyCompleted?.length > 0 || weeklyResult.earnedCrown)
+      ? `
+        <div class="result-contracts-box is-bounty">
+          <div class="result-contracts-head">${iconSvg('crown', 'inline-ico')} ${
+            weeklyResult.earnedCrown ? 'All 3 Weekly Bounties Cleared! (+1 Crown)' : 'Weekly Bounty Completed!'
+          }</div>
+          ${weeklyResult.newlyCompleted
+            .map((b) => `<div class="result-contract-line"><strong>${esc(b.name)}</strong> <span class="result-contract-reward">(${esc(b.desc)})</span></div>`)
+            .join('')}
+        </div>
+      `
+      : '';
+
+  const defeatProgressHtml =
+    !won && Array.isArray(defeatProgressLines) && defeatProgressLines.length > 0
+      ? `
+        <div class="defeat-progress-box">
+          <div class="defeat-progress-head">${iconSvg('sparkle', 'inline-ico')} Progress Saved</div>
+          ${defeatProgressLines.map((line) => `<div class="defeat-progress-line">${esc(line)}</div>`).join('')}
         </div>
       `
       : '';
@@ -647,8 +676,10 @@ export function renderResultModal({
       </div>
 
       ${statsGridHtml}
+      ${bountiesHtml}
       ${contractsHtml}
       ${unlockHtml}
+      ${defeatProgressHtml}
       ${leaderboardHtml}
 
       ${
@@ -716,6 +747,7 @@ export function renderResultModal({
       </div>
       ${storyEpilogueHtml}
       ${statsGridHtml}
+      ${bountiesHtml}
       ${contractsHtml}
       ${unlockHtml}
       <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:10px; margin-top:4px;">
@@ -1068,10 +1100,53 @@ export function renderStoryModal({ bodyEl, profile, onWatchCinematic, onWatchCh2
 
 export function renderDailyDealModal({ bodyEl, profile, dailyConfig, onStartDaily, onShareDaily }) {
   const dungeon = getDungeonById(dailyConfig.dungeonId);
-  const completedToday = (profile.dailyDealsCompleted || []).includes(dailyConfig.dateKey);
+  const completedSet = new Set(profile.dailyDealsCompleted || []);
+  const completedToday = completedSet.has(dailyConfig.dateKey);
   const todayBest = profile.dailyBestScores?.[dailyConfig.dateKey] || null;
   const streak = profile.dailyStreak || 0;
-  const totalDone = (profile.dailyDealsCompleted || []).length;
+  const totalDone = completedSet.size;
+
+  // Build Monthly Daily Calendar (UTC)
+  const [yStr, mStr, dStr] = dailyConfig.dateKey.split('-');
+  const year = Number(yStr);
+  const monthIdx = Number(mStr) - 1;
+  const todayDay = Number(dStr);
+  const firstDow = (new Date(Date.UTC(year, monthIdx, 1)).getUTCDay() + 6) % 7; // Mon=0..Sun=6
+  const daysInMonth = new Date(Date.UTC(year, monthIdx + 1, 0)).getUTCDate();
+  const monthLabel = new Date(Date.UTC(year, monthIdx, 1)).toLocaleString('en-US', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  let monthClears = 0;
+  const calCells = [];
+  for (let i = 0; i < firstDow; i++) {
+    calCells.push('<span class="daily-cal-cell is-pad"></span>');
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    const key = `${yStr}-${mStr}-${String(day).padStart(2, '0')}`;
+    const isDone = completedSet.has(key);
+    if (isDone) monthClears++;
+    const isToday = day === todayDay;
+    const isFuture = day > todayDay;
+    const cls = ['daily-cal-cell', isDone ? 'is-done' : '', isToday ? 'is-today' : '', isFuture ? 'is-future' : '']
+      .filter(Boolean)
+      .join(' ');
+    calCells.push(`<span class="${cls}" title="${esc(key)}${isDone ? ' · Cleared' : ''}">${day}</span>`);
+  }
+
+  const showcaseHtml = dailyConfig.isSundayShowcase && dailyConfig.archetype
+    ? `
+      <div class="daily-showcase-box">
+        <div class="daily-mod-kicker">${iconSvg(dailyConfig.archetype.icon, 'inline-ico')} Sunday Class Showcase: ${esc(dailyConfig.archetype.name)}</div>
+        <p>${esc(dailyConfig.archetype.upside)} <span style="color:#e8a4ad;">(${esc(dailyConfig.archetype.downside)})</span></p>
+      </div>
+    `
+    : '';
+
+  const fairNote = dailyConfig.isSundayShowcase && dailyConfig.archetype
+    ? `Sunday Showcase! Every player worldwide plays today's exact seed locked to ${dailyConfig.archetype.name} (even if not yet unlocked) with Campaign Relics suppressed.`
+    : 'Every player worldwide gets the exact same shuffled deck and Pact today. Played strictly as Classic Scoundrel with Campaign Relics suppressed for fair competition.';
 
   bodyEl.innerHTML = `
     <div class="daily-deal-card">
@@ -1081,6 +1156,7 @@ export function renderDailyDealModal({ bodyEl, profile, dailyConfig, onStartDail
       </div>
       <h3 class="daily-dungeon-name">${esc(dungeon.name)}</h3>
       <div class="daily-dungeon-sub">${esc(dungeon.subtitle)} · Seed <strong>${esc(dailyConfig.seed)}</strong></div>
+      ${showcaseHtml}
       <div class="daily-mod-box">
         <div class="daily-mod-kicker">${iconSvg('sparkle', 'inline-ico')} Today’s Pact: ${esc(dailyConfig.modifier.name)}</div>
         <p>${esc(dailyConfig.modifier.summary)}</p>
@@ -1090,7 +1166,15 @@ export function renderDailyDealModal({ bodyEl, profile, dailyConfig, onStartDail
         <div><strong>${todayBest !== null ? todayBest.toLocaleString() : '—'}</strong>Best Score</div>
         <div><strong>${totalDone}</strong>Total Cleared</div>
       </div>
-      <p class="daily-hint">Every player worldwide gets the exact same shuffled deck and Pact today. Played strictly as Classic Scoundrel with Campaign Relics suppressed for fair competition.</p>
+      <div class="daily-calendar-box">
+        <div class="daily-cal-head">
+          <span>${esc(monthLabel)}</span>
+          <span class="daily-cal-count">${monthClears} / ${daysInMonth} cleared</span>
+        </div>
+        <div class="daily-cal-dow"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+        <div class="daily-cal-grid">${calCells.join('')}</div>
+      </div>
+      <p class="daily-hint">${esc(fairNote)}</p>
       <div class="daily-actions-col" style="display:flex; flex-direction:column; gap:8px;">
         <button type="button" class="primary-btn" data-action="start-daily" style="width:100%;">
           ${completedToday ? 'Replay Today’s Daily Deal' : 'Enter Daily Deal'}
@@ -1113,6 +1197,44 @@ export function renderDailyDealModal({ bodyEl, profile, dailyConfig, onStartDail
   if (shareDailyBtn && onShareDaily) {
     shareDailyBtn.addEventListener('click', () => onShareDaily(dailyConfig, dungeon, todayBest, streak));
   }
+}
+
+export function renderWeeklyBountiesModal({ bodyEl, profile }) {
+  const weekKey = getIsoWeekKey();
+  const wb = ensureWeeklyBountiesState(profile, weekKey);
+  const bounties = getWeeklyBounties(weekKey);
+  const completedSet = new Set(wb.completed || []);
+  const doneCount = bounties.filter((b) => completedSet.has(b.id)).length;
+  const crowns = profile.weeklyCrowns || 0;
+
+  const cardsHtml = bounties
+    .map((b) => {
+      const done = completedSet.has(b.id);
+      const cur = done ? b.target : Math.min(b.target, Number(wb.progress?.[b.id] || 0));
+      const pct = Math.round((cur / b.target) * 100);
+      return `
+        <div class="weekly-bounty-card ${done ? 'is-done' : ''}">
+          <div class="weekly-bounty-top">
+            <strong>${iconSvg(done ? 'check' : 'flame', 'inline-ico')} ${esc(b.name)}</strong>
+            <span class="weekly-bounty-pill">${done ? 'Cleared' : `${cur} / ${b.target}`}</span>
+          </div>
+          <p class="weekly-bounty-desc">${esc(b.desc)}</p>
+          <div class="weekly-progress-track">
+            <div class="weekly-progress-fill" style="width:${pct}%;"></div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  bodyEl.innerHTML = `
+    <div class="codex-summary">
+      <span>Week <strong>${esc(weekKey)}</strong> · ${doneCount}/3 Done</span>
+      <span class="codex-total">${iconSvg('crown', 'inline-ico')} ${crowns} Crown${crowns === 1 ? '' : 's'}</span>
+    </div>
+    <p class="daily-hint" style="margin:0 0 10px;">Three fresh Bounties rotate every Monday (00:00 UTC). Clear all 3 in a week to earn a Weekly Crown on your Knave’s Record.</p>
+    <div class="weekly-bounties-list">${cardsHtml}</div>
+  `;
 }
 
 export function renderArchetypesModal({ bodyEl, profile, onSelectArchetype }) {
@@ -1307,6 +1429,8 @@ export function renderCareerStatsModal({ bodyEl, profile }) {
       <div class="career-stat-box"><strong>${codexFound} / ${CODEX_ENTRIES.length}</strong><span>Bestiary Found</span></div>
       <div class="career-stat-box"><strong>${masteredCount}</strong><span>Gilded Masteries</span></div>
       <div class="career-stat-box"><strong>${(profile.dailyDealsCompleted || []).length}</strong><span>Dailies Cleared</span></div>
+      <div class="career-stat-box"><strong>${profile.weeklyCrowns || 0}</strong><span>Weekly Crowns</span></div>
+      <div class="career-stat-box"><strong>${(profile.archetypesWon || []).length} / ${ARCHETYPES.length}</strong><span>Classes Won</span></div>
       <div class="career-stat-box"><strong>${esc(favArch.name.replace(/^The /, ''))}</strong><span>Favorite Class</span></div>
     </div>
   `;

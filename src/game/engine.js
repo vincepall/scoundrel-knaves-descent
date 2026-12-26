@@ -426,7 +426,11 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
   const relics = !puristMode && !dungeon.isEndless && !options.dailyDeal && options.relics ? options.relics : null;
   const dailyMod = options.dailyDeal?.modifier || null;
   const archetypeId =
-    puristMode || dungeon.isTutorial || options.dailyDeal ? 'scoundrel' : options.archetypeId || 'scoundrel';
+    puristMode || dungeon.isTutorial
+      ? 'scoundrel'
+      : options.dailyDeal
+      ? options.dailyDeal.archetypeId || 'scoundrel'
+      : options.archetypeId || 'scoundrel';
 
   const bonusHp = relics?.bonusMaxHp || 0;
   const archHpDelta = archetypeId === 'alchemist' ? -2 : archetypeId === 'gambler' ? -4 : 0;
@@ -542,6 +546,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     archetypeId,
     reforgeUsed: false,
     isDailyDeal: Boolean(options.dailyDeal),
+    dailySundayShowcase: Boolean(options.dailyDeal?.isSundayShowcase),
     dailyDateKey: options.dailyDeal?.dateKey || null,
     dailyModifier: dailyMod ? { ...dailyMod } : null,
     hardcoreRun: Boolean(options.hardcoreRun),

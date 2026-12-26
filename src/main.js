@@ -10,13 +10,20 @@ import {
   isChapter2Unlocked,
   getActiveLoreRelics,
 } from './data/catalog.js';
-import { CODEX_ENTRIES } from './data/codexLore.js';
+import { CODEX_ENTRIES, getCodexRarity } from './data/codexLore.js';
 import { STORY_SEALS, CHAPTER2_CINEMATIC_SCENES, CHAPTER2_RELICS } from './data/storyLore.js';
 import {
+  ARCHETYPES,
+  isArchetypeUnlocked,
   getDailyDealConfig,
   getArchetypeById,
   MASTERY_CONTRACTS,
   evaluateContracts,
+  getMasteryTarget,
+  getIsoWeekKey,
+  getWeeklyBounties,
+  ensureWeeklyBountiesState,
+  evaluateWeeklyBounties,
 } from './data/endgame.js';
 import { playStoryCinematic } from './ui/cinematic.js';
 import {
@@ -89,6 +96,7 @@ import {
   renderCodexModal,
   renderStoryModal,
   renderDailyDealModal,
+  renderWeeklyBountiesModal,
   renderArchetypesModal,
   renderContractsModal,
   renderCareerStatsModal,
@@ -1060,8 +1068,45 @@ function handleRunFinished(runState) {
     (appState.profile.lifetimeMonstersSlain || 0) + (runState.monstersSlain || 0);
   const dungeonObj = getDungeonById(runState.dungeonId);
   const newContracts = evaluateContracts(appState.profile, runState, dungeonObj);
-  if (newContracts.length > 0) {
+  const weeklyResult = evaluateWeeklyBounties(appState.profile, runState, dungeonObj);
+  if (newContracts.length > 0 || weeklyResult.newlyCompleted.length > 0) {
     setTimeout(() => playSfx('unlock', appState.profile.soundEnabled), 500);
+  }
+
+  // Build encouraging "Progress Saved" lines for Defeat modal
+  const defeatProgressLines = [];
+  if (runState.status !== 'won' && !dungeonObj?.isTutorial) {
+    if ((runState.monstersSlain || 0) > 0) {
+      // Find closest un-Gilded monster in the Bestiary
+      let closest = null;
+      let bestRatio = -1;
+      for (const e of CODEX_ENTRIES) {
+        if (e.category !== 'monsters') continue;
+        const kills = (appState.profile.defeatedMonsters || {})[e.id] || 0;
+        const target = getMasteryTarget(getCodexRarity(e));
+        if (kills > 0 && kills < target) {
+          const ratio = kills / target;
+          if (ratio > bestRatio) {
+            bestRatio = ratio;
+            closest = { name: e.name, kills, target };
+          }
+        }
+      }
+      defeatProgressLines.push(
+        closest
+          ? `+${runState.monstersSlain} Bestiary kills saved · Closest Gilded: ${closest.name} (${closest.kills}/${closest.target})`
+          : `+${runState.monstersSlain} monster kills saved to your Bestiary & Knave’s Record`
+      );
+    }
+    for (const prog of weeklyResult.progressed || []) {
+      defeatProgressLines.push(`Weekly Bounty — ${prog.bounty.name}: ${prog.current}/${prog.target}`);
+    }
+    const nextLockedArch = ARCHETYPES.find((a) => !isArchetypeUnlocked(a, appState.profile));
+    if (nextLockedArch && nextLockedArch.unlock?.type === 'dungeonsCleared') {
+      defeatProgressLines.push(
+        `Next Class — ${nextLockedArch.name}: ${appState.profile.dungeonsCleared || 0}/${nextLockedArch.unlock.count} dungeons cleared`
+      );
+    }
   }
 
   if (appState.profile.bestScore === null || runState.score > appState.profile.bestScore) {
@@ -1092,6 +1137,8 @@ function handleRunFinished(runState) {
         runState,
         newUnlocks,
         newContracts,
+        weeklyResult,
+        defeatProgressLines,
         endlessBoard: endlessMeta?.board || null,
         endlessEntryId: endlessMeta?.entryId || null,
         isNewEndlessRecord: Boolean(endlessMeta?.isNewRecord),
@@ -1246,7 +1293,15 @@ function renderPopupMenu() {
       </button>
     `;
   } else if (tab === 'progress') {
+    const wbState = ensureWeeklyBountiesState(appState.profile);
+    const wbList = getWeeklyBounties(wbState.weekKey);
+    const wbDone = wbList.filter((b) => (wbState.completed || []).includes(b.id)).length;
     bodyHtml = `
+      <button type="button" class="popup-item" data-menu="bounties">
+        ${iconSvg('flame', 'menu-ico')}
+        <span>Weekly Bounties</span>
+        <span class="menu-pill is-gold">${wbDone}/3</span>
+      </button>
       <button type="button" class="popup-item" data-menu="contracts">
         ${iconSvg('trophy', 'menu-ico')}
         <span>Mastery Contracts</span>
@@ -1424,6 +1479,11 @@ function renderPopupMenu() {
       if (action === 'daily') {
         setMenuOpen(false);
         openDailyDealModal();
+        return;
+      }
+      if (action === 'bounties') {
+        setMenuOpen(false);
+        openWeeklyBountiesModal();
         return;
       }
       if (action === 'contracts') {
@@ -1713,13 +1773,19 @@ function openRunModifiersModal(run) {
   }
   blocks.push(`
     <div class="rule-block">
-      <h3>${iconSvg(arch.icon, 'inline-ico')} Active Class: ${esc(arch.name)}</h3>
+      <h3>${iconSvg(arch.icon, 'inline-ico')} ${run.dailySundayShowcase ? 'Sunday Class Showcase' : 'Active Class'}: ${esc(arch.name)}</h3>
       <p style="color:#9be8b8; margin-bottom:4px;">+ ${esc(arch.upside)}</p>
       <p style="color:#e8a4ad;">− ${esc(arch.downside)}</p>
     </div>
   `);
   openModal('run-mods', 'Active Run Rules', () => {
     dom.modalBody.innerHTML = blocks.join('');
+  });
+}
+
+function openWeeklyBountiesModal() {
+  openModal('bounties', 'Weekly Bounties', () => {
+    renderWeeklyBountiesModal({ bodyEl: dom.modalBody, profile: appState.profile });
   });
 }
 
@@ -1771,7 +1837,8 @@ function openDailyDealModal() {
       },
       onShareDaily: async (cfg, dungeon, bestScore, streak) => {
         const scorePart = bestScore !== null ? `Score: ${bestScore.toLocaleString()} pts` : 'Cleared';
-        const text = `Scoundrel: Knave's Descent — Daily Deal (${cfg.dateKey})\n${dungeon.name} · Pact: ${cfg.modifier.name}\n${scorePart} · Streak: ${streak} · Seed: ${cfg.seed}`;
+        const classPart = cfg.isSundayShowcase && cfg.archetype ? ` · Class: ${cfg.archetype.name}` : '';
+        const text = `Scoundrel: Knave's Descent — Daily Deal (${cfg.dateKey})\n${dungeon.name} · Pact: ${cfg.modifier.name}${classPart}\n${scorePart} · Streak: ${streak} · Seed: ${cfg.seed}`;
         if (navigator.share) {
           try {
             await navigator.share({ title: "Scoundrel: Knave's Descent — Daily Deal", text });

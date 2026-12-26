@@ -124,7 +124,86 @@ export const DAILY_MODIFIERS = [
     overrideShrines: 0,
     overrideBossPower: 15,
   },
+  {
+    id: 'gilded-vanguard',
+    name: 'Gilded Vanguard',
+    summary: 'Starter Blade ATK 6 · Boss +3 Power',
+    overrideStarterAtk: 6,
+    bossPowerBonus: 3,
+  },
+  {
+    id: 'barren-cup',
+    name: 'Barren Cup',
+    summary: 'Potions heal -1 HP · +3 Max HP · +20% Score',
+    potionBonus: -1,
+    maxHpDelta: 3,
+    scoreBonusMult: 1.2,
+  },
+  {
+    id: 'sacred-pilgrimage',
+    name: 'Sacred Pilgrimage',
+    summary: '+2 Extra Shrines · Face Cards (J–A) +2 Power',
+    shrineBonus: 2,
+    faceCardBonus: 2,
+  },
+  {
+    id: 'bare-knuckle-pact',
+    name: 'Bare-Knuckle Pact',
+    summary: 'Unarmed Start · Barehanded takes -2 dmg',
+    overrideStarterAtk: 0,
+    barehandedPenalty: -2,
+  },
+  {
+    id: 'titan-vitality',
+    name: 'Titan Vitality',
+    summary: '+6 Max HP · No Shrines · Boss +2 Power',
+    maxHpDelta: 6,
+    overrideShrines: 0,
+    bossPowerBonus: 2,
+  },
+  {
+    id: 'royal-court',
+    name: 'Royal Court',
+    summary: 'Face Cards (J–A) +2 Power · Starter Blade ATK 5 · +15% Score',
+    faceCardBonus: 2,
+    overrideStarterAtk: 5,
+    scoreBonusMult: 1.15,
+  },
+  {
+    id: 'cautious-delve',
+    name: 'Cautious Delve',
+    summary: '+1 Extra Shrine · +2 Max HP · Barehanded takes +2 dmg',
+    shrineBonus: 1,
+    maxHpDelta: 2,
+    barehandedPenalty: 2,
+  },
+  {
+    id: 'scarlet-gauntlet',
+    name: 'Scarlet Gauntlet',
+    summary: 'Cannot Flee · Potions heal +2 HP · +20% Score',
+    noFlee: true,
+    potionBonus: 2,
+    scoreBonusMult: 1.2,
+  },
+  {
+    id: 'knaves-wager',
+    name: "Knave's Wager",
+    summary: '-3 Max HP · +1 Extra Shrine · +30% Score',
+    maxHpDelta: -3,
+    shrineBonus: 1,
+    scoreBonusMult: 1.3,
+  },
+  {
+    id: 'rust-and-ruin',
+    name: 'Rust & Ruin',
+    summary: 'Unarmed Start · Potions heal +3 HP · Boss +1 Power',
+    overrideStarterAtk: 0,
+    potionBonus: 3,
+    bossPowerBonus: 1,
+  },
 ];
+
+const SUNDAY_SHOWCASE_CLASSES = ['alchemist', 'brawler', 'runesmith', 'gambler'];
 
 const DAILY_DUNGEON_POOL = [
   'sunscorched-necropolis',
@@ -158,13 +237,31 @@ export function getTodayUtcKey(now = new Date()) {
 export function getDailyDealConfig(dateKey = getTodayUtcKey()) {
   const h = hashDateKey(`scoundrel-daily:${dateKey}`);
   const dungeonId = DAILY_DUNGEON_POOL[h % DAILY_DUNGEON_POOL.length];
-  const modifier = DAILY_MODIFIERS[(h >>> 8) % DAILY_MODIFIERS.length];
+  const parsed = new Date(`${dateKey}T00:00:00Z`);
+  const isSundayShowcase = !Number.isNaN(parsed.getTime()) && parsed.getUTCDay() === 0;
+  const weekNum = Math.floor(parsed.getTime() / (7 * 86400000));
+  const archetypeId = isSundayShowcase
+    ? SUNDAY_SHOWCASE_CLASSES[((weekNum % SUNDAY_SHOWCASE_CLASSES.length) + SUNDAY_SHOWCASE_CLASSES.length) % SUNDAY_SHOWCASE_CLASSES.length]
+    : 'scoundrel';
+
+  // Filter out redundant Pacts on Sunday Class Showcases (e.g. noFlee with Runesmith, starter blade with Brawler)
+  const eligibleMods = isSundayShowcase
+    ? DAILY_MODIFIERS.filter((m) => {
+        if (archetypeId === 'runesmith' && m.noFlee) return false;
+        if (archetypeId === 'brawler' && (m.overrideStarterAtk > 0 || m.barehandedPenalty < 0)) return false;
+        return true;
+      })
+    : DAILY_MODIFIERS;
+  const modifier = eligibleMods[(h >>> 8) % eligibleMods.length];
   const seed = `D${dateKey.replaceAll('-', '')}`;
   return {
     dateKey,
     seed,
     dungeonId,
     modifier,
+    isSundayShowcase,
+    archetypeId,
+    archetype: getArchetypeById(archetypeId),
   };
 }
 
@@ -356,4 +453,109 @@ export function getMasteryTarget(rarity = 'common') {
   if (rarity === 'boss' || rarity === 'mythic') return 8;
   if (rarity === 'rare') return 12;
   return 20; // common
+}
+
+// ==================== 5. ROTATING WEEKLY BOUNTIES (UTC ISO WEEK) ====================
+export function getIsoWeekKey(now = new Date()) {
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+export const WEEKLY_BOUNTY_SLOTS = {
+  combat: [
+    { id: 'wb-slay-35', name: 'Cull the Dark', desc: 'Slay 35 monsters across any runs.', target: 35, unit: 'slain' },
+    { id: 'wb-bosses-2', name: 'Crown Taker', desc: 'Defeat 2 Dungeon Bosses across any runs.', target: 2, unit: 'bosses' },
+    { id: 'wb-bare-12', name: 'Iron Knuckles', desc: 'Slay 12 monsters barehanded across any runs.', target: 12, unit: 'slain' },
+    { id: 'wb-shrines-4', name: 'Pilgrim’s Path', desc: 'Use 4 Sanctuary Shrines across any runs.', target: 4, unit: 'shrines' },
+  ],
+  feat: [
+    { id: 'wb-no-undo', name: 'No Regrets', desc: 'Win any dungeon without using Undo.', target: 1, unit: 'win' },
+    { id: 'wb-healthy-14', name: 'Unscathed', desc: 'Win any dungeon with 14+ HP remaining.', target: 1, unit: 'win' },
+    { id: 'wb-no-flee', name: 'Hold the Line', desc: 'Win any dungeon without fleeing once.', target: 1, unit: 'win' },
+    { id: 'wb-clean-win', name: 'Pure Alchemy', desc: 'Win any dungeon without wasting a 2nd potion.', target: 1, unit: 'win' },
+  ],
+  mode: [
+    { id: 'wb-daily-clear', name: 'Daily Challenger', desc: 'Clear a Universal Daily Deal this week.', target: 1, unit: 'clear' },
+    { id: 'wb-rift-wave2', name: 'Rift Explorer', desc: 'Reach Wave 2 or deeper in The Unbound Rift.', target: 1, unit: 'run' },
+    { id: 'wb-class-alchemist', name: 'Tonic Trial', desc: 'Win any dungeon as The Alchemist.', target: 1, unit: 'win' },
+    { id: 'wb-class-brawler', name: 'Fist Trial', desc: 'Win any dungeon as The Brawler.', target: 1, unit: 'win' },
+    { id: 'wb-class-runesmith', name: 'Anvil Trial', desc: 'Win any dungeon as The Runesmith.', target: 1, unit: 'win' },
+    { id: 'wb-class-gambler', name: 'Fate Trial', desc: 'Win any dungeon as The Gambler.', target: 1, unit: 'win' },
+  ],
+};
+
+export function getWeeklyBounties(weekKey = getIsoWeekKey()) {
+  const h = hashDateKey(`scoundrel-weekly:${weekKey}`);
+  const a = WEEKLY_BOUNTY_SLOTS.combat[h % WEEKLY_BOUNTY_SLOTS.combat.length];
+  const b = WEEKLY_BOUNTY_SLOTS.feat[(h >>> 6) % WEEKLY_BOUNTY_SLOTS.feat.length];
+  const c = WEEKLY_BOUNTY_SLOTS.mode[(h >>> 12) % WEEKLY_BOUNTY_SLOTS.mode.length];
+  return [a, b, c];
+}
+
+export function ensureWeeklyBountiesState(profile, weekKey = getIsoWeekKey()) {
+  if (!profile.weeklyBounties || profile.weeklyBounties.weekKey !== weekKey) {
+    profile.weeklyBounties = {
+      weekKey,
+      progress: {},
+      completed: [],
+      crownClaimed: false,
+    };
+  }
+  return profile.weeklyBounties;
+}
+
+export function evaluateWeeklyBounties(profile, runState, dungeon, weekKey = getIsoWeekKey()) {
+  const wb = ensureWeeklyBountiesState(profile, weekKey);
+  const bounties = getWeeklyBounties(weekKey);
+  const completedSet = new Set(wb.completed || []);
+  const newlyCompleted = [];
+  const progressed = [];
+  const isRealRun = runState && !dungeon?.isTutorial;
+  const won = isRealRun && runState.status === 'won';
+
+  if (isRealRun) {
+    for (const b of bounties) {
+      const prev = Number(wb.progress[b.id] || 0);
+      let delta = 0;
+      if (b.id === 'wb-slay-35') delta = runState.monstersSlain || 0;
+      else if (b.id === 'wb-bosses-2') delta = (runState.bossesSlainInRun || 0) + (!runState.isEndless && runState.bossDefeated ? 1 : 0);
+      else if (b.id === 'wb-bare-12') delta = runState.barehandedKills || 0;
+      else if (b.id === 'wb-shrines-4') delta = runState.shrinesUsed || 0;
+      else if (b.id === 'wb-no-undo' && won && !runState.usedUndo) delta = 1;
+      else if (b.id === 'wb-healthy-14' && won && (runState.hp || 0) >= 14) delta = 1;
+      else if (b.id === 'wb-no-flee' && won && (runState.fleesUsed || 0) === 0) delta = 1;
+      else if (b.id === 'wb-clean-win' && won && (runState.potionsWasted || 0) === 0) delta = 1;
+      else if (b.id === 'wb-daily-clear' && won && runState.isDailyDeal) delta = 1;
+      else if (b.id === 'wb-rift-wave2' && runState.isEndless && (runState.waveNumber || 1) >= 2) delta = 1;
+      else if (b.id === 'wb-class-alchemist' && won && runState.archetypeId === 'alchemist') delta = 1;
+      else if (b.id === 'wb-class-brawler' && won && runState.archetypeId === 'brawler') delta = 1;
+      else if (b.id === 'wb-class-runesmith' && won && runState.archetypeId === 'runesmith') delta = 1;
+      else if (b.id === 'wb-class-gambler' && won && runState.archetypeId === 'gambler') delta = 1;
+
+      if (delta > 0 && !completedSet.has(b.id)) {
+        const nextVal = Math.min(b.target, prev + delta);
+        wb.progress[b.id] = nextVal;
+        if (nextVal >= b.target) {
+          completedSet.add(b.id);
+          newlyCompleted.push(b);
+        } else if (nextVal > prev) {
+          progressed.push({ bounty: b, current: nextVal, target: b.target });
+        }
+      }
+    }
+  }
+
+  wb.completed = [...completedSet];
+  let earnedCrown = false;
+  if (!wb.crownClaimed && bounties.every((b) => completedSet.has(b.id))) {
+    wb.crownClaimed = true;
+    profile.weeklyCrowns = (profile.weeklyCrowns || 0) + 1;
+    earnedCrown = true;
+  }
+
+  return { weekKey, bounties, newlyCompleted, progressed, earnedCrown };
 }
