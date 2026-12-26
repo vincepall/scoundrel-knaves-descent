@@ -28,6 +28,7 @@ export function getDefaultProfile() {
     numericFaceCards: false,
     puristMode: false,
     allowUndo: true,
+    deckTrackerEnabled: true,
     discoveredArt: [],
     defeatedMonsters: {},
     endlessLeaderboard: [],
@@ -37,6 +38,7 @@ export function getDefaultProfile() {
     dailyDealsCompleted: [],
     dailyBestScores: {},
     dailyStreak: 0,
+    dailyStreakShields: 0,
     lastDailyDate: null,
     weeklyBounties: null,
     weeklyCrowns: 0,
@@ -150,27 +152,45 @@ export function recordEndlessRun(profile, runState) {
 }
 
 export function recordDailyDealWin(profile, dateKey, score = 0) {
-  if (!dateKey) return;
+  if (!dateKey) return { shieldUsed: false, earnedShield: false };
   if (!Array.isArray(profile.dailyDealsCompleted)) profile.dailyDealsCompleted = [];
   if (!profile.dailyBestScores || typeof profile.dailyBestScores !== 'object') profile.dailyBestScores = {};
 
   const prevScore = profile.dailyBestScores[dateKey] || 0;
   if (score > prevScore) profile.dailyBestScores[dateKey] = score;
 
+  let shieldUsed = false;
+  let earnedShield = false;
+
   if (!profile.dailyDealsCompleted.includes(dateKey)) {
     profile.dailyDealsCompleted.push(dateKey);
-    // Compute consecutive UTC day streak
+    // Compute consecutive UTC day streak (with 1-day Streak Shield protection)
     const prev = profile.lastDailyDate;
     if (prev) {
       const prevMs = Date.parse(`${prev}T00:00:00Z`);
       const curMs = Date.parse(`${dateKey}T00:00:00Z`);
       const diffDays = Math.round((curMs - prevMs) / 86400000);
-      profile.dailyStreak = diffDays === 1 ? (profile.dailyStreak || 0) + 1 : 1;
+      if (diffDays === 1) {
+        profile.dailyStreak = (profile.dailyStreak || 0) + 1;
+      } else if (diffDays === 2 && (profile.dailyStreakShields || 0) > 0) {
+        profile.dailyStreakShields = Math.max(0, (profile.dailyStreakShields || 0) - 1);
+        profile.dailyStreak = (profile.dailyStreak || 0) + 1;
+        shieldUsed = true;
+      } else {
+        profile.dailyStreak = 1;
+      }
     } else {
       profile.dailyStreak = 1;
     }
     profile.lastDailyDate = dateKey;
+
+    // Award 1 Streak Shield every 7 Daily Deal clears (max 2 stored)
+    if (profile.dailyDealsCompleted.length % 7 === 0 && (profile.dailyStreakShields || 0) < 2) {
+      profile.dailyStreakShields = (profile.dailyStreakShields || 0) + 1;
+      earnedShield = true;
+    }
   }
+  return { shieldUsed, earnedShield };
 }
 
 export function loadLastPlayed() {

@@ -11,10 +11,14 @@ import {
   previewMonsterDamage,
   useRunesmithReforge,
   calculateScore,
+  getActiveRoomBossPassive,
+  getEffectiveMonsterPower,
+  getDeckBreakdown,
   MAX_HP,
 } from '../src/game/engine.js';
 import {
   DAILY_MODIFIERS,
+  BOSS_PASSIVES,
   getDailyDealConfig,
   evaluateContracts,
   getMasteryTarget,
@@ -22,6 +26,7 @@ import {
   getWeeklyBounties,
   evaluateWeeklyBounties,
 } from '../src/data/endgame.js';
+import { recordDailyDealWin } from '../src/game/storage.js';
 import { DUNGEONS, CARD_DECKS, BACKGROUNDS, HUD_THEMES, isUnlocked } from '../src/data/catalog.js';
 
 test('standard deck has exactly 44 cards with no red face cards or red aces', () => {
@@ -390,4 +395,53 @@ test('18 daily pacts, sunday class showcase, and rotating weekly bounties work a
   assert.equal(res.newlyCompleted.length, 3);
   assert.equal(res.earnedCrown, true);
   assert.equal(prof.weeklyCrowns, 1);
+});
+
+test('all 11 boss passives, weapon combo chains, draw pile breakdown, and streak shields work accurately', () => {
+  assert.equal(Object.keys(BOSS_PASSIVES).length, 11);
+
+  // Boss passives: Drowned Warden blocks Flee; Ignis adds +2 barehanded dmg; Star-Eater buffs other monsters +1
+  const wardenRun = createNewRun('sunken-reliquary', 'WARDEN1');
+  wardenRun.room[0] = { id: 'boss-w', suit: 'spades', value: 14, rank: 'A', type: 'monster', isBoss: true, bossId: 'drowned-warden', bossName: 'The Drowned Warden' };
+  assert.equal(getActiveRoomBossPassive(wardenRun)?.name, 'Abyssal Undertow');
+  assert.equal(canFlee(wardenRun), false);
+
+  // Purist Mode disables Boss passives
+  const puristWarden = createNewRun('sunken-reliquary', 'WARDEN1', { puristMode: true });
+  puristWarden.room[0] = { id: 'boss-w', suit: 'spades', value: 14, rank: 'A', type: 'monster', isBoss: true, bossId: 'drowned-warden', bossName: 'The Drowned Warden' };
+  assert.equal(getActiveRoomBossPassive(puristWarden), null);
+
+  // Star-Eater buffs other monsters by +1 Power
+  const starRun = createNewRun('astral-observatory', 'STAR1');
+  starRun.room[0] = { id: 'boss-s', suit: 'spades', value: 16, rank: '16', type: 'monster', isBoss: true, bossId: 'star-eater', bossName: 'The Star-Eater' };
+  const grunt = { id: 'g1', suit: 'clubs', value: 6, rank: '6', type: 'monster', isBoss: false };
+  starRun.room[1] = grunt;
+  assert.equal(getEffectiveMonsterPower(starRun, grunt), 7);
+
+  // Weapon Combo Chain awards bonus score at 2+ consecutive weapon kills
+  let chainRun = createNewRun('whispering-crypt', 'CHAIN1');
+  chainRun.weapon = { card: { id: 'w10', suit: 'diamonds', value: 10, rank: '10', type: 'weapon' }, slain: [] };
+  chainRun.room[0] = { id: 'm9', suit: 'spades', value: 9, rank: '9', type: 'monster' };
+  chainRun.room[1] = { id: 'm6', suit: 'clubs', value: 6, rank: '6', type: 'monster' };
+  chainRun = resolveCard(chainRun, 'm9', { mode: 'weapon' }).state;
+  assert.equal(chainRun.weaponChain, 1);
+  assert.equal(chainRun.comboScoreBonus, 0);
+  chainRun = resolveCard(chainRun, 'm6', { mode: 'weapon' }).state;
+  assert.equal(chainRun.weaponChain, 2);
+  assert.ok(chainRun.comboScoreBonus >= 50);
+
+  // Draw Pile breakdown counts remaining deck cards without exposing order
+  const bd = getDeckBreakdown(chainRun);
+  assert.equal(bd.total, bd.monsters + bd.weapons + bd.potions + bd.shrines);
+
+  // Daily Streak Shield preserves streak across a 1-day gap and awards at 7 clears
+  const prof = { dailyDealsCompleted: ['2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-06'], dailyBestScores: {}, dailyStreak: 6, dailyStreakShields: 0, lastDailyDate: '2026-12-06' };
+  const r7 = recordDailyDealWin(prof, '2026-12-07', 250);
+  assert.equal(r7.earnedShield, true);
+  assert.equal(prof.dailyStreakShields, 1);
+  // Skip Dec 8, play Dec 9 -> Shield saves the streak!
+  const r9 = recordDailyDealWin(prof, '2026-12-09', 260);
+  assert.equal(r9.shieldUsed, true);
+  assert.equal(prof.dailyStreak, 8);
+  assert.equal(prof.dailyStreakShields, 0);
 });

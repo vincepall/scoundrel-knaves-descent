@@ -38,6 +38,9 @@ import {
   getCardsRemainingCount,
   previewMonsterDamage,
   useRunesmithReforge,
+  getActiveRoomBossPassive,
+  getEffectiveMonsterPower,
+  getDeckBreakdown,
 } from './game/engine.js';
 import {
   loadProfile,
@@ -168,10 +171,19 @@ function showToast(msg) {
 }
 
 function applyCosmetics() {
-  document.body.dataset.deck = appState.profile.selectedDeck || 'gilded-arcana';
-  document.body.dataset.bg = appState.profile.selectedBackground || 'torchlit-vault';
-  document.body.dataset.hud = appState.profile.selectedHud || 'gilded-arcana';
-  fx.setTheme(document.body.dataset.bg);
+  const validDeck = CARD_DECKS.some((d) => d.id === appState.profile.selectedDeck)
+    ? appState.profile.selectedDeck
+    : CARD_DECKS[0].id;
+  const validBg = BACKGROUNDS.some((b) => b.id === appState.profile.selectedBackground)
+    ? appState.profile.selectedBackground
+    : BACKGROUNDS[0].id;
+  const validHud = HUD_THEMES.some((h) => h.id === appState.profile.selectedHud)
+    ? appState.profile.selectedHud
+    : HUD_THEMES[0].id;
+  document.body.dataset.deck = validDeck;
+  document.body.dataset.bg = validBg;
+  document.body.dataset.hud = validHud;
+  fx.setTheme(validBg);
   if (appState.menuOpen) renderPopupMenu();
 }
 
@@ -392,24 +404,48 @@ function renderGameTable() {
       )}<span class="mod-chip-label">${esc(activeArchShort)}</span></button>`
     : '';
 
+  const activeBossPassive = getActiveRoomBossPassive(run);
+  const bossInRoom = (run.room || []).find((c) => c && c.isBoss);
+  if (dom.gameView) {
+    if (bossInRoom) {
+      const d = getDungeonById(run.dungeonId);
+      dom.gameView.dataset.bossAura = d?.biome || 'throne';
+    } else {
+      delete dom.gameView.dataset.bossAura;
+    }
+  }
+  const bossPassiveChipHtml = activeBossPassive
+    ? `<button type="button" class="meta-chip is-boss-passive" data-action="inspect-run-mods" title="${esc(activeBossPassive.name)}: ${esc(activeBossPassive.summary)}">${iconSvg('crown', 'meta-ico')}</button>`
+    : '';
+  const deckTrackerOn = appState.profile.deckTrackerEnabled !== false;
+  const deckChipTag = deckTrackerOn ? 'button' : 'span';
+  const deckChipAttrs = deckTrackerOn
+    ? 'type="button" class="meta-chip is-deck-btn" data-action="inspect-deck" title="View remaining cards in Draw Pile"'
+    : 'class="meta-chip"';
+
   dom.encounterMeta.innerHTML = run.isEndless
     ? `
+      ${bossPassiveChipHtml}
       ${activeModChipHtml}
       ${gamblerPeekHtml}
       <span class="meta-chip endless-score-chip">${iconSvg('trophy', 'meta-ico')} ${Number(run.score || 0).toLocaleString()}</span>
-      <span class="meta-chip" id="deck-stack-chip">${iconSvg('infinity', 'meta-ico')} W${run.waveNumber || 1}</span>
+      <${deckChipTag} ${deckChipAttrs} id="deck-stack-chip">${iconSvg('infinity', 'meta-ico')} W${run.waveNumber || 1}</${deckChipTag}>
       ${pipsHtml}
     `
     : `
+      ${bossPassiveChipHtml}
       ${activeModChipHtml}
       ${gamblerPeekHtml}
       <span class="meta-chip">Enc ${run.roomNumber}</span>
-      <span class="meta-chip" id="deck-stack-chip">${iconSvg('cards', 'meta-ico')} ${remaining}</span>
+      <${deckChipTag} ${deckChipAttrs} id="deck-stack-chip">${iconSvg('cards', 'meta-ico')} ${remaining}</${deckChipTag}>
       ${pipsHtml}
     `;
 
-  dom.encounterMeta.querySelector('[data-action="inspect-run-mods"]')?.addEventListener('click', () => {
-    openRunModifiersModal(run);
+  dom.encounterMeta.querySelectorAll('[data-action="inspect-run-mods"]').forEach((el) => {
+    el.addEventListener('click', () => openRunModifiersModal(run));
+  });
+  dom.encounterMeta.querySelector('[data-action="inspect-deck"]')?.addEventListener('click', () => {
+    openDeckBreakdownModal(run);
   });
 
   // Track newly discovered artwork for the Bestiary & Armory Codex
@@ -511,12 +547,18 @@ function renderGameTable() {
       : '';
 
     if (card.type === 'monster') {
-      const canUseWep = canUseWeaponOnMonster(run.weapon, card, run.archetypeId);
+      const effPower = getEffectiveMonsterPower(run, card);
+      const displayMonsterRank =
+        effPower !== card.value
+          ? `${effPower}`
+          : displayRank;
+      const canUseWep = canUseWeaponOnMonster(run.weapon, card, run.archetypeId, run);
       const wepDmg = canUseWep ? previewMonsterDamage(run, card, true) : null;
       const bareDmg = previewMonsterDamage(run, card, false);
-      const step = run.archetypeId === 'brawler' ? 2 : 1;
-      const nextMax = Math.max(0, card.value - step);
+      const step = (run.archetypeId === 'brawler' ? 2 : 1) + (activeBossPassive?.extraMaxDecay || 0);
+      const nextMax = Math.max(0, effPower - step);
       const curMax = getWeaponMaxTarget(run.weapon, run.archetypeId);
+      const carryoverCls = run.carryoverCardId === card.id ? 'is-carryover' : '';
 
       let wepMain = 'No Blade';
       let wepSub = 'Equip ♦';
@@ -540,7 +582,7 @@ function renderGameTable() {
 
       slotsHtml.push(`
         <div
-          class="play-card type-monster ${rarityCardCls}"
+          class="play-card type-monster ${rarityCardCls} ${carryoverCls}"
           data-card-id="${esc(card.id)}"
         >
           <div class="card-scene-wrap">
@@ -550,8 +592,8 @@ function renderGameTable() {
           <div class="card-foil" aria-hidden="true"></div>
 
           <div class="card-top-overlay">
-            <div class="card-power-shield">
-              <span class="card-power-num">${esc(displayRank)}</span>
+            <div class="card-power-shield ${effPower > card.value ? 'is-buffed' : ''}">
+              <span class="card-power-num">${esc(displayMonsterRank)}</span>
               ${getSuitSvg(card.suit)}
             </div>
             <div class="card-top-name ${rarityNameCls}" title="${esc(cardName)}">
@@ -601,7 +643,10 @@ function renderGameTable() {
         } else {
           const archHealDelta = run.archetypeId === 'alchemist' ? -2 : 0;
           const dailyHealBonus = run.dailyModifier?.potionBonus || 0;
-          const rawHeal = Math.max(1, card.value + archHealDelta + dailyHealBonus);
+          const bossPotionDelta = activeBossPassive?.potionDelta || 0;
+          const rawHeal = activeBossPassive?.suppressPotions
+            ? 1
+            : Math.max(1, card.value + archHealDelta + dailyHealBonus + bossPotionDelta);
           const healAmt = Math.min(run.maxHp - run.hp, rawHeal);
           statTone = 'tone-heal';
           statHtml =
@@ -611,10 +656,11 @@ function renderGameTable() {
         }
       }
 
+      const carryoverCls = run.carryoverCardId === card.id ? 'is-carryover' : '';
       slotsHtml.push(`
         <button
           type="button"
-          class="play-card type-${card.type} ${isTutCard ? 'tutorial-pulse' : ''}"
+          class="play-card type-${card.type} ${isTutCard ? 'tutorial-pulse' : ''} ${carryoverCls}"
           data-card-id="${esc(card.id)}"
           data-mode="single"
           aria-label="${esc(cardName)} ${esc(displayRank)} ${esc(card.suit)}"
@@ -710,9 +756,12 @@ function updateSlideFleeState(fleeAllowed, run) {
       ? `${iconSvg('flee', 'btn-ico')}<span>Flee Encounter</span>`
       : `<span>Slide to Flee</span><span class="slide-chevrons" aria-hidden="true"><span>›</span><span>›</span><span>›</span></span>`;
   } else {
+    const bossNoFlee = Boolean(getActiveRoomBossPassive(run)?.noFlee);
     const reason =
       run.archetypeId === 'runesmith' || run.dailyModifier?.noFlee
         ? 'Iron Oath · No Flee'
+        : bossNoFlee
+        ? 'Boss Aura · No Flee'
         : run.fledLastRoom
         ? 'Fled Last Encounter'
         : 'Encounter Engaged';
@@ -735,6 +784,7 @@ function triggerBossEntrance(bossCard, run) {
   const artSrc = getCardArtPath(bossCard);
   const quote = run.boss?.quote || 'Your fate is sealed.';
   const title = bossCard.bossTitle || run.boss?.title || 'Dungeon Sovereign';
+  const passive = getActiveRoomBossPassive(run);
   dom.bossEntrance.innerHTML = `
     <div class="boss-entrance-card">
       <img class="boss-entrance-portrait" src="${esc(artSrc)}" alt="${esc(bossCard.bossName || 'Boss')}" />
@@ -743,6 +793,11 @@ function triggerBossEntrance(bossCard, run) {
         <div class="boss-entrance-name">${esc(bossCard.bossName || 'Dungeon Boss')}</div>
         <div class="boss-entrance-title">${esc(title)}</div>
         <div class="boss-entrance-quote">“${esc(quote)}”</div>
+        ${
+          passive
+            ? `<div class="boss-entrance-passive">${iconSvg('sparkle', 'inline-ico')} <strong>${esc(passive.name)}:</strong> ${esc(passive.summary)}</div>`
+            : ''
+        }
       </div>
     </div>
   `;
@@ -907,6 +962,10 @@ function executeCard(cardId, options) {
     playSfx('potion', appState.profile.soundEnabled);
     triggerHaptic(15, appState.profile.hapticsEnabled);
     fx.spawnBurst(x, y, 'potion');
+    if (ev.deltaHp > 0) pulseHeal();
+    spawnFloatingCallout(x, y, ev.deltaHp > 0 ? `+${ev.deltaHp} HP` : 'FULL HP', 'heal');
+  } else if (ev?.type === 'shrine-heal') {
+    pulseHeal();
     spawnFloatingCallout(x, y, ev.deltaHp > 0 ? `+${ev.deltaHp} HP` : 'FULL HP', 'heal');
   } else if (ev?.type === 'potion-wasted') {
     playSfx('wasted', appState.profile.soundEnabled);
@@ -918,17 +977,28 @@ function executeCard(cardId, options) {
     const ptsTag = result.state.isEndless && ev.killPoints ? ` · +${ev.killPoints}` : '';
     if (ev.damage > 0) {
       setTimeout(() => playSfx('hit', appState.profile.soundEnabled), 90);
-      pulseDamage();
+      pulseDamage(ev.damage >= 8 || ev.isBoss);
       spawnFloatingCallout(x, y, `-${ev.damage} HP${ptsTag}`, 'dmg');
     } else {
       triggerHaptic(18, appState.profile.hapticsEnabled);
       spawnFloatingCallout(x, y, `SLAIN!${ptsTag}`, 'safe');
     }
+    if (ev.chainBonus > 0 && ev.weaponChain >= 2) {
+      setTimeout(() => {
+        playSfx('unlock', appState.profile.soundEnabled);
+        spawnFloatingCallout(
+          x,
+          Math.max(90, y - 34),
+          `${ev.weaponChain}× BLADE CHAIN +${ev.chainBonus}!`,
+          'chain'
+        );
+      }, 140);
+    }
   } else if (ev?.type === 'combat-bare') {
     recordMonsterDefeat(ev.card);
     playSfx('hit', appState.profile.soundEnabled);
     fx.spawnBurst(x, y, 'hit');
-    pulseDamage();
+    pulseDamage(ev.damage >= 8 || ev.isBoss);
     const ptsTag = result.state.isEndless && ev.killPoints ? ` · +${ev.killPoints}` : '';
     spawnFloatingCallout(x, y, `-${ev.damage} HP${ptsTag}`, 'dmg');
   }
@@ -957,11 +1027,22 @@ function recordMonsterDefeat(card) {
   saveProfile(appState.profile);
 }
 
-function pulseDamage() {
-  triggerHaptic([28, 30, 28], appState.profile.hapticsEnabled);
+function pulseDamage(heavy = false) {
+  triggerHaptic(heavy ? [40, 35, 50] : [28, 30, 28], appState.profile.hapticsEnabled);
   dom.hudPanel.classList.remove('shake-hit');
   void dom.hudPanel.offsetWidth;
   dom.hudPanel.classList.add('shake-hit');
+  if (heavy && dom.gameView) {
+    dom.gameView.classList.remove('heavy-hit-flash');
+    void dom.gameView.offsetWidth;
+    dom.gameView.classList.add('heavy-hit-flash');
+  }
+}
+
+function pulseHeal() {
+  dom.hudPanel.classList.remove('pulse-heal');
+  void dom.hudPanel.offsetWidth;
+  dom.hudPanel.classList.add('pulse-heal');
 }
 
 function animateCardsToDeck(onDone) {
@@ -1055,7 +1136,12 @@ function handleRunFinished(runState) {
         }
       }
       if (runState.isDailyDeal && runState.dailyDateKey) {
-        recordDailyDealWin(appState.profile, runState.dailyDateKey, runState.score);
+        const shieldRes = recordDailyDealWin(appState.profile, runState.dailyDateKey, runState.score);
+        if (shieldRes?.shieldUsed) {
+          setTimeout(() => showToast(`Streak Shield saved your ${appState.profile.dailyStreak}-day streak!`), 900);
+        } else if (shieldRes?.earnedShield) {
+          setTimeout(() => showToast('Earned +1 Daily Streak Shield!'), 900);
+        }
       }
     }
     playSfx('win', appState.profile.soundEnabled);
@@ -1403,6 +1489,11 @@ function renderPopupMenu() {
         <span>Card Ranks</span>
         <span class="menu-pill is-gold">${numericOn ? '11–14' : 'J, Q, K, A'}</span>
       </button>
+      <button type="button" class="popup-item popup-toggle" data-menu="deck-tracker">
+        ${iconSvg('codex', 'menu-ico')}
+        <span>Draw Pile Tracker</span>
+        <span class="menu-pill ${appState.profile.deckTrackerEnabled !== false ? 'is-on' : ''}">${appState.profile.deckTrackerEnabled !== false ? 'On' : 'Off'}</span>
+      </button>
       <div class="popup-divider"></div>
       <button type="button" class="popup-item" data-menu="backup">
         ${iconSvg('save', 'menu-ico')}
@@ -1517,6 +1608,18 @@ function renderPopupMenu() {
           appState.profile.puristMode
             ? 'Purist Mode On: Classic 44-card rules (next run)'
             : 'Adventure Mode On: Shrines & Starter Blades enabled'
+        );
+        return;
+      }
+      if (action === 'deck-tracker') {
+        appState.profile.deckTrackerEnabled = appState.profile.deckTrackerEnabled === false;
+        saveProfile(appState.profile);
+        renderPopupMenu();
+        if (appState.view === 'game' && appState.activeRun) renderGameTable();
+        showToast(
+          appState.profile.deckTrackerEnabled
+            ? 'Draw Pile Tracker enabled (tap deck count to inspect)'
+            : 'Draw Pile Tracker disabled'
         );
         return;
       }
@@ -1762,9 +1865,42 @@ function openSavesModal(mode = 'both') {
   openModal('saves', title, render);
 }
 
+function openDeckBreakdownModal(run) {
+  const b = getDeckBreakdown(run);
+  openModal('deck-breakdown', 'Draw Pile Remaining', () => {
+    dom.modalBody.innerHTML = `
+      <p class="daily-hint" style="margin:0 0 10px;">Remaining cards unseen in the deck (order stays hidden). You can disable this tracker in <strong>Settings</strong>.</p>
+      <div class="career-grid">
+        <div class="career-stat-box"><strong>${b.monsters}</strong><span>Monsters (♠/♣)</span></div>
+        <div class="career-stat-box"><strong>${b.weapons}</strong><span>Weapons (♦)</span></div>
+        <div class="career-stat-box"><strong>${b.potions}</strong><span>Potions (♥)</span></div>
+        <div class="career-stat-box"><strong>${b.shrines}</strong><span>Shrines (✦)</span></div>
+      </div>
+      <div class="rule-block" style="margin-top:10px; text-align:center;">
+        <strong>${b.total}</strong> total cards in deck · ${
+          b.bossInDeck
+            ? '<span style="color:#ff9ba8;">Dungeon Boss still lurks below!</span>'
+            : run.boss && !run.bossDefeated
+            ? '<span style="color:#ffe28a;">Dungeon Boss is on the table!</span>'
+            : '<span style="color:#8cf0be;">No Boss remaining in deck.</span>'
+        }
+      </div>
+    `;
+  });
+}
+
 function openRunModifiersModal(run) {
   const arch = getArchetypeById(run.archetypeId);
+  const bossPassive = getActiveRoomBossPassive(run);
   const blocks = [];
+  if (bossPassive) {
+    blocks.push(`
+      <div class="rule-block" style="border-color:rgba(232,68,92,0.55);">
+        <h3 style="color:#ff9ba8;">${iconSvg('crown', 'inline-ico')} Boss Aura: ${esc(bossPassive.name)}</h3>
+        <p>${esc(bossPassive.summary)}</p>
+      </div>
+    `);
+  }
   if (run.isDailyDeal && run.dailyModifier) {
     blocks.push(`
       <div class="rule-block">

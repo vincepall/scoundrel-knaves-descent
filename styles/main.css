@@ -5077,3 +5077,222 @@ body[data-deck="borderless-canvas"] .play-card {
   color: #ffe28a;
   font-size: 11px;
 }
+
+/* Weapon Chain Chip, Boss Passive Chip, & Draw Pile Button */
+.slain-chip.is-chain {
+  border-color: rgba(234, 185, 92, 0.72);
+  background: rgba(146, 94, 22, 0.38);
+  color: #ffe28a;
+  font-weight: 800;
+}
+
+.meta-chip.is-boss-passive {
+  cursor: pointer;
+  color: #ff9ba8;
+  border-color: rgba(232, 68, 92, 0.7);
+  background: rgba(110, 18, 34, 0.52);
+  animation: bossChipPulse 2.2s ease-in-out infinite;
+}
+
+.meta-chip.is-deck-btn {
+  cursor: pointer;
+  border-color: rgba(212, 168, 92, 0.44);
+}
+
+.meta-chip.is-deck-btn:hover {
+  border-color: rgba(234, 185, 92, 0.8);
+  color: #fff3da;
+}
+
+.card-power-shield.is-buffed {
+  border-color: rgba(232, 68, 92, 0.9);
+  box-shadow: 0 0 10px rgba(232, 68, 92, 0.6);
+}
+
+.card-power-shield.is-buffed .card-power-num {
+  color: #ff9ba8;
+}
+
+.boss-entrance-passive {
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(110, 18, 34, 0.55);
+  border: 1px solid rgba(232, 68, 92, 0.55);
+  font-size: 11px;
+  color: #ffd6dc;
+  line-height: 1.35;
+}
+
+.boss-codex-passive {
+  margin: 6px 0 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(110, 18, 34, 0.42);
+  border: 1px solid rgba(232, 68, 92, 0.48);
+  font-size: 12px;
+  color: #ffd6dc;
+  line-height: 1.4;
+}
+
+.daily-shield-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #9fd4f5;
+  background: rgba(24, 52, 84, 0.55);
+  border: 1px solid rgba(120, 186, 238, 0.48);
+}
+
+/* Combat Juice: Heavy Hit Flash, Heal Pulse, Carryover Slide, Chain Callout */
+@keyframes heavyHitShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-5px, 2px, 0); }
+  40% { transform: translate3d(5px, -2px, 0); }
+  60% { transform: translate3d(-3px, 1px, 0); }
+  80% { transform: translate3d(3px, -1px, 0); }
+}
+
+.game-view.heavy-hit-flash {
+  animation: heavyHitShake 0.34s ease-out;
+  box-shadow: inset 0 0 85px rgba(220, 32, 58, 0.62);
+}
+
+@keyframes healBarGlow {
+  0% { filter: brightness(1); }
+  45% { filter: brightness(1.45) drop-shadow(0 0 12px rgba(240, 200, 96, 0.85)); }
+  100% { filter: brightness(1); }
+}
+
+.hud-panel.pulse-heal .hp-bar-fill {
+  animation: healBarGlow 0.55s ease-out;
+}
+
+@keyframes carryoverSlide {
+  from {
+    transform: translate3d(14px, 0, 0) scale(0.96);
+    box-shadow: 0 0 20px rgba(234, 185, 92, 0.55);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.play-card.is-carryover {
+  animation: carryoverSlide 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.floating-callout.tone-chain {
+  color: #ffe89e;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 12px rgba(234, 185, 92, 0.9), 0 0 22px rgba(196, 120, 16, 0.75);
+}
+
+/* Boss Room Atmosphere & Breathing Boss Aura */
+@keyframes bossChipPulse {
+  0%, 100% { box-shadow: 0 0 0 rgba(232, 68, 92, 0); }
+  50% { box-shadow: 0 0 10px rgba(232, 68, 92, 0.65); }
+}
+
+@keyframes bossCardAura {
+  0%, 100% { box-shadow: 0 0 18px rgba(232, 68, 92, 0.38), 0 10px 24px rgba(0, 0, 0, 0.72); }
+  50% { box-shadow: 0 0 32px rgba(234, 185, 92, 0.62), 0 0 18px rgba(232, 68, 92, 0.55); }
+}
+
+.play-card.is-boss {
+  animation: bossCardAura 2.8s ease-in-out infinite;
+}
+
+.game-view[data-boss-aura] {
+  transition: box-shadow 0.45s ease;
+}
+
+.game-view[data-boss-aura="foundry"] { box-shadow: inset 0 0 90px rgba(232, 92, 24, 0.34); }
+.game-view[data-boss-aura="throne"] { box-shadow: inset 0 0 95px rgba(210, 28, 56, 0.38); }
+.game-view[data-boss-aura="spire"],
+.game-view[data-boss-aura="eclipse"] { box-shadow: inset 0 0 95px rgba(138, 72, 224, 0.34); }
+.game-view[data-boss-aura="reliquary"] { box-shadow: inset 0 0 90px rgba(26, 164, 152, 0.3); }
+.game-view[data-boss-aura="ossuary"] { box-shadow: inset 0 0 90px rgba(48, 168, 96, 0.28); }
+.game-view[data-boss-aura="necropolis"] { box-shadow: inset 0 0 90px rgba(224, 168, 46, 0.32); }
+
+/* Live Preview Card in Customize Themes */
+.customize-live-preview {
+  margin: 8px 0 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 168, 92, 0.42);
+  background-size: cover;
+  background-position: center;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.clp-hud {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background-size: 100% 100%;
+  background-color: rgba(14, 10, 20, 0.85);
+  border: 1px solid rgba(212, 168, 92, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff3da;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.clp-card-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.clp-card {
+  position: relative;
+  width: 54px;
+  height: 76px;
+  border-radius: 7px;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid rgba(212, 168, 92, 0.45);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+}
+
+.clp-art,
+.clp-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.clp-frame {
+  object-fit: fill;
+}
+
+.clp-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: #e6d8c0;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+
+.clp-kicker {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #eab95c;
+}

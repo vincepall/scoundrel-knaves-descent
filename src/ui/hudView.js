@@ -34,26 +34,40 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
     : 'cap-active';
 
   let slainHtml = '<span class="slain-chip muted">Equip ♦ to arm</span>';
-  if (hasWeapon) {
-    if (runState.weapon.slain.length > 0) {
-      slainHtml = runState.weapon.slain
-        .slice(-5)
-        .map((m) => {
-          const sym = m.suit === 'spades' ? '♠' : '♣';
-          const lbl = numericFaceCards ? String(m.value) : m.rank;
-          return `<span class="slain-chip">${esc(lbl)}${sym}</span>`;
-        })
-        .join('');
-    } else {
-      slainHtml = '<span class="slain-chip muted">Fresh edge · Hits any foe</span>';
-    }
-  }
-
   const canReforge =
     runState.archetypeId === 'runesmith' &&
     !runState.reforgeUsed &&
     hasWeapon &&
     runState.weapon.slain.length > 0;
+
+  const reforgeReadyBadge =
+    runState.archetypeId === 'runesmith' &&
+    !runState.reforgeUsed &&
+    hasWeapon &&
+    runState.weapon.slain.length === 0;
+
+  if (hasWeapon) {
+    if (runState.weapon.slain.length > 0) {
+      const chainChip =
+        (runState.weaponChain || 0) >= 2
+          ? `<span class="slain-chip is-chain">${runState.weaponChain}× Chain</span>`
+          : '';
+      slainHtml =
+        chainChip +
+        runState.weapon.slain
+          .slice(-4)
+          .map((m) => {
+            const sym = m.suit === 'spades' ? '♠' : '♣';
+            const lbl = numericFaceCards ? String(m.value) : m.rank;
+            return `<span class="slain-chip">${esc(lbl)}${sym}</span>`;
+          })
+          .join('');
+    } else if (reforgeReadyBadge) {
+      slainHtml = '<span class="slain-chip is-chain">Reforge Ready</span><span class="slain-chip muted">Fresh edge</span>';
+    } else {
+      slainHtml = '<span class="slain-chip muted">Fresh edge · Hits any foe</span>';
+    }
+  }
 
   const potionStatusText =
     runState.archetypeId === 'alchemist'

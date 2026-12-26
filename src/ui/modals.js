@@ -25,6 +25,7 @@ import {
   isArchetypeUnlocked,
   MASTERY_CONTRACTS,
   DAILY_MODIFIERS,
+  getBossPassive,
   getMasteryTarget,
   getIsoWeekKey,
   getWeeklyBounties,
@@ -227,8 +228,34 @@ export function renderCustomizeModal({
     })
     .join('');
 
+  const curDeck = CARD_DECKS.find((d) => d.id === profile.selectedDeck) || CARD_DECKS[0];
+  const curBg = BACKGROUNDS.find((b) => b.id === profile.selectedBackground) || BACKGROUNDS[0];
+  const curHud = HUD_THEMES.find((h) => h.id === profile.selectedHud) || HUD_THEMES[0];
+
+  const livePreviewHtml = `
+    <div class="customize-live-preview" style="background-image:url('${esc(curBg.bgImg)}');">
+      <div class="clp-hud" style="background-image:url('${esc(curHud.hudImg)}');">
+        <span>♥ 20/20</span>
+        <span>ATK 6 · ANY</span>
+      </div>
+      <div class="clp-card-row">
+        <div class="clp-card ${curDeck.id === 'borderless-canvas' ? 'is-bare' : ''}">
+          <img class="clp-art" src="./assets/art/monster-14-0.webp" alt="" />
+          ${curDeck.frameImg && curDeck.id !== 'borderless-canvas' ? `<img class="clp-frame" src="${esc(curDeck.frameImg)}" alt="" />` : ''}
+        </div>
+        <div class="clp-meta">
+          <div class="clp-kicker">Live Preview</div>
+          <div><strong>Deck:</strong> ${esc(curDeck.name)}</div>
+          <div><strong>Table:</strong> ${esc(curBg.name)}</div>
+          <div><strong>HUD:</strong> ${esc(curHud.name)}</div>
+        </div>
+      </div>
+    </div>
+  `;
+
   bodyEl.innerHTML = `
     <div class="seg-tabs">${tabsHtml}</div>
+    ${livePreviewHtml}
     <div class="cosmetic-grid">${cardsHtml}</div>
   `;
 
@@ -420,7 +447,7 @@ export function renderRulesModal(bodyEl) {
         <ul>
           <li><strong>Mobile:</strong> Tap a Weapon/Potion to use it, tap a Monster’s <strong>Weapon</strong> or <strong>Barehanded</strong> button directly, and drag <strong>Slide to Flee</strong>.</li>
           <li><strong>PC Keyboard:</strong> <code>1–4</code> play cards (<code>Shift+1–4</code> fight barehanded), <code>Z</code> Undo, <code>F</code> Flee, <code>M</code> Map, <code>Esc</code> Menu.</li>
-          <li><strong>1-Step Undo:</strong> Rewind your last move anytime (can be disabled in Settings for Hardcore contracts; winning without Undo earns a <strong>No-Undo</strong> Share Card badge).</li>
+          <li><strong>1-Step Undo &amp; Draw Pile Tracker:</strong> Rewind your last move anytime, and tap the remaining deck count chip to view unseen Monsters, Weapons, Potions, and Shrines (both can be toggled off in <strong>Settings</strong>).</li>
         </ul>
       `,
     },
@@ -433,7 +460,16 @@ export function renderRulesModal(bodyEl) {
           <li><strong>Safe Kills:</strong> If your weapon’s <strong>DEF/ATK</strong> ≥ monster power, you take <strong>0 damage</strong>. Otherwise you take the difference (<code>Monster − Weapon</code>).</li>
           <li><strong>Strictly Descending MAX:</strong> After slaying a monster with a weapon, that weapon’s <strong>MAX</strong> drops strictly below the slain monster’s value (e.g., slaying a 10 sets MAX to 9).</li>
           <li><strong>Replacing Weapons:</strong> Equipping a new Diamond weapon discards your old one and resets MAX to <strong>ANY</strong>.</li>
+          <li><strong>Blade Combo Chain:</strong> Slaying 2+ monsters in a row with the <em>same</em> weapon awards escalating bonus points (<code>+50</code> at 2×, <code>+100</code> at 3×, <code>+175</code> at 4×, <code>+250</code> at 5×+).</li>
         </ul>
+      `,
+    },
+    {
+      tab: 'combat',
+      title: 'Boss Signature Abilities',
+      keywords: 'boss ability passive aura khepri warden ignis briar star eater crimson oathbreaker malakor seraph vaelen dealer',
+      html: `
+        <p>Every Dungeon Boss projects a unique <strong>Signature Aura</strong> while on the table (disabled in Purist Mode). Tap the crimson crown chip during a Boss fight—or inspect any Boss in the Bestiary—to view their passive.</p>
       `,
     },
     {
@@ -483,7 +519,7 @@ export function renderRulesModal(bodyEl) {
       keywords: 'daily deal pact sunday showcase calendar streak seed worldwide',
       html: `
         <ul>
-          <li><strong>Global UTC Seed:</strong> Every player worldwide gets the exact same shuffled deck and one of <strong>${DAILY_MODIFIERS.length} rotating Daily Pacts</strong> each day, tracked on your Monthly Calendar &amp; Streak.</li>
+          <li><strong>Global UTC Seed &amp; Streak Shields:</strong> Every player worldwide gets the exact same shuffled deck and one of <strong>${DAILY_MODIFIERS.length} rotating Daily Pacts</strong> each day, tracked on your Monthly Calendar &amp; Streak. Earn <strong>+1 Streak Shield</strong> every 7 clears (auto-protects your streak if you miss 1 day).</li>
           <li><strong>Mon–Sat (Classic Scoundrel):</strong> Strictly Classic Scoundrel with Campaign Relics suppressed for 100% fair competition.</li>
           <li><strong>Sunday Class Showcase:</strong> Every Sunday, all players worldwide play the same seed locked to a rotating featured Class (even if you haven’t unlocked it yet!).</li>
         </ul>
@@ -1008,6 +1044,10 @@ export function renderCodexModal({
           ? `<div class="codex-slain-pill is-slain">${iconSvg('swords', 'inline-ico')} Defeated ${kills} / ${masteryTarget}</div>`
           : `<div class="codex-slain-pill">Defeated 0 / ${masteryTarget}</div>`
         : '';
+    const bossPassive = selectedEntry.bossId ? getBossPassive(selectedEntry.bossId) : null;
+    const bossPassiveHtml = bossPassive
+      ? `<div class="boss-codex-passive">${iconSvg('crown', 'inline-ico')} <strong>${esc(bossPassive.name)}:</strong> ${esc(bossPassive.summary)}</div>`
+      : '';
     bodyEl.innerHTML = `
       <div class="codex-detail">
         <button type="button" class="metal-btn codex-back-btn" data-codex-back>
@@ -1023,6 +1063,7 @@ export function renderCodexModal({
             ${slayBadgeHtml}
           </div>
           <h3 class="codex-detail-title">${esc(selectedEntry.name)}</h3>
+          ${bossPassiveHtml}
           <p class="codex-detail-lore">${esc(selectedEntry.lore)}</p>
         </div>
       </div>
@@ -1281,6 +1322,7 @@ export function renderDailyDealModal({ bodyEl, profile, dailyConfig, onStartDail
   const completedToday = completedSet.has(dailyConfig.dateKey);
   const todayBest = profile.dailyBestScores?.[dailyConfig.dateKey] || null;
   const streak = profile.dailyStreak || 0;
+  const shields = profile.dailyStreakShields || 0;
   const totalDone = completedSet.size;
 
   // Build Monthly Daily Calendar (UTC)
@@ -1329,7 +1371,10 @@ export function renderDailyDealModal({ bodyEl, profile, dailyConfig, onStartDail
     <div class="daily-deal-card">
       <div class="daily-deal-head">
         <span class="daily-date-badge">${esc(dailyConfig.dateKey)} UTC</span>
-        <span class="daily-streak-badge">${iconSvg('flame', 'inline-ico')} Streak: ${streak}</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="daily-shield-badge" title="Streak Shields auto-protect your streak if you miss 1 day. Earned every 7 Daily clears (max 2).">${iconSvg('shield', 'inline-ico')} ${shields}/2</span>
+          <span class="daily-streak-badge">${iconSvg('flame', 'inline-ico')} Streak: ${streak}</span>
+        </div>
       </div>
       <h3 class="daily-dungeon-name">${esc(dungeon.name)}</h3>
       <div class="daily-dungeon-sub">${esc(dungeon.subtitle)} · Seed <strong>${esc(dailyConfig.seed)}</strong></div>

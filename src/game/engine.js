@@ -1,5 +1,6 @@
 // Pure Scoundrel Game Engine (44-card solo dungeon crawler + optional Boss Ace)
 import { getDungeonById, getEndlessDifficulty } from '../data/catalog.js';
+import { getBossPassive, getWeaponChainBonus } from '../data/endgame.js';
 
 export const MAX_HP = 20;
 import { TIER_POOL_SIZES } from '../ui/cardArt.js';
@@ -238,6 +239,7 @@ export function createStandardDeck(
         biome: useBiomeArt ? biome : null,
         artVariant,
         isBoss,
+        bossId: isBoss ? boss.id : null,
         bossName: isBoss ? boss.name : null,
         bossTitle: isBoss ? boss.title : null,
         bossArtKey: isBoss ? boss.artKey : null,
@@ -576,6 +578,9 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     potionsDrankCount: 0,
     weaponsEquipped: 0,
     shrinesUsed: 0,
+    weaponChain: 0,
+    comboScoreBonus: 0,
+    carryoverCardId: null,
     maxWeaponEquipped: starterAtk || 0,
     bossesSlainInRun: 0,
     barehandedKills: 0,
@@ -608,12 +613,52 @@ export function getActiveRoomCards(room) {
   return (room || []).filter(Boolean);
 }
 
+export function getActiveRoomBossPassive(state) {
+  if (!state || state.puristMode || state.isTutorial) return null;
+  const bossCard = (state.room || []).find((c) => c && c.isBoss);
+  if (!bossCard) return null;
+  const id = bossCard.bossId || state.boss?.id || null;
+  const passive = getBossPassive(id);
+  return passive ? { ...passive, bossId: id, bossName: bossCard.bossName || state.boss?.name || 'Boss' } : null;
+}
+
+export function getEffectiveMonsterPower(state, monsterCard) {
+  if (!monsterCard || monsterCard.type !== 'monster') return 0;
+  const base = Number(monsterCard.value) || 0;
+  if (monsterCard.isBoss) return base;
+  const passive = getActiveRoomBossPassive(state);
+  return base + (passive?.otherMonsterBonus || 0);
+}
+
+export function getDeckBreakdown(state) {
+  const deck = state?.deck || [];
+  let monsters = 0;
+  let weapons = 0;
+  let potions = 0;
+  let shrines = 0;
+  let bossInDeck = false;
+  for (const c of deck) {
+    if (!c) continue;
+    if (c.type === 'monster') {
+      monsters++;
+      if (c.isBoss) bossInDeck = true;
+    } else if (c.type === 'weapon') weapons++;
+    else if (c.type === 'potion') potions++;
+    else if (c.type === 'shrine') shrines++;
+  }
+  return { total: deck.length, monsters, weapons, potions, shrines, bossInDeck };
+}
+
 export function dealRoom(state) {
   const next = cloneState(state);
   // Keep fixed 4-slot array so cards never jump positions when others are cleared
   const slots = [null, null, null, null];
+  let carryoverId = null;
   for (let i = 0; i < 4; i++) {
-    if (next.room[i]) slots[i] = next.room[i];
+    if (next.room[i]) {
+      slots[i] = next.room[i];
+      carryoverId = next.room[i].id;
+    }
   }
   for (let i = 0; i < 4 && next.deck.length > 0; i++) {
     if (!slots[i]) {
@@ -621,6 +666,7 @@ export function dealRoom(state) {
     }
   }
   next.room = slots;
+  next.carryoverCardId = carryoverId;
   next.roomNumber += 1;
   next.resolvedInRoom = 0;
   next.potionUsedThisRoom = false;
@@ -633,6 +679,7 @@ export function canFlee(state) {
   if (state.status !== 'playing') return false;
   if (state.archetypeId === 'runesmith') return false;
   if (state.dailyModifier?.noFlee) return false;
+  if (getActiveRoomBossPassive(state)?.noFlee) return false;
   if (state.fledLastRoom) return false;
   if (state.resolvedInRoom > 0) return false;
   // Need a full encounter of 4 active cards and at least 1 card in deck
@@ -647,6 +694,8 @@ export function fleeRoom(state) {
   // Official rule: place all 4 encounter cards on the bottom of the deck
   next.deck.push(...getActiveRoomCards(next.room));
   next.room = [null, null, null, null];
+  next.carryoverCardId = null;
+  next.weaponChain = 0;
   next.fledLastRoom = true;
   next.fleeCount = (next.fleeCount || 0) + 1;
   next.resolvedInRoom = 0;
@@ -675,24 +724,28 @@ export function getWeaponMaxTarget(weapon, archetypeId = 'scoundrel') {
   if (!weapon) return null;
   if (!weapon.slain || weapon.slain.length === 0) return Infinity;
   const lastSlain = weapon.slain[weapon.slain.length - 1];
-  const step = archetypeId === 'brawler' ? 2 : 1;
+  const step = (archetypeId === 'brawler' ? 2 : 1) + (lastSlain.maxPenalty || 0);
   return Math.max(0, lastSlain.value - step);
 }
 
-export function canUseWeaponOnMonster(weapon, monsterCard, archetypeId = 'scoundrel') {
+export function canUseWeaponOnMonster(weapon, monsterCard, archetypeId = 'scoundrel', state = null) {
   if (!weapon || !monsterCard || monsterCard.type !== 'monster') return false;
   const maxTarget = getWeaponMaxTarget(weapon, archetypeId);
-  return monsterCard.value <= maxTarget;
+  const effPower = state ? getEffectiveMonsterPower(state, monsterCard) : monsterCard.value;
+  return effPower <= maxTarget;
 }
 
 export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
   if (!monsterCard || monsterCard.type !== 'monster') return 0;
-  if (useWeapon && canUseWeaponOnMonster(state.weapon, monsterCard, state.archetypeId)) {
-    return Math.max(0, monsterCard.value - state.weapon.card.value);
+  const effPower = getEffectiveMonsterPower(state, monsterCard);
+  if (useWeapon && canUseWeaponOnMonster(state.weapon, monsterCard, state.archetypeId, state)) {
+    return Math.max(0, effPower - state.weapon.card.value);
   }
   const brawlerBlock = state.archetypeId === 'brawler' ? 3 : 0;
   const dailyPen = state.dailyModifier?.barehandedPenalty || 0;
-  return Math.max(0, monsterCard.value - brawlerBlock + dailyPen);
+  const bossPassive = monsterCard.isBoss ? getActiveRoomBossPassive(state) : null;
+  const bossBarePen = bossPassive?.barehandedBonusDmg || 0;
+  return Math.max(0, effPower - brawlerBlock + dailyPen + bossBarePen);
 }
 
 export function useRunesmithReforge(state) {
@@ -728,8 +781,10 @@ export function resolveCard(state, cardId, options = {}) {
   }
 
   const next = cloneState(state);
+  const activeBossPassive = getActiveRoomBossPassive(state);
   const card = next.room[idx];
   next.room[idx] = null; // Leave slot empty in place so other cards never shift!
+  next.carryoverCardId = null;
   next.turnsTaken += 1;
   next.resolvedInRoom += 1;
   next.fledLastRoom = false; // Once you act in a room, you may flee the next room
@@ -742,6 +797,7 @@ export function resolveCard(state, cardId, options = {}) {
       next.discard.push(next.weapon.card, ...next.weapon.slain);
     }
     next.weapon = { card, slain: [] };
+    next.weaponChain = 0;
     next.weaponsEquipped = (next.weaponsEquipped || 0) + 1;
     next.maxWeaponEquipped = Math.max(next.maxWeaponEquipped || 0, card.value || 0);
     next.lastEvent = {
@@ -771,7 +827,10 @@ export function resolveCard(state, cardId, options = {}) {
     } else {
       const archHealDelta = next.archetypeId === 'alchemist' ? -2 : 0;
       const dailyHealBonus = next.dailyModifier?.potionBonus || 0;
-      const healAmount = Math.max(1, card.value + archHealDelta + dailyHealBonus);
+      const bossPotionDelta = activeBossPassive?.potionDelta || 0;
+      const healAmount = activeBossPassive?.suppressPotions
+        ? 1
+        : Math.max(1, card.value + archHealDelta + dailyHealBonus + bossPotionDelta);
       const prevHp = next.hp;
       next.hp = Math.min(next.maxHp, next.hp + healAmount);
       deltaHp = next.hp - prevHp;
@@ -834,25 +893,41 @@ export function resolveCard(state, cardId, options = {}) {
       };
     }
   } else if (card.type === 'monster') {
+    const effPower = getEffectiveMonsterPower(state, card);
     const wantsWeapon = options.mode !== 'barehanded';
-    const eligible = canUseWeaponOnMonster(next.weapon, card, next.archetypeId);
+    const eligible = canUseWeaponOnMonster(next.weapon, card, next.archetypeId, state);
     const usedWeapon = wantsWeapon && eligible;
 
     let damage;
+    let chainBonus = 0;
     if (usedWeapon) {
-      damage = Math.max(0, card.value - next.weapon.card.value);
-      next.weapon.slain.push(card);
+      damage = Math.max(0, effPower - next.weapon.card.value);
+      next.weapon.slain.push({
+        ...card,
+        value: effPower,
+        maxPenalty: activeBossPassive?.extraMaxDecay || 0,
+      });
       if (damage === 0) {
         next.cleanWeaponStreak = (next.cleanWeaponStreak || 0) + 1;
         next.maxCleanWeaponStreak = Math.max(next.maxCleanWeaponStreak || 0, next.cleanWeaponStreak);
       } else {
         next.cleanWeaponStreak = 0;
       }
+      if (next.hp - damage > 0) {
+        next.weaponChain = (next.weaponChain || 0) + 1;
+        chainBonus = getWeaponChainBonus(next.weaponChain, next.scoreMultiplier);
+        if (chainBonus > 0) {
+          next.comboScoreBonus = (next.comboScoreBonus || 0) + chainBonus;
+          if (next.isEndless) next.endlessScore = (next.endlessScore || 0) + chainBonus;
+        }
+      }
     } else {
       const brawlerBlock = next.archetypeId === 'brawler' ? 3 : 0;
       const dailyPen = next.dailyModifier?.barehandedPenalty || 0;
-      damage = Math.max(0, card.value - brawlerBlock + dailyPen);
+      const bossBarePen = card.isBoss ? activeBossPassive?.barehandedBonusDmg || 0 : 0;
+      damage = Math.max(0, effPower - brawlerBlock + dailyPen + bossBarePen);
       next.cleanWeaponStreak = 0;
+      next.weaponChain = 0;
       next.discard.push(card);
     }
 
@@ -860,7 +935,7 @@ export function resolveCard(state, cardId, options = {}) {
     deltaHp = -damage;
     if (next.hp > 0) {
       next.monstersSlain += 1;
-      next.monsterValueSlain = (next.monsterValueSlain || 0) + card.value;
+      next.monsterValueSlain = (next.monsterValueSlain || 0) + effPower;
       if (!usedWeapon) next.barehandedKills = (next.barehandedKills || 0) + 1;
       if (card.rarity === 'mythic') next.mythicsSlain = (next.mythicsSlain || 0) + 1;
     }
@@ -880,10 +955,12 @@ export function resolveCard(state, cardId, options = {}) {
       deltaHp,
       usedWeapon,
       isBoss: card.isBoss,
+      weaponChain: usedWeapon ? next.weaponChain || 0 : 0,
+      chainBonus,
       text: usedWeapon
         ? damage === 0
-          ? `Cleanly slew ${label} with ${next.weapon.card.rank}♦!`
-          : `Fought ${label} with ${next.weapon.card.rank}♦ (-${damage} HP).`
+          ? `Cleanly slew ${label} with ${next.weapon.card.rank}♦!${chainBonus ? ` (${next.weaponChain}× Chain +${chainBonus})` : ''}`
+          : `Fought ${label} with ${next.weapon.card.rank}♦ (-${damage} HP).${chainBonus ? ` (${next.weaponChain}× Chain +${chainBonus})` : ''}`
         : `Fought ${label} barehanded (-${damage} HP).`,
     };
   }
@@ -1027,7 +1104,7 @@ export function calculateScore(state) {
   }
 
   const mult = state.scoreMultiplier || 1.0;
-  return Math.max(0, Math.round((cardsPts + monsterPts + bossPts + victoryPts) * mult));
+  return Math.max(0, Math.round((cardsPts + monsterPts + bossPts + victoryPts) * mult) + Math.round(state.comboScoreBonus || 0));
 }
 
 export function getCardsRemainingCount(state) {

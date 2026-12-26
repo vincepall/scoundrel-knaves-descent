@@ -578,3 +578,75 @@ export function evaluateWeeklyBounties(profile, runState, dungeon, weekKey = get
 
   return { weekKey, bounties, newlyCompleted, progressed, earnedCrown };
 }
+
+// ==================== 6. UNIQUE BOSS SIGNATURE ABILITIES (ACTIVE WHILE BOSS IS ON TABLE) ====================
+export const BOSS_PASSIVES = {
+  'pharaoh-khepri': {
+    name: 'Curse of the Sands',
+    summary: 'Potions heal −2 HP while Khepri is in the room.',
+    potionDelta: -2,
+  },
+  'drowned-warden': {
+    name: 'Abyssal Undertow',
+    summary: 'Cannot Flee while The Drowned Warden is in the room.',
+    noFlee: true,
+  },
+  'ignis-ironclad': {
+    name: 'Molten Armor',
+    summary: 'Barehanded attacks against Ignis take +2 burn damage.',
+    barehandedBonusDmg: 2,
+  },
+  'briar-queen': {
+    name: 'Thorns of Decay',
+    summary: 'Slaying any monster in her room drops weapon MAX by 1 extra.',
+    extraMaxDecay: 1,
+  },
+  'star-eater': {
+    name: 'Gravity Well',
+    summary: 'Other monsters in The Star-Eater’s room gain +1 Power.',
+    otherMonsterBonus: 1,
+  },
+  'crimson-scoundrel': {
+    name: 'Sovereign’s Tax',
+    summary: 'Potions heal −2 HP & Cannot Flee while he stands before you.',
+    potionDelta: -2,
+    noFlee: true,
+  },
+  'oathbreaker-knight': {
+    name: 'Shattered Vow',
+    summary: 'Barehanded attacks against him take +2 damage.',
+    barehandedBonusDmg: 2,
+  },
+  'inquisitor-malakor': {
+    name: 'Heretic’s Brand',
+    summary: 'Potions are suppressed (heal only 1 HP) while Malakor is in the room.',
+    suppressPotions: true,
+  },
+  'bell-toller-seraph': {
+    name: 'Deafening Toll',
+    summary: 'Cannot Flee while The Bell-Toller Seraph is in the room.',
+    noFlee: true,
+  },
+  'vaelen-soulsmith': {
+    name: 'Sunder Steel',
+    summary: 'Slaying any monster in Vaelen’s room drops weapon MAX by 1 extra.',
+    extraMaxDecay: 1,
+  },
+  'dealer-of-fates': {
+    name: 'House Edge',
+    summary: 'Other monsters in his room gain +1 Power & Cannot Flee.',
+    otherMonsterBonus: 1,
+    noFlee: true,
+  },
+};
+
+export function getBossPassive(bossId) {
+  return bossId ? BOSS_PASSIVES[bossId] || null : null;
+}
+
+// ==================== 7. WEAPON COMBO CHAIN BONUS ====================
+export function getWeaponChainBonus(chainCount, scoreMultiplier = 1) {
+  if (chainCount < 2) return 0;
+  const base = chainCount === 2 ? 50 : chainCount === 3 ? 100 : chainCount === 4 ? 175 : 250;
+  return Math.round(base * (scoreMultiplier || 1));
+}
