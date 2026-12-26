@@ -58,6 +58,7 @@ export function renderCustomizeModal({
   musicOverride = null,
   onSwitchTab,
   onSelectCosmetic,
+  onInspectLocked,
   onEnableMusic,
 }) {
   const tabs = [
@@ -98,20 +99,21 @@ export function renderCustomizeModal({
           : unlocked
           ? '<span class="cosmetic-status status-available">Play</span>'
           : `<span class="cosmetic-status status-locked">${iconSvg('lock', 'inline-ico')} Locked</span>`;
+        const lockHint = unlocked ? '' : getSoundtrackUnlockText(item.id, profile);
         return `
           <button
             type="button"
             class="cosmetic-card ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'}"
             data-cosmetic-kind="music"
             data-cosmetic-id="${esc(item.id)}"
-            ${unlocked ? '' : 'disabled'}
+            data-locked="${unlocked ? '0' : '1'}"
+            data-lock-hint="${esc(lockHint)}"
+            data-item-name="${esc(item.name)}"
           >
             <div class="cosmetic-music-ico">${iconSvg(unlocked ? 'soundOn' : 'lock', 'btn-ico')}</div>
             <div class="cosmetic-info">
               <div class="cosmetic-name">${esc(item.name)}</div>
-              <div class="cosmetic-tagline">${
-                unlocked ? esc(item.tagline) : esc(getSoundtrackUnlockText(item.id, profile))
-              }</div>
+              <div class="cosmetic-tagline">${unlocked ? esc(item.tagline) : esc(lockHint)}</div>
             </div>
             ${badge}
           </button>
@@ -143,7 +145,16 @@ export function renderCustomizeModal({
     });
     bodyEl.querySelectorAll('[data-cosmetic-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (btn.disabled) return;
+        if (btn.dataset.locked === '1') {
+          if (onInspectLocked) {
+            onInspectLocked({
+              itemName: btn.dataset.itemName,
+              contractId: '',
+              hint: btn.dataset.lockHint || 'Locked',
+            });
+          }
+          return;
+        }
         onSelectCosmetic('music', btn.dataset.cosmeticId);
       });
     });
@@ -188,20 +199,23 @@ export function renderCustomizeModal({
         ? '<span class="cosmetic-status status-available">Select</span>'
         : `<span class="cosmetic-status status-locked">${iconSvg('lock', 'inline-ico')} Locked</span>`;
 
+      const lockHint = unlocked ? '' : getUnlockProgressText(item.unlock, profile);
+      const contractId = !unlocked && item.unlock?.type === 'contract' ? item.unlock.contractId : '';
       return `
         <button
           type="button"
           class="cosmetic-card ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'}"
           data-cosmetic-kind="${kind}"
           data-cosmetic-id="${esc(item.id)}"
-          ${unlocked ? '' : 'disabled'}
+          data-locked="${unlocked ? '0' : '1'}"
+          data-contract-id="${esc(contractId)}"
+          data-lock-hint="${esc(lockHint)}"
+          data-item-name="${esc(item.name)}"
         >
           ${preview}
           <div class="cosmetic-info">
             <div class="cosmetic-name">${esc(item.name)}</div>
-            <div class="cosmetic-tagline">${
-              unlocked ? esc(item.tagline) : esc(getUnlockProgressText(item.unlock, profile))
-            }</div>
+            <div class="cosmetic-tagline">${unlocked ? esc(item.tagline) : esc(lockHint)}</div>
           </div>
           ${badge}
         </button>
@@ -220,7 +234,16 @@ export function renderCustomizeModal({
 
   bodyEl.querySelectorAll('[data-cosmetic-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (btn.disabled) return;
+      if (btn.dataset.locked === '1') {
+        if (onInspectLocked) {
+          onInspectLocked({
+            itemName: btn.dataset.itemName,
+            contractId: btn.dataset.contractId || '',
+            hint: btn.dataset.lockHint || 'Locked',
+          });
+        }
+        return;
+      }
       onSelectCosmetic(btn.dataset.cosmeticKind, btn.dataset.cosmeticId);
     });
   });

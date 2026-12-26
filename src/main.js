@@ -1495,6 +1495,37 @@ function openCustomizeModal() {
         appState.customizeTab = tab;
         render();
       },
+      onInspectLocked: ({ itemName, contractId, hint }) => {
+        playSfx('card', appState.profile.soundEnabled);
+        const contract = contractId ? MASTERY_CONTRACTS.find((c) => c.id === contractId) : null;
+        openModal('unlock-info', contract ? 'Required Contract' : 'How to Unlock', () => {
+          dom.modalBody.innerHTML = contract
+            ? `
+              <div class="rule-block">
+                <h3>${iconSvg('trophy', 'inline-ico')} ${esc(contract.name)} <span class="contract-tier-tag" style="margin-left:6px;">${esc(contract.tier)}</span></h3>
+                <p>${esc(contract.desc)}</p>
+                <div class="contract-reward-tag">${iconSvg('gift', 'inline-ico')} Unlocks: ${esc(itemName)}</div>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px;">
+                <button type="button" class="metal-btn" data-action="back-customize">Back</button>
+                <button type="button" class="primary-btn" data-action="goto-contracts">All Contracts</button>
+              </div>
+            `
+            : `
+              <div class="rule-block">
+                <h3>${iconSvg('lock', 'inline-ico')} ${esc(itemName)}</h3>
+                <p>${esc(hint)}</p>
+              </div>
+              <button type="button" class="metal-btn" data-action="back-customize" style="width:100%;">Back to Customize</button>
+            `;
+          dom.modalBody.querySelector('[data-action="back-customize"]')?.addEventListener('click', () => {
+            openCustomizeModal();
+          });
+          dom.modalBody.querySelector('[data-action="goto-contracts"]')?.addEventListener('click', () => {
+            openContractsModal();
+          });
+        });
+      },
       onEnableMusic: () => {
         appState.profile.musicEnabled = true;
         saveProfile(appState.profile);
