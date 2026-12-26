@@ -1740,7 +1740,8 @@ function closeModal() {
 }
 
 function openCustomizeModal() {
-  const render = () => {
+  const render = (preserveScroll = false) => {
+    const prevScroll = preserveScroll ? dom.modalBody.querySelector('.cosmetic-grid')?.scrollTop || 0 : 0;
     renderCustomizeModal({
       bodyEl: dom.modalBody,
       profile: appState.profile,
@@ -1805,7 +1806,7 @@ function openCustomizeModal() {
             showToast(`Playing: ${getSoundtrackById(id).name}`);
           }
           playSfx('card', appState.profile.soundEnabled);
-          render();
+          render(true);
           return;
         }
         if (kind === 'deck') appState.profile.selectedDeck = id;
@@ -1814,12 +1815,16 @@ function openCustomizeModal() {
         saveProfile(appState.profile);
         applyCosmetics();
         playSfx('card', appState.profile.soundEnabled);
-        render();
+        render(true);
         if (appState.view === 'game' && appState.activeRun) renderGameTable();
       },
     });
+    if (preserveScroll && prevScroll > 0) {
+      const grid = dom.modalBody.querySelector('.cosmetic-grid');
+      if (grid) grid.scrollTop = prevScroll;
+    }
   };
-  openModal('customize', 'Customize Themes', render);
+  openModal('customize', 'Customize Themes', () => render(false));
 }
 
 function openSavesModal(mode = 'both') {

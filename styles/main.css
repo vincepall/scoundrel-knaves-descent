@@ -5261,46 +5261,99 @@ body[data-deck="borderless-canvas"] .play-card {
   gap: 9px;
 }
 
-.clp-hud-half {
+.clp-hud-full {
   width: 100%;
-  min-height: 66px;
-  padding: 11px 16px;
+  min-height: 82px;
+  padding: 14px 18px;
   box-sizing: border-box;
   border-radius: 8px;
-  background-size: 200% 100%;
-  background-position: left center;
+  background-size: 100% 100%;
+  background-position: center;
   background-repeat: no-repeat;
   background-color: rgba(14, 10, 20, 0.85);
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  align-items: center;
+  gap: 10px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+
+.clp-hud-col {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 5px;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  gap: 4px;
+  min-width: 0;
+}
+
+.clp-hud-div {
+  height: 44px;
+  background: rgba(212, 168, 92, 0.25);
+}
+
+.clp-hud-wname {
+  font-size: 10px;
+  font-weight: 800;
+  color: #f3e4c9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clp-hud-twins {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.clp-crest {
+  padding: 3px 4px;
+  border-radius: 5px;
+  font-size: 8.5px;
+  font-weight: 800;
+  text-align: center;
+  background: rgba(10, 7, 16, 0.72);
+  border: 1px solid rgba(212, 168, 92, 0.45);
+  color: #e6d5b8;
+}
+
+.clp-crest strong {
+  font-family: var(--font-display);
+  font-size: 11px;
+  color: #fff3da;
+}
+
+.clp-crest.is-max {
+  border-color: rgba(100, 220, 170, 0.55);
+}
+
+.clp-crest.is-max strong {
+  color: #8cf0be;
 }
 
 .clp-hud-top {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  font-size: 10.5px;
+  font-size: 9px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: #f3e4c9;
 }
 
 .clp-hud-top strong {
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: 13px;
   color: #fff6e4;
 }
 
 .clp-hud-top small {
-  font-size: 11px;
+  font-size: 10px;
   color: #b7a790;
 }
 
 .clp-hud-bar {
-  height: 7px;
+  height: 6px;
   border-radius: 4px;
   background: rgba(0, 0, 0, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -5316,9 +5369,9 @@ body[data-deck="borderless-canvas"] .play-card {
 .clp-hud-sub {
   display: flex;
   justify-content: space-between;
-  font-size: 9px;
+  font-size: 8px;
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: #cfc0a8;
 }
 
