@@ -1079,6 +1079,12 @@ function renderPopupMenu() {
     )
     .join('');
 
+  const discoveredSet = new Set(appState.profile.discoveredArt || []);
+  const defeatedBossSet = new Set(appState.profile.bossesDefeated || []);
+  const codexFoundCount = CODEX_ENTRIES.filter(
+    (e) => discoveredSet.has(e.id) || (e.bossId && defeatedBossSet.has(e.bossId))
+  ).length;
+
   let bodyHtml = '';
   if (tab === 'game') {
     bodyHtml = `
@@ -1110,7 +1116,7 @@ function renderPopupMenu() {
       <button type="button" class="popup-item" data-menu="codex">
         ${iconSvg('codex', 'menu-ico')}
         <span>Bestiary &amp; Armory</span>
-        <span class="menu-pill is-gold">${(appState.profile.discoveredArt || []).length}/${CODEX_ENTRIES.length}</span>
+        <span class="menu-pill is-gold">${codexFoundCount}/${CODEX_ENTRIES.length}</span>
       </button>
       <button type="button" class="popup-item" data-menu="story">
         ${iconSvg('crown', 'menu-ico')}
