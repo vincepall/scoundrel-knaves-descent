@@ -104,6 +104,26 @@ export async function generateShareCardBlob(runState) {
     : `Fell on Encounter ${runState.roomNumber}`;
   ctx.fillText(epitaph, W / 2, 678);
 
+  // Honor Badge (Purist / No-Undo Victory)
+  if (won && (runState.puristMode || !runState.usedUndo)) {
+    const badgeLabel = runState.puristMode ? 'PURIST VICTORY' : 'NO-UNDO VICTORY';
+    ctx.save();
+    ctx.font = 'bold 20px sans-serif';
+    const bw = ctx.measureText(badgeLabel).width + 44;
+    const bx = (W - bw) / 2;
+    const by = 486;
+    drawRoundedRect(ctx, bx, by, bw, 38, 19);
+    ctx.fillStyle = runState.puristMode ? 'rgba(130, 26, 42, 0.88)' : 'rgba(20, 74, 52, 0.88)';
+    ctx.fill();
+    ctx.strokeStyle = runState.puristMode ? '#ff8da1' : '#8cf0be';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#fff5e0';
+    ctx.textAlign = 'center';
+    ctx.fillText(badgeLabel, W / 2, by + 26);
+    ctx.restore();
+  }
+
   // 5. Big Score Banner
   drawRoundedRect(ctx, 84, 738, W - 168, 175, 22);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
@@ -168,7 +188,14 @@ export async function generateShareCardBlob(runState) {
 export async function shareRunResult(runState) {
   const won = runState.status === 'won';
   const seed = runState.seed || 'RANDOM';
-  const shareText = `${won ? 'Conquered' : 'Fell in'} ${runState.dungeonName} in Scoundrel: Knave's Descent! Score: ${runState.score} pts (${runState.monstersSlain} slain). Try my exact dungeon with Seed: ${seed}`;
+  const honorTag = won
+    ? runState.puristMode
+      ? ' [Purist]'
+      : !runState.usedUndo
+      ? ' [No-Undo]'
+      : ''
+    : '';
+  const shareText = `${won ? 'Conquered' : 'Fell in'} ${runState.dungeonName}${honorTag} in Scoundrel: Knave's Descent! Score: ${runState.score} pts (${runState.monstersSlain} slain). Try my exact dungeon with Seed: ${seed}`;
 
   const blob = await generateShareCardBlob(runState);
   if (!blob) {

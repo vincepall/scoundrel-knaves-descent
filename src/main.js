@@ -372,13 +372,15 @@ function renderGameTable() {
           .map((c) => (c.type === 'shrine' ? '✦' : `${c.rank}${suitSym[c.suit] || ''}`))
           .join(' ')}</span>`
       : '';
+  const activeArch = run.archetypeId ? getArchetypeById(run.archetypeId) : null;
+  const activeArchShort = activeArch ? activeArch.name.replace(/^The /, '') : '';
   const activeModChipHtml = run.isDailyDeal
     ? `<button type="button" class="meta-chip is-mod-btn" data-action="inspect-run-mods" title="View Today's Daily Pact">${iconSvg('sun', 'meta-ico')} Pact</button>`
     : run.archetypeId && run.archetypeId !== 'scoundrel'
-    ? `<button type="button" class="meta-chip is-mod-btn" data-action="inspect-run-mods" title="View Active Class">${iconSvg(
-        getArchetypeById(run.archetypeId).icon,
+    ? `<button type="button" class="meta-chip is-mod-btn" data-action="inspect-run-mods" title="View Active Class: ${esc(activeArch?.name || '')}">${iconSvg(
+        activeArch.icon,
         'meta-ico'
-      )}</button>`
+      )}<span class="mod-chip-label">${esc(activeArchShort)}</span></button>`
     : '';
 
   dom.encounterMeta.innerHTML = run.isEndless
@@ -745,7 +747,7 @@ function triggerBossEntrance(bossCard, run) {
 function handleUndo() {
   if (appState.profile.allowUndo === false || !appState.undoSnapshot) return;
   if (!appState.activeRun || appState.activeRun.status !== 'playing') return;
-  appState.activeRun = appState.undoSnapshot;
+  appState.activeRun = { ...appState.undoSnapshot, usedUndo: true };
   appState.undoSnapshot = null;
   saveLastPlayed(appState.activeRun);
   playSfx('undo', appState.profile.soundEnabled);
@@ -1766,6 +1768,25 @@ function openDailyDealModal() {
       onStartDaily: (cfg) => {
         closeModal();
         startNewDungeon(cfg.dungeonId, cfg.seed, { dailyDeal: cfg });
+      },
+      onShareDaily: async (cfg, dungeon, bestScore, streak) => {
+        const scorePart = bestScore !== null ? `Score: ${bestScore.toLocaleString()} pts` : 'Cleared';
+        const text = `Scoundrel: Knave's Descent — Daily Deal (${cfg.dateKey})\n${dungeon.name} · Pact: ${cfg.modifier.name}\n${scorePart} · Streak: ${streak} · Seed: ${cfg.seed}`;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: "Scoundrel: Knave's Descent — Daily Deal", text });
+            showToast('Daily result shared!');
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        try {
+          await navigator.clipboard?.writeText(text);
+          showToast('Daily result copied to clipboard!');
+        } catch {
+          showToast('Could not copy Daily result');
+        }
       },
     });
   });

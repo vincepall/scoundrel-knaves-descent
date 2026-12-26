@@ -544,12 +544,25 @@ export function renderResultModal({
       `
       : '';
 
+  const contractRewardLabels = new Set(
+    (Array.isArray(newContracts) ? newContracts : [])
+      .map((c) => (c?.reward || '').toLowerCase().replace(/\b(deck|table|hud|background)\b/g, '').trim())
+      .filter(Boolean)
+  );
+  const filteredUnlocks = (Array.isArray(newUnlocks) ? newUnlocks : []).filter((u) => {
+    const norm = String(u)
+      .toLowerCase()
+      .replace(/^(deck|background|hud|table):\s*/i, '')
+      .trim();
+    return !contractRewardLabels.has(norm);
+  });
+
   const unlockHtml =
-    newUnlocks.length > 0
+    filteredUnlocks.length > 0
       ? `
         <div class="unlock-list">
           <div style="font-size:12px; font-weight:800; text-transform:uppercase; color:#a7f3d0;">New Unlocks</div>
-          ${newUnlocks.map((u) => `<div class="unlock-item">${iconSvg('sparkle', 'inline-ico')} ${esc(u)}</div>`).join('')}
+          ${filteredUnlocks.map((u) => `<div class="unlock-item">${iconSvg('sparkle', 'inline-ico')} ${esc(u)}</div>`).join('')}
         </div>
       `
       : '';
@@ -1053,7 +1066,7 @@ export function renderStoryModal({ bodyEl, profile, onWatchCinematic, onWatchCh2
   }
 }
 
-export function renderDailyDealModal({ bodyEl, profile, dailyConfig, onStartDaily }) {
+export function renderDailyDealModal({ bodyEl, profile, dailyConfig, onStartDaily, onShareDaily }) {
   const dungeon = getDungeonById(dailyConfig.dungeonId);
   const completedToday = (profile.dailyDealsCompleted || []).includes(dailyConfig.dateKey);
   const todayBest = profile.dailyBestScores?.[dailyConfig.dateKey] || null;
@@ -1078,15 +1091,28 @@ export function renderDailyDealModal({ bodyEl, profile, dailyConfig, onStartDail
         <div><strong>${totalDone}</strong>Total Cleared</div>
       </div>
       <p class="daily-hint">Every player worldwide gets the exact same shuffled deck and Pact today. Played strictly as Classic Scoundrel with Campaign Relics suppressed for fair competition.</p>
-      <button type="button" class="primary-btn" data-action="start-daily" style="width:100%;">
-        ${completedToday ? 'Replay Today’s Daily Deal' : 'Enter Daily Deal'}
-      </button>
+      <div class="daily-actions-col" style="display:flex; flex-direction:column; gap:8px;">
+        <button type="button" class="primary-btn" data-action="start-daily" style="width:100%;">
+          ${completedToday ? 'Replay Today’s Daily Deal' : 'Enter Daily Deal'}
+        </button>
+        ${
+          completedToday
+            ? `<button type="button" class="metal-btn" data-action="share-daily" style="width:100%;">
+                ${iconSvg('share', 'btn-ico')} Share Today’s Result
+              </button>`
+            : ''
+        }
+      </div>
     </div>
   `;
 
   bodyEl.querySelector('[data-action="start-daily"]').addEventListener('click', () => {
     if (onStartDaily) onStartDaily(dailyConfig);
   });
+  const shareDailyBtn = bodyEl.querySelector('[data-action="share-daily"]');
+  if (shareDailyBtn && onShareDaily) {
+    shareDailyBtn.addEventListener('click', () => onShareDaily(dailyConfig, dungeon, todayBest, streak));
+  }
 }
 
 export function renderArchetypesModal({ bodyEl, profile, onSelectArchetype }) {
@@ -1238,8 +1264,8 @@ export function renderContractsModal({
 }
 
 export function renderCareerStatsModal({ bodyEl, profile }) {
-  const runs = profile.gamesPlayed || 0;
   const wins = profile.dungeonsCleared || 0;
+  const runs = Math.max(profile.gamesPlayed || 0, wins);
   const winRate = runs > 0 ? Math.min(100, Math.round((wins / runs) * 100)) : 0;
   const slainTotal =
     profile.lifetimeMonstersSlain ||
