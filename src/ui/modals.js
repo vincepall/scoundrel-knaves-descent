@@ -24,6 +24,7 @@ import {
   ARCHETYPES,
   isArchetypeUnlocked,
   MASTERY_CONTRACTS,
+  DAILY_MODIFIERS,
   getMasteryTarget,
   getIsoWeekKey,
   getWeeklyBounties,
@@ -482,9 +483,20 @@ export function renderRulesModal(bodyEl) {
       keywords: 'daily deal pact sunday showcase calendar streak seed worldwide',
       html: `
         <ul>
-          <li><strong>Global UTC Seed:</strong> Every player worldwide gets the exact same shuffled deck and one of <strong>18 rotating Daily Pacts</strong> each day, tracked on your Monthly Calendar &amp; Streak.</li>
+          <li><strong>Global UTC Seed:</strong> Every player worldwide gets the exact same shuffled deck and one of <strong>${DAILY_MODIFIERS.length} rotating Daily Pacts</strong> each day, tracked on your Monthly Calendar &amp; Streak.</li>
           <li><strong>Mon–Sat (Classic Scoundrel):</strong> Strictly Classic Scoundrel with Campaign Relics suppressed for 100% fair competition.</li>
           <li><strong>Sunday Class Showcase:</strong> Every Sunday, all players worldwide play the same seed locked to a rotating featured Class (even if you haven’t unlocked it yet!).</li>
+        </ul>
+      `,
+    },
+    {
+      tab: 'modes',
+      title: `All ${DAILY_MODIFIERS.length} Daily Pacts`,
+      keywords: `pacts daily modifiers ${DAILY_MODIFIERS.map((m) => `${m.name} ${m.summary}`).join(' ').toLowerCase()}`,
+      html: `
+        <p>Each Daily Deal applies one global Pact that bends the rules for everyone that day:</p>
+        <ul>
+          ${DAILY_MODIFIERS.map((m) => `<li><strong>${esc(m.name)}:</strong> ${esc(m.summary)}</li>`).join('')}
         </ul>
       `,
     },
