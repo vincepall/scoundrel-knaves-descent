@@ -4645,3 +4645,28 @@ body[data-deck="borderless-canvas"] .play-card {
   border-color: #ffd875;
   color: #fff6d6;
 }
+
+.contract-reward-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(234, 185, 92, 0.14);
+  border: 1px solid rgba(234, 185, 92, 0.36);
+  color: #f4d692;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.settings-purist-note {
+  padding: 7px 10px;
+  margin-top: -2px;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 146, 62, 0.42);
+  background: rgba(64, 38, 16, 0.35);
+  color: #ebd0a0;
+  font-size: 11px;
+  line-height: 1.4;
+}

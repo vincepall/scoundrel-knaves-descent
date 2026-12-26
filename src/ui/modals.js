@@ -6,6 +6,8 @@ import {
   getDungeonById,
   isUnlocked,
   getUnlockProgressText,
+  isSoundtrackUnlocked,
+  getSoundtrackUnlockText,
 } from '../data/catalog.js';
 import { getCardsRemainingCount } from '../game/engine.js';
 import { SOUNDTRACKS, getSoundtrackById } from '../game/audio.js';
@@ -86,21 +88,27 @@ export function renderCustomizeModal({
 
     const cardsHtml = musicRows
       .map((item) => {
+        const unlocked = item.id === '__default__' || isSoundtrackUnlocked(item.id, profile);
         const selected = item.id === activeId;
         const badge = selected
           ? '<span class="cosmetic-status status-equipped">Playing</span>'
-          : '<span class="cosmetic-status status-available">Play</span>';
+          : unlocked
+          ? '<span class="cosmetic-status status-available">Play</span>'
+          : `<span class="cosmetic-status status-locked">${iconSvg('lock', 'inline-ico')} Locked</span>`;
         return `
           <button
             type="button"
-            class="cosmetic-card ${selected ? 'selected' : ''}"
+            class="cosmetic-card ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'}"
             data-cosmetic-kind="music"
             data-cosmetic-id="${esc(item.id)}"
+            ${unlocked ? '' : 'disabled'}
           >
-            <div class="cosmetic-music-ico">${iconSvg('soundOn', 'btn-ico')}</div>
+            <div class="cosmetic-music-ico">${iconSvg(unlocked ? 'soundOn' : 'lock', 'btn-ico')}</div>
             <div class="cosmetic-info">
               <div class="cosmetic-name">${esc(item.name)}</div>
-              <div class="cosmetic-tagline">${esc(item.tagline)}</div>
+              <div class="cosmetic-tagline">${
+                unlocked ? esc(item.tagline) : esc(getSoundtrackUnlockText(item.id, profile))
+              }</div>
             </div>
             ${badge}
           </button>
@@ -131,7 +139,10 @@ export function renderCustomizeModal({
       btn.addEventListener('click', () => onSwitchTab(btn.dataset.tab));
     });
     bodyEl.querySelectorAll('[data-cosmetic-id]').forEach((btn) => {
-      btn.addEventListener('click', () => onSelectCosmetic('music', btn.dataset.cosmeticId));
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        onSelectCosmetic('music', btn.dataset.cosmeticId);
+      });
     });
     const unmuteBtn = bodyEl.querySelector('[data-action="enable-music"]');
     if (unmuteBtn && onEnableMusic) {
@@ -345,43 +356,49 @@ export function renderRulesModal(bodyEl) {
   bodyEl.innerHTML = `
     <div class="rule-block">
       <h3>1. The 44-Card Dungeon</h3>
-      <p>Scoundrel uses a standard deck with all red face cards & red Aces removed (44 cards total). You begin with <strong>20 Health</strong> (your maximum cap).</p>
+      <p>Scoundrel uses a standard deck with all red face cards &amp; red Aces removed (44 cards total).</p>
       <ul>
-        <li><strong>Spades & Clubs (2–14): Monsters</strong> — Jack = 11, Queen = 12, King = 13, Ace = 14.</li>
+        <li><strong>Spades &amp; Clubs (2–14): Monsters</strong> — Jack = 11, Queen = 12, King = 13, Ace = 14.</li>
         <li><strong>Diamonds (2–10): Weapons</strong> — Reduce damage taken when slaying monsters.</li>
-        <li><strong>Hearts (2–10): Health Potions</strong> — Restore health up to 20.</li>
+        <li><strong>Hearts (2–10): Health Potions</strong> — Restore health up to your Max HP.</li>
       </ul>
     </div>
 
     <div class="rule-block">
-      <h3>2. Exploring Encounters (Resolve 3 of 4)</h3>
-      <p>Each encounter reveals <strong>4 cards</strong>. You must interact with <strong>3 cards</strong> in any order. The 4th unplayed card carries over into the next encounter, joined by 3 new cards from the deck.</p>
-    </div>
-
-    <div class="rule-block">
-      <h3>3. Weapons, Durability &amp; Barehanded Combat</h3>
+      <h3>2. Encounters, Weapons &amp; Barehanded Combat</h3>
       <ul>
-        <li><strong>Binding:</strong> Picking up a new Weapon immediately replaces and discards your old weapon.</li>
-        <li><strong>Safe Kill vs. Taking Damage:</strong> Every monster you fight is slain. If your weapon's <strong>DEF/ATK</strong> is greater than or equal to the monster's value, it is a <strong>Safe Kill</strong> (0 damage taken). Otherwise you take only the difference.</li>
-        <li><strong>Descending MAX Limit:</strong> A fresh weapon has <strong>MAX: ANY</strong>. After slaying a monster, your weapon's <strong>MAX</strong> drops strictly below that monster's value.</li>
-        <li><strong>Weapon vs. Barehanded Buttons:</strong> Every monster card displays both choices directly at the bottom—tap the <strong>Weapon</strong> button (shows damage &amp; new MAX) or the <strong>Barehanded</strong> button (takes full damage to keep your weapon's MAX intact).</li>
+        <li><strong>Resolve 3 of 4:</strong> Each encounter reveals 4 cards. Resolve 3 in any order; the 4th carries over into the next encounter with 3 new cards.</li>
+        <li><strong>DEF/ATK vs. MAX:</strong> If your weapon's <strong>DEF/ATK</strong> ≥ monster value, you take <strong>0 damage</strong> (Safe Kill). After slaying a monster, your weapon's <strong>MAX</strong> drops strictly below that monster's value.</li>
+        <li><strong>Barehanded Choice:</strong> Tap a monster's <strong>Barehanded</strong> button to take full damage while keeping your weapon's <strong>MAX</strong> intact for bigger foes.</li>
+        <li><strong>1 Potion Per Encounter &amp; Fleeing:</strong> Only your first Potion per encounter heals (unless playing <em>The Alchemist</em>). Before touching any card, <strong>Slide to Flee</strong> (or click <strong>Flee</strong> on PC) to send all 4 cards to the bottom of the deck—never twice in a row.</li>
       </ul>
     </div>
 
     <div class="rule-block">
-      <h3>4. Potions &amp; Slide to Flee</h3>
+      <h3>3. Difficulty Tiers &amp; Purist Mode</h3>
+      <p>Campaign dungeons scale from <strong>Novice</strong> (24 HP, Starter Blade, 3 Shrines) through <strong>Adventurer</strong>, <strong>Veteran</strong>, <strong>Master</strong>, and <strong>Legend</strong> (20 HP, Unarmed, 1 Shrine, Boss 18).</p>
       <ul>
-        <li><strong>1 Potion Per Encounter:</strong> Only the first Potion you drink in an encounter heals you. Any additional potion selected in the same encounter is discarded with no effect.</li>
-        <li><strong>Slide to Flee:</strong> Before touching any card in an encounter, slide the <strong>Slide to Flee</strong> bar to return all 4 cards to the bottom of the deck and draw a fresh encounter. You <strong>cannot flee twice in a row</strong>.</li>
+        <li><strong>Regular Difficulty (Settings):</strong> Enables Sanctuary Shrines (choose Full Heal or Reforge Weapon +2 ATK &amp; MAX ANY), Starter Blades, Knave Archetypes, and Chapter 2 Campaign Relics.</li>
+        <li><strong>Purist Difficulty (Hardest):</strong> Enforces strict classic 44-card Scoundrel rules everywhere—<strong>20 HP, Unarmed, No Shrines, No Campaign Relics, and No Class abilities</strong>. In <strong>The Unbound Rift</strong>, Purist is also the hardest leaderboard tier (×1.5 Score).</li>
       </ul>
     </div>
 
     <div class="rule-block">
-      <h3>5. Bosses, Endless Mode &amp; Scoring</h3>
-      <p>Boss dungeons crown the Ace of Spades as a Boss guarding the final depths. Clearing dungeons and defeating bosses unlocks new <strong>Card Decks</strong>, <strong>Backgrounds</strong>, and <strong>HUD Styles</strong>.</p>
+      <h3>4. Campaign, Chapter 2 &amp; Relics</h3>
       <ul>
-        <li><strong>Always-Positive Scoring:</strong> Earn points for every card cleared, every monster slain (higher strength = more points), bosses defeated, and remaining HP on victory.</li>
-        <li><strong>Infinite Abyss (Endless):</strong> An infinite reshuffling deck with selectable difficulty, escalating wave multipliers, Rare &amp; Mythic chase monsters, and a Top-10 Leaderboard.</li>
+        <li><strong>Chapter 1 (Five Seals):</strong> Defeat the 5 biome Guardians to reclaim all Five Seals and unlock <strong>Obsidian Throne</strong>.</li>
+        <li><strong>Chapter 2 (The Eclipse Road):</strong> Defeating the Crimson Scoundrel opens the northern road with 3 main vaults and 2 optional Boss Vaults guarding permanent <strong>Campaign Relics</strong> (suppressed inside The Unbound Rift &amp; Daily Deals).</li>
+        <li><strong>Save Slots &amp; New Game:</strong> Save your entire campaign progress into up to 3 manual Save Slots anytime—even from the Map—so you can start a <strong>New Game</strong> without losing your main save.</li>
+      </ul>
+    </div>
+
+    <div class="rule-block">
+      <h3>5. Endgame Modes, Classes &amp; Mastery</h3>
+      <ul>
+        <li><strong>Knave Archetypes:</strong> Unlock 5 distinct classes (<em>Scoundrel, Alchemist, Brawler, Runesmith, Gambler</em>), each with a balanced upside and trade-off.</li>
+        <li><strong>Universal Daily Deal:</strong> A global UTC daily seeded dungeon with a rotating Pact modifier and Daily Streak.</li>
+        <li><strong>The Unbound Rift (Endless):</strong> Infinite waves mixing every monster across all biomes, escalating Wave Bosses from Wave 1, empowered face cards from Wave 2+, and per-difficulty Top-10 Leaderboards.</li>
+        <li><strong>Mastery Contracts &amp; Gilded Bestiary:</strong> Complete <strong>36 Mastery Contracts</strong> to unlock exclusive Card Decks, Table Backgrounds, and HUD Styles. Defeat monsters <strong>20× Common / 12× Rare / 8× Mythic &amp; Boss</strong> to gild them in the Bestiary.</li>
       </ul>
     </div>
 
@@ -511,7 +528,7 @@ export function renderResultModal({
     </div>
   `;
 
-  const diffName = runState.puristMode
+  const diffName = runState.puristMode || runState.endlessDifficulty === 'legend'
     ? 'Purist'
     : (runState.endlessDifficulty || 'adventurer').replace(/^\w/, (c) => c.toUpperCase());
 
@@ -1085,6 +1102,13 @@ export function renderContractsModal({ bodyEl, profile, activeTier = 'all', onSw
               <span class="contract-tier-tag">${esc(c.tier)}</span>
             </div>
             <p>${esc(c.desc)}</p>
+            ${
+              c.reward
+                ? `<div class="contract-reward-tag">${iconSvg(done ? 'check' : 'gift', 'inline-ico')} ${
+                    done ? 'Unlocked: ' : 'Unlocks: '
+                  }${esc(c.reward)}</div>`
+                : ''
+            }
           </div>
         </div>
       `;

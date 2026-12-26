@@ -6,6 +6,7 @@ import {
   HUD_THEMES,
   getDungeonById,
   isUnlocked,
+  isSoundtrackUnlocked,
   isChapter2Unlocked,
   getActiveLoreRelics,
 } from './data/catalog.js';
@@ -111,7 +112,7 @@ const appState = {
   codexTab: 'monsters',
   codexRarity: 'all',
   codexSelectedId: null,
-  menuTab: 'game',
+  menuTab: 'play',
   musicOverride: null,
   undoSnapshot: null,
   openModal: null,
@@ -1127,13 +1128,13 @@ function renderPopupMenu() {
   const numericOn = Boolean(appState.profile.numericFaceCards);
   const canQuickSave = Boolean(appState.activeRun && appState.activeRun.status === 'playing');
   const hasQuickSave = Boolean(loadQuickSave());
-  const tab =
-    appState.menuTab === 'settings' || appState.menuTab === 'customize'
-      ? appState.menuTab
-      : 'game';
+  const tab = ['play', 'progress', 'customize', 'settings'].includes(appState.menuTab)
+    ? appState.menuTab
+    : 'play';
 
   const menuTabsHtml = [
-    { id: 'game', label: 'Game' },
+    { id: 'play', label: 'Play' },
+    { id: 'progress', label: 'Progress' },
     { id: 'customize', label: 'Customize' },
     { id: 'settings', label: 'Settings' },
   ]
@@ -1148,9 +1149,13 @@ function renderPopupMenu() {
   const codexFoundCount = CODEX_ENTRIES.filter(
     (e) => discoveredSet.has(e.id) || (e.bossId && defeatedBossSet.has(e.bossId))
   ).length;
+  const unlockedDecks = CARD_DECKS.filter((d) => isUnlocked(d.unlock, appState.profile)).length;
+  const unlockedBgs = BACKGROUNDS.filter((b) => isUnlocked(b.unlock, appState.profile)).length;
+  const unlockedHuds = HUD_THEMES.filter((h) => isUnlocked(h.unlock, appState.profile)).length;
+  const unlockedTracks = SOUNDTRACKS.filter((s) => isSoundtrackUnlocked(s.id, appState.profile)).length;
 
   let bodyHtml = '';
-  if (tab === 'game') {
+  if (tab === 'play') {
     bodyHtml = `
       <div class="popup-grid-2">
         <button type="button" class="popup-item" data-menu="quicksave" ${canQuickSave ? '' : 'disabled'}>
@@ -1182,6 +1187,27 @@ function renderPopupMenu() {
         <span>Daily Deal</span>
         <span class="menu-pill is-gold">${appState.profile.dailyStreak ? `Streak ${appState.profile.dailyStreak}` : 'Today'}</span>
       </button>
+      ${
+        appState.activeRun?.seed
+          ? `<button type="button" class="popup-item" data-menu="copy-seed">
+               ${iconSvg('copy', 'menu-ico')}
+               <span>Copy Seed</span>
+               <span class="menu-pill is-gold">${esc(appState.activeRun.seed)}</span>
+             </button>`
+          : ''
+      }
+      <button type="button" class="popup-item" data-menu="rules">
+        ${iconSvg('book', 'menu-ico')}
+        <span>How to Play</span>
+      </button>
+      <div class="popup-divider"></div>
+      <button type="button" class="popup-item is-danger" data-menu="new-game">
+        ${iconSvg('undo', 'menu-ico')}
+        <span>New Game</span>
+      </button>
+    `;
+  } else if (tab === 'progress') {
+    bodyHtml = `
       <button type="button" class="popup-item" data-menu="contracts">
         ${iconSvg('trophy', 'menu-ico')}
         <span>Mastery Contracts</span>
@@ -1197,24 +1223,6 @@ function renderPopupMenu() {
         <span>Story &amp; Lore</span>
         <span class="menu-pill is-gold">${STORY_SEALS.filter((s) => (appState.profile.bossesDefeated || []).includes(s.bossId)).length}/${STORY_SEALS.length} Seals</span>
       </button>
-      <button type="button" class="popup-item" data-menu="rules">
-        ${iconSvg('book', 'menu-ico')}
-        <span>How to Play</span>
-      </button>
-      <div class="popup-divider"></div>
-      <button type="button" class="popup-item is-danger" data-menu="new-game">
-        ${iconSvg('undo', 'menu-ico')}
-        <span>New Game</span>
-      </button>
-      ${
-        appState.activeRun?.seed
-          ? `<button type="button" class="popup-item" data-menu="copy-seed">
-               ${iconSvg('copy', 'menu-ico')}
-               <span>Copy Seed</span>
-               <span class="menu-pill is-gold">${esc(appState.activeRun.seed)}</span>
-             </button>`
-          : ''
-      }
     `;
   } else if (tab === 'customize') {
     const curDeck = CARD_DECKS.find((d) => d.id === appState.profile.selectedDeck) || CARD_DECKS[0];
@@ -1224,7 +1232,7 @@ function renderPopupMenu() {
       <button type="button" class="popup-item popup-customize-card" data-menu="customize-decks">
         <img class="popup-customize-thumb" src="${esc(curDeck.frameImg)}" alt="" />
         <span class="menu-rich-text">
-          <strong>Card Deck (${CARD_DECKS.length})</strong>
+          <strong>Card Deck (${unlockedDecks}/${CARD_DECKS.length})</strong>
           <small>${esc(curDeck.name)}</small>
         </span>
         <span class="menu-pill is-gold">Change</span>
@@ -1232,7 +1240,7 @@ function renderPopupMenu() {
       <button type="button" class="popup-item popup-customize-card" data-menu="customize-backgrounds">
         <img class="popup-customize-thumb" src="${esc(curBg.bgImg)}" alt="" />
         <span class="menu-rich-text">
-          <strong>Background (${BACKGROUNDS.length})</strong>
+          <strong>Background (${unlockedBgs}/${BACKGROUNDS.length})</strong>
           <small>${esc(curBg.name)}</small>
         </span>
         <span class="menu-pill is-gold">Change</span>
@@ -1240,7 +1248,7 @@ function renderPopupMenu() {
       <button type="button" class="popup-item popup-customize-card" data-menu="customize-huds">
         <img class="popup-customize-thumb is-wide" src="${esc(curHud.hudImg)}" alt="" />
         <span class="menu-rich-text">
-          <strong>HUD Style (${HUD_THEMES.length})</strong>
+          <strong>HUD Style (${unlockedHuds}/${HUD_THEMES.length})</strong>
           <small>${esc(curHud.name)}</small>
         </span>
         <span class="menu-pill is-gold">Change</span>
@@ -1248,7 +1256,7 @@ function renderPopupMenu() {
       <button type="button" class="popup-item popup-customize-card" data-menu="customize-music">
         <div class="popup-customize-thumb is-music">${iconSvg(appState.profile.musicEnabled ? 'soundOn' : 'soundOff', 'btn-ico')}</div>
         <span class="menu-rich-text">
-          <strong>Soundtrack (${SOUNDTRACKS.length})</strong>
+          <strong>Soundtrack (${unlockedTracks}/${SOUNDTRACKS.length})</strong>
           <small>${
             !appState.profile.musicEnabled
               ? 'Muted in Settings'
@@ -1262,6 +1270,17 @@ function renderPopupMenu() {
     `;
   } else {
     bodyHtml = `
+      <button type="button" class="popup-item popup-toggle" data-menu="purist-mode">
+        ${iconSvg('shield', 'menu-ico')}
+        <span>Difficulty</span>
+        <span class="menu-pill ${puristOn ? 'is-on' : 'is-gold'}">${puristOn ? 'Purist' : 'Regular'}</span>
+      </button>
+      ${
+        puristOn
+          ? `<div class="settings-purist-note">Purist (Hardest): Classic 44-card rules — 20 HP, Unarmed, No Shrines, No Relics or Class abilities.</div>`
+          : ''
+      }
+      <div class="popup-divider"></div>
       <button type="button" class="popup-item popup-toggle" data-menu="sound">
         ${iconSvg(soundOn ? 'soundOn' : 'soundOff', 'menu-ico')}
         <span>Sound Effects</span>
@@ -1277,11 +1296,6 @@ function renderPopupMenu() {
         ${iconSvg('undo', 'menu-ico')}
         <span>1-Step Undo</span>
         <span class="menu-pill ${undoOn ? 'is-on' : ''}">${undoOn ? 'On' : 'Hardcore'}</span>
-      </button>
-      <button type="button" class="popup-item popup-toggle" data-menu="purist-mode">
-        ${iconSvg('shield', 'menu-ico')}
-        <span>Purist Rules</span>
-        <span class="menu-pill ${puristOn ? 'is-on' : ''}">${puristOn ? 'Classic' : 'Shrines'}</span>
       </button>
       <button type="button" class="popup-item popup-toggle" data-menu="face-cards">
         ${iconSvg('cards', 'menu-ico')}
@@ -1653,7 +1667,7 @@ function openEndlessBoardModal() {
         { id: 'novice', label: 'Novice' },
         { id: 'adventurer', label: 'Adventurer' },
         { id: 'veteran', label: 'Veteran' },
-        { id: 'legend', label: 'Legend' },
+        { id: 'legend', label: 'Purist' },
       ];
 
   const render = () => {

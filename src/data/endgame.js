@@ -168,41 +168,53 @@ export function getDailyDealConfig(dateKey = getTodayUtcKey()) {
   };
 }
 
-// ==================== 3. MASTERY CONTRACTS (24 CHALLENGES ACROSS ALL TIERS) ====================
+// ==================== 3. MASTERY CONTRACTS (36 CHALLENGES ACROSS ALL TIERS) ====================
 export const MASTERY_CONTRACTS = [
-  // Novice & Fundamentals (5)
+  // Novice & Fundamentals (7)
   { id: 'c-first-blood', tier: 'novice', name: 'First Blood', desc: 'Conquer any dungeon.' },
-  { id: 'c-clean-blade', tier: 'novice', name: 'Untouched Steel', desc: 'Slay 4 monsters in a row with weapons taking 0 damage.' },
-  { id: 'c-no-waste', tier: 'novice', name: 'Alchemical Restraint', desc: 'Win a dungeon without ever wasting a second potion.' },
-  { id: 'c-bare-debut', tier: 'novice', name: 'Bare-Knuckle Debut', desc: 'Slay 5 monsters barehanded in a single winning run.' },
-  { id: 'c-crypt-healthy', tier: 'novice', name: 'Crypt Walker', desc: 'Clear Whispering Crypt with at least 18 HP remaining.' },
+  { id: 'c-clean-blade', tier: 'novice', name: 'Untouched Steel', desc: 'Slay 4 monsters in a row with weapons taking 0 damage.', reward: 'Druid Wilds Deck' },
+  { id: 'c-no-waste', tier: 'novice', name: 'Alchemical Restraint', desc: 'Win a dungeon without ever wasting a second potion.', reward: 'Borderless Canvas Deck' },
+  { id: 'c-bare-debut', tier: 'novice', name: 'Bare-Knuckle Debut', desc: 'Slay 5 monsters barehanded in a single winning run.', reward: 'Druid Wilds HUD' },
+  { id: 'c-crypt-healthy', tier: 'novice', name: 'Crypt Walker', desc: 'Clear Whispering Crypt with at least 18 HP remaining.', reward: 'Moonlit Courtyard Table' },
+  { id: 'c-codex-25', tier: 'novice', name: 'Sharp Eye', desc: 'Discover 25 entries in the Bestiary & Armory.' },
+  { id: 'c-first-mastery', tier: 'novice', name: 'Gilded Initiate', desc: 'Earn a Gilded Mastery border on any monster in the Bestiary.' },
 
-  // Adventurer (5)
-  { id: 'c-sands-tides', tier: 'adventurer', name: 'Sands & Tides', desc: 'Reclaim both the Seal of the Sun and Seal of the Tide.' },
-  { id: 'c-no-flee', tier: 'adventurer', name: 'Stand Your Ground', desc: 'Win any Adventurer (or higher) dungeon without fleeing once.' },
-  { id: 'c-brink', tier: 'adventurer', name: 'On the Brink', desc: 'Win any dungeon with 3 HP or less remaining.' },
-  { id: 'c-giant-slayer', tier: 'adventurer', name: 'Giant Slayer', desc: 'Slay a Boss using a weapon of ATK 6 or lower.' },
-  { id: 'c-two-masks', tier: 'adventurer', name: 'Face of Two Masks', desc: 'Win dungeons using 2 different Knave Archetypes.' },
+  // Adventurer (7)
+  { id: 'c-sands-tides', tier: 'adventurer', name: 'Sands & Tides', desc: 'Reclaim both the Seal of the Sun and Seal of the Tide.', reward: 'Sunken Coral Deck' },
+  { id: 'c-no-flee', tier: 'adventurer', name: 'Stand Your Ground', desc: 'Win any Adventurer (or higher) dungeon without fleeing once.', reward: 'Frostbound Rune Deck' },
+  { id: 'c-brink', tier: 'adventurer', name: 'On the Brink', desc: 'Win any dungeon with 3 HP or less remaining.', reward: 'Infernal Abyss HUD' },
+  { id: 'c-giant-slayer', tier: 'adventurer', name: 'Giant Slayer', desc: 'Slay a Boss using a weapon of ATK 6 or lower.', reward: 'Sunscorched Relic Deck' },
+  { id: 'c-two-masks', tier: 'adventurer', name: 'Face of Two Masks', desc: 'Win dungeons using 2 different Knave Archetypes.', reward: 'Sunscorched Sandstone Table' },
+  { id: 'c-potion-hoarder', tier: 'adventurer', name: 'Potion Hoarder', desc: 'Win an Adventurer (or higher) dungeon drinking 2 or fewer potions.' },
+  { id: 'c-high-roller', tier: 'adventurer', name: 'High Roller', desc: 'Score 2,500+ points in any Campaign dungeon.' },
 
-  // Veteran (5)
-  { id: 'c-ash-briar', tier: 'veteran', name: 'Ash & Briar', desc: 'Reclaim both the Seal of the Forge and Seal of the Briar.' },
-  { id: 'c-iron-hardcore', tier: 'veteran', name: 'Iron Discipline', desc: 'Win any Veteran (or higher) dungeon with 1-Step Undo disabled.' },
-  { id: 'c-bare-boss', tier: 'veteran', name: 'Fist of the Knave', desc: 'Deliver the killing blow to any Dungeon Boss barehanded.' },
-  { id: 'c-eclipse-vanguard', tier: 'veteran', name: 'Eclipse Vanguard', desc: 'Clear both Gate of Shattered Oaths and The Hollowed Causeway.' },
-  { id: 'c-relic-hunter', tier: 'veteran', name: 'Relic Hunter', desc: 'Claim both Chapter 2 Optional Relics (Silent Bell & First Whetstone).' },
+  // Veteran (8)
+  { id: 'c-ash-briar', tier: 'veteran', name: 'Ash & Briar', desc: 'Reclaim both the Seal of the Forge and Seal of the Briar.', reward: 'Emerald Deco Deck' },
+  { id: 'c-iron-hardcore', tier: 'veteran', name: 'Iron Discipline', desc: 'Win any Veteran (or higher) dungeon with 1-Step Undo disabled.', reward: 'Ivory Tarot Deck' },
+  { id: 'c-bare-boss', tier: 'veteran', name: 'Fist of the Knave', desc: 'Deliver the killing blow to any Dungeon Boss barehanded.', reward: 'Ivory Tarot Slim HUD' },
+  { id: 'c-eclipse-vanguard', tier: 'veteran', name: 'Eclipse Vanguard', desc: 'Clear both Gate of Shattered Oaths and The Hollowed Causeway.', reward: 'Frostbound Silver Slim HUD' },
+  { id: 'c-relic-hunter', tier: 'veteran', name: 'Relic Hunter', desc: 'Claim both Chapter 2 Optional Relics (Silent Bell & First Whetstone).', reward: 'Emerald Deco Slim HUD' },
+  { id: 'c-vet-alchemist', tier: 'veteran', name: "Alchemist's Triumph", desc: 'Win any Veteran (or higher) dungeon as The Alchemist.' },
+  { id: 'c-vet-brawler', tier: 'veteran', name: 'Iron Knuckles', desc: 'Win any Veteran (or higher) dungeon as The Brawler.' },
+  { id: 'c-vet-runesmith', tier: 'veteran', name: "Anvil's Oath", desc: 'Win any Veteran (or higher) dungeon as The Runesmith.' },
 
-  // Master & Legend (5)
+  // Master & Legend (7)
   { id: 'c-starlight', tier: 'master', name: 'Starlight Sovereign', desc: 'Conquer Astral Spire (Master).' },
-  { id: 'c-regicide', tier: 'master', name: 'Regicide', desc: 'Defeat The Crimson Scoundrel atop Obsidian Throne (Legend).' },
+  { id: 'c-regicide', tier: 'master', name: 'Regicide', desc: 'Defeat The Crimson Scoundrel atop Obsidian Throne (Legend).', reward: 'Bloodmoon Cathedral Table' },
   { id: 'c-fatebreaker', tier: 'master', name: 'Fatebreaker', desc: 'Defeat The Dealer of Fates atop Citadel of the First Deal.' },
-  { id: 'c-purist-champ', tier: 'master', name: 'Purist Champion', desc: 'Win any Boss dungeon in Purist Mode.' },
+  { id: 'c-purist-champ', tier: 'master', name: 'Purist Champion', desc: 'Win any Boss dungeon in Purist Difficulty.' },
   { id: 'c-all-masks', tier: 'master', name: 'Master of Masks', desc: 'Win dungeons with all 5 Knave Archetypes.' },
+  { id: 'c-master-gambler', tier: 'master', name: "Gambler's Gambit", desc: 'Win a Master or Legend dungeon as The Gambler.' },
+  { id: 'c-flawless-finale', tier: 'master', name: 'Unbroken Sovereign', desc: 'Win any Master or Legend dungeon with 12+ HP remaining.' },
 
-  // Rift & Daily (4)
-  { id: 'c-rift-wave3', tier: 'rift', name: 'Rift Diver', desc: 'Reach Wave 3 in The Unbound Rift.' },
+  // Rift & Daily (7)
+  { id: 'c-rift-wave3', tier: 'rift', name: 'Rift Diver', desc: 'Reach Wave 3 in The Unbound Rift.', reward: 'Frozen Glacier Cavern Table' },
+  { id: 'c-rift-wave5', tier: 'rift', name: 'Wave Breaker', desc: 'Reach Wave 5 in The Unbound Rift.' },
   { id: 'c-rift-mythics', tier: 'rift', name: 'Mythic Hunter', desc: 'Slay 2 Mythic monsters in a single Unbound Rift run.' },
-  { id: 'c-rift-10k', tier: 'rift', name: 'Legend of the Rift', desc: 'Score 10,000+ in The Unbound Rift on Veteran or Legend.' },
-  { id: 'c-daily-3', tier: 'rift', name: 'Daily Devotee', desc: 'Complete 3 Universal Daily Deals.' },
+  { id: 'c-rift-10k', tier: 'rift', name: 'Legend of the Rift', desc: 'Score 10,000+ in The Unbound Rift on Veteran or Purist.' },
+  { id: 'c-rift-purist-5k', tier: 'rift', name: 'Rift Purist', desc: 'Score 5,000+ in The Unbound Rift on Purist difficulty.' },
+  { id: 'c-daily-3', tier: 'rift', name: 'Daily Devotee', desc: 'Complete 3 Universal Daily Deals.', reward: 'Emerald Overgrowth Table' },
+  { id: 'c-daily-streak7', tier: 'rift', name: 'Seven Suns', desc: 'Reach a 7-day Universal Daily Deal streak.' },
 ];
 
 export function evaluateContracts(profile, runState, dungeon) {
@@ -219,9 +231,14 @@ export function evaluateContracts(profile, runState, dungeon) {
   const cleared = new Set(profile.clearedDungeonIds || []);
   const archWon = new Set(profile.archetypesWon || []);
   const dailies = (profile.dailyDealsCompleted || []).length;
+  const discoveredCount = (profile.discoveredArt || []).length;
+  const defeatedCounts = Object.values(profile.defeatedMonsters || {});
+  const hasAnyMastery = defeatedCounts.some((n) => n >= 8);
 
   // Profile-level checks
   if ((profile.dungeonsCleared || 0) >= 1) grant('c-first-blood');
+  if (discoveredCount >= 25) grant('c-codex-25');
+  if (hasAnyMastery) grant('c-first-mastery');
   if (bosses.has('pharaoh-khepri') && bosses.has('drowned-warden')) grant('c-sands-tides');
   if (bosses.has('ignis-ironclad') && bosses.has('briar-queen')) grant('c-ash-briar');
   if (cleared.has('gate-of-oaths') && cleared.has('hollowed-causeway')) grant('c-eclipse-vanguard');
@@ -232,6 +249,7 @@ export function evaluateContracts(profile, runState, dungeon) {
   if (archWon.size >= 2) grant('c-two-masks');
   if (archWon.size >= 5) grant('c-all-masks');
   if (dailies >= 3) grant('c-daily-3');
+  if ((profile.dailyStreak || 0) >= 7) grant('c-daily-streak7');
 
   // Run-specific checks
   if (runState) {
@@ -245,19 +263,30 @@ export function evaluateContracts(profile, runState, dungeon) {
       if (diffNum >= 2 && (runState.fleeCount || 0) === 0) grant('c-no-flee');
       if (runState.hp <= 3) grant('c-brink');
       if (runState.bossKilledWithWeaponAtk && runState.bossKilledWithWeaponAtk <= 6) grant('c-giant-slayer');
+      if (diffNum >= 2 && (runState.potionsDrankCount || 0) <= 2) grant('c-potion-hoarder');
+      if (!runState.isEndless && (runState.score || 0) >= 2500) grant('c-high-roller');
       if (diffNum >= 3 && runState.hardcoreRun) grant('c-iron-hardcore');
       if (runState.bossKilledBarehanded) grant('c-bare-boss');
+      if (diffNum >= 3 && runState.archetypeId === 'alchemist') grant('c-vet-alchemist');
+      if (diffNum >= 3 && runState.archetypeId === 'brawler') grant('c-vet-brawler');
+      if (diffNum >= 3 && runState.archetypeId === 'runesmith') grant('c-vet-runesmith');
+      if (diffNum >= 4 && runState.archetypeId === 'gambler') grant('c-master-gambler');
+      if (diffNum >= 4 && runState.hp >= 12) grant('c-flawless-finale');
       if (runState.puristMode && runState.boss && runState.bossDefeated) grant('c-purist-champ');
     }
 
     if (runState.isEndless) {
       if ((runState.waveNumber || 1) >= 3) grant('c-rift-wave3');
+      if ((runState.waveNumber || 1) >= 5) grant('c-rift-wave5');
       if ((runState.mythicsSlain || 0) >= 2) grant('c-rift-mythics');
       if (
         (runState.score || 0) >= 10000 &&
         (runState.endlessDifficulty === 'veteran' || runState.endlessDifficulty === 'legend')
       ) {
         grant('c-rift-10k');
+      }
+      if ((runState.score || 0) >= 5000 && (runState.endlessDifficulty === 'legend' || runState.puristMode)) {
+        grant('c-rift-purist-5k');
       }
     }
   }

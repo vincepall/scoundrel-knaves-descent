@@ -211,18 +211,22 @@ test('dungeon difficulty tiers apply distinct max HP, starter blades, shrines, a
 });
 
 test('cosmetic and dungeon unlocks progress accurately', () => {
-  const fresh = { dungeonsCleared: 0, bossesDefeated: [] };
-  assert.equal(CARD_DECKS.filter((d) => isUnlocked(d.unlock, fresh)).length, 9);
-  assert.equal(BACKGROUNDS.filter((b) => isUnlocked(b.unlock, fresh)).length, 7);
-  assert.equal(HUD_THEMES.filter((h) => isUnlocked(h.unlock, fresh)).length, 7);
+  const fresh = { dungeonsCleared: 0, bossesDefeated: [], completedContracts: [] };
+  // Starter cosmetics: exactly 2 Decks (1 regular + 1 slim), 2 Backgrounds, 2 HUDs (1 regular + 1 slim)
+  assert.equal(CARD_DECKS.filter((d) => isUnlocked(d.unlock, fresh)).length, 2);
+  assert.equal(BACKGROUNDS.filter((b) => isUnlocked(b.unlock, fresh)).length, 2);
+  assert.equal(HUD_THEMES.filter((h) => isUnlocked(h.unlock, fresh)).length, 2);
   assert.equal(DUNGEONS.filter((d) => isUnlocked(d.unlock, fresh)).length, 7);
 
   const veteran = {
     dungeonsCleared: 5,
     bossesDefeated: ['pharaoh-khepri', 'drowned-warden', 'ignis-ironclad', 'briar-queen', 'star-eater'],
+    completedContracts: ['c-clean-blade', 'c-bare-debut', 'c-crypt-healthy'],
   };
   assert.equal(DUNGEONS.filter((d) => isUnlocked(d.unlock, veteran)).length, 9);
-  assert.equal(HUD_THEMES.filter((h) => isUnlocked(h.unlock, veteran)).length, 10);
+  assert.equal(CARD_DECKS.filter((d) => isUnlocked(d.unlock, veteran)).length, 7); // 2 starter + 4 campaign + 1 contract
+  assert.equal(HUD_THEMES.filter((h) => isUnlocked(h.unlock, veteran)).length, 6); // 2 starter + 3 campaign + 1 contract
+  assert.equal(BACKGROUNDS.filter((b) => isUnlocked(b.unlock, veteran)).length, 6); // 2 starter + 3 campaign + 1 contract
 });
 
 test('tutorial dungeon deals scripted 3-encounter training deck', () => {

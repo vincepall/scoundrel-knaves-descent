@@ -487,13 +487,13 @@ export const ENDLESS_DIFFICULTIES = [
   },
   {
     id: 'legend',
-    label: 'Legend',
-    short: 'Leg',
+    label: 'Purist',
+    short: 'Pur',
     maxHp: 20,
     starterWeaponAtk: 0,
     shrineCount: 0,
     scoreMultiplier: 1.5,
-    rule: '20 HP · Unarmed · No Shrines · ×1.5 Score',
+    rule: 'Purist (Hardest) · 20 HP · Unarmed · No Shrines · ×1.5 Score',
   },
 ];
 
@@ -503,14 +503,6 @@ export function getEndlessDifficulty(id) {
 
 export const CARD_DECKS = [
   {
-    id: 'borderless-canvas',
-    name: 'Borderless Canvas',
-    tagline: 'Pure unobstructed full-bleed artwork with zero border frame',
-    frameImg: './assets/art/monster-14-0.webp',
-    unlock: { type: 'starter' },
-    swatch: ['#0f0d13', '#e5c070', '#ffffff'],
-  },
-  {
     id: 'gilded-arcana',
     name: 'Gilded Arcana',
     tagline: 'Hammered gold filigree & obsidian tarot',
@@ -519,11 +511,27 @@ export const CARD_DECKS = [
     swatch: ['#16131c', '#d8a94e', '#c93c4d'],
   },
   {
+    id: 'wrought-iron',
+    name: 'Wrought Iron',
+    tagline: 'Minimalist slim hammered black iron & brass rivets',
+    frameImg: './assets/art/deck-wrought-iron.webp',
+    unlock: { type: 'starter' },
+    swatch: ['#18191e', '#636875', '#c99b49'],
+  },
+  {
+    id: 'borderless-canvas',
+    name: 'Borderless Canvas',
+    tagline: 'Pure unobstructed full-bleed artwork with zero border frame',
+    frameImg: './assets/art/monster-14-0.webp',
+    unlock: { type: 'contract', contractId: 'c-no-waste', label: 'Contract: Alchemical Restraint' },
+    swatch: ['#0f0d13', '#e5c070', '#ffffff'],
+  },
+  {
     id: 'druid-wilds',
     name: 'Druid Wilds',
     tagline: 'Mossy oak bark, emerald vines & carved antlers',
     frameImg: './assets/art/deck-druid-wilds.webp',
-    unlock: { type: 'starter' },
+    unlock: { type: 'contract', contractId: 'c-clean-blade', label: 'Contract: Untouched Steel' },
     swatch: ['#112419', '#52c97a', '#a87d44'],
   },
   {
@@ -531,7 +539,7 @@ export const CARD_DECKS = [
     name: 'Infernal Abyss',
     tagline: 'Cracked obsidian, hellfire chains & molten lava',
     frameImg: './assets/art/deck-infernal-abyss.webp',
-    unlock: { type: 'starter' },
+    unlock: { type: 'bossesDefeated', count: 1, label: 'Defeat any Dungeon Boss' },
     swatch: ['#1a0b08', '#ff5b1f', '#ffb838'],
   },
   {
@@ -549,8 +557,8 @@ export const CARD_DECKS = [
     frameImg: './assets/art/deck-celestial-astrolabe.webp',
     unlock: {
       type: 'anyBoss',
-      bossIds: ['drowned-warden', 'briar-queen'],
-      label: 'Defeat Drowned Warden or Briar Queen',
+      bossIds: ['pharaoh-khepri', 'drowned-warden', 'briar-queen'],
+      label: 'Defeat Pharaoh Khepri, Drowned Warden, or Briar Queen',
     },
     swatch: ['#0e152b', '#7cb7ff', '#e3bd6b'],
   },
@@ -572,7 +580,7 @@ export const CARD_DECKS = [
     name: 'Sunken Coral',
     tagline: 'Weathered sea-bronze, abyssal teal & glowing coral trim',
     frameImg: './assets/art/deck-sunken-coral.webp',
-    unlock: { type: 'starter' },
+    unlock: { type: 'contract', contractId: 'c-sands-tides', label: 'Contract: Sands & Tides' },
     swatch: ['#0a2229', '#3fd6c5', '#c89b54'],
   },
   {
@@ -580,7 +588,7 @@ export const CARD_DECKS = [
     name: 'Sunscorched Relic',
     tagline: 'Carved desert sandstone, pharaoh gold & lapis inlay',
     frameImg: './assets/art/deck-sunscorched-relic.webp',
-    unlock: { type: 'starter' },
+    unlock: { type: 'contract', contractId: 'c-giant-slayer', label: 'Contract: Giant Slayer' },
     swatch: ['#24170c', '#eab95c', '#4a86e8'],
   },
   {
@@ -588,7 +596,7 @@ export const CARD_DECKS = [
     name: 'Frostbound Rune',
     tagline: 'Slim winter-silver iron & glacial Nordic rune clasps',
     frameImg: './assets/art/deck-frostbound-rune.webp',
-    unlock: { type: 'dungeonsCleared', count: 1, label: 'Clear 1 Dungeon' },
+    unlock: { type: 'contract', contractId: 'c-no-flee', label: 'Contract: Stand Your Ground' },
     swatch: ['#0e1a28', '#9be2ff', '#d4e8f5'],
   },
   {
@@ -596,23 +604,15 @@ export const CARD_DECKS = [
     name: 'Ivory Tarot',
     tagline: 'Razor-thin bone ivory & gilded lunar Art Nouveau trim',
     frameImg: './assets/art/deck-ivory-tarot.webp',
-    unlock: { type: 'starter' },
+    unlock: { type: 'contract', contractId: 'c-iron-hardcore', label: 'Contract: Iron Discipline' },
     swatch: ['#f2e7d0', '#d8a94e', '#1a151e'],
-  },
-  {
-    id: 'wrought-iron',
-    name: 'Wrought Iron',
-    tagline: 'Minimalist hammered black iron & brass corner rivets',
-    frameImg: './assets/art/deck-wrought-iron.webp',
-    unlock: { type: 'starter' },
-    swatch: ['#18191e', '#636875', '#c99b49'],
   },
   {
     id: 'emerald-deco',
     name: 'Emerald Deco',
     tagline: 'Sleek champagne gold & deep emerald geometric hairline',
     frameImg: './assets/art/deck-emerald-deco.webp',
-    unlock: { type: 'starter' },
+    unlock: { type: 'contract', contractId: 'c-ash-briar', label: 'Contract: Ash & Briar' },
     swatch: ['#0a261c', '#38b37b', '#e6c57a'],
   },
 ];
@@ -639,7 +639,7 @@ export const BACKGROUNDS = [
     name: 'Moonlit Courtyard',
     tagline: 'Gothic flagstones washed in silver mist',
     bgImg: './assets/art/bg-moonlit-courtyard.webp',
-    unlock: { type: 'starter' },
+    unlock: { type: 'contract', contractId: 'c-crypt-healthy', label: 'Contract: Crypt Walker' },
     swatch: ['#111824', '#24344d', '#8fb3db'],
   },
   {
@@ -685,7 +685,7 @@ export const BACKGROUNDS = [
     name: 'Sunscorched Sandstone',
     tagline: 'Carved desert temple stone warmed by dusk embers',
     bgImg: './assets/art/bg-sunscorched-sands.webp',
-    unlock: { type: 'starter' },
+    unlock: { type: 'contract', contractId: 'c-two-masks', label: 'Contract: Face of Two Masks' },
     swatch: ['#23160a', '#b87a34', '#f0be5b'],
   },
   {
@@ -693,7 +693,7 @@ export const BACKGROUNDS = [
     name: 'Bloodmoon Cathedral',
     tagline: 'Gothic stone tiles bathed in crimson stained-glass light',
     bgImg: './assets/art/bg-bloodmoon-cathedral.webp',
-    unlock: { type: 'starter' },
+    unlock: { type: 'contract', contractId: 'c-regicide', label: 'Contract: Regicide' },
     swatch: ['#1c0910', '#7a192c', '#e6455d'],
   },
   {
@@ -701,7 +701,7 @@ export const BACKGROUNDS = [
     name: 'Frozen Glacier Cavern',
     tagline: 'Cracked obsidian ice veined with glacial frostlight',
     bgImg: './assets/art/bg-frozen-cavern.webp',
-    unlock: { type: 'starter' },
+    unlock: { type: 'contract', contractId: 'c-rift-wave3', label: 'Contract: Rift Diver' },
     swatch: ['#081422', '#265c82', '#9be2ff'],
   },
   {
@@ -709,7 +709,7 @@ export const BACKGROUNDS = [
     name: 'Emerald Overgrowth',
     tagline: 'Moss-covered druid flagstones under forest mist',
     bgImg: './assets/art/bg-emerald-overgrowth.webp',
-    unlock: { type: 'starter' },
+    unlock: { type: 'contract', contractId: 'c-daily-3', label: 'Contract: Daily Devotee' },
     swatch: ['#071c12', '#1d6640', '#5fd188'],
   },
 ];
@@ -724,11 +724,19 @@ export const HUD_THEMES = [
     swatch: ['#1a1522', '#e0af52', '#e63950'],
   },
   {
+    id: 'wrought-iron',
+    name: 'Wrought Iron Slim',
+    tagline: 'Ultra-narrow hammered black iron & brass rivets',
+    hudImg: './assets/art/hud-wrought-iron.webp',
+    unlock: { type: 'starter' },
+    swatch: ['#16171c', '#5e6370', '#c99b49'],
+  },
+  {
     id: 'druid-wilds',
     name: 'Druid Wilds',
     tagline: 'Mossy oak bark, emerald vines & antler runes',
     hudImg: './assets/art/hud-druid-wilds.webp',
-    unlock: { type: 'starter' },
+    unlock: { type: 'contract', contractId: 'c-bare-debut', label: 'Contract: Bare-Knuckle Debut' },
     swatch: ['#102218', '#52c97a', '#a87d44'],
   },
   {
@@ -736,7 +744,7 @@ export const HUD_THEMES = [
     name: 'Infernal Abyss',
     tagline: 'Volcanic obsidian, iron chains & molten magma',
     hudImg: './assets/art/hud-infernal-abyss.webp',
-    unlock: { type: 'starter' },
+    unlock: { type: 'contract', contractId: 'c-brink', label: 'Contract: On the Brink' },
     swatch: ['#1c0b08', '#ff5b1f', '#ffb838'],
   },
   {
@@ -773,19 +781,11 @@ export const HUD_THEMES = [
     swatch: ['#150d14', '#ffc247', '#f43f5e'],
   },
   {
-    id: 'wrought-iron',
-    name: 'Wrought Iron Slim',
-    tagline: 'Ultra-narrow hammered black iron & brass rivets',
-    hudImg: './assets/art/hud-wrought-iron.webp',
-    unlock: { type: 'starter' },
-    swatch: ['#16171c', '#5e6370', '#c99b49'],
-  },
-  {
     id: 'frostbound-rune',
     name: 'Frostbound Silver Slim',
     tagline: 'Sleek winter-silver bezel & glacial frost corners',
     hudImg: './assets/art/hud-frostbound-rune.webp',
-    unlock: { type: 'starter' },
+    unlock: { type: 'contract', contractId: 'c-eclipse-vanguard', label: 'Contract: Eclipse Vanguard' },
     swatch: ['#0d1826', '#8cd4f5', '#dceeff'],
   },
   {
@@ -793,7 +793,7 @@ export const HUD_THEMES = [
     name: 'Ivory Tarot Slim',
     tagline: 'Razor-thin antique gold & lunar Art Nouveau trim',
     hudImg: './assets/art/hud-ivory-tarot.webp',
-    unlock: { type: 'starter' },
+    unlock: { type: 'contract', contractId: 'c-bare-boss', label: 'Contract: Fist of the Knave' },
     swatch: ['#1b120f', '#e5c47c', '#f5ebd6'],
   },
   {
@@ -801,7 +801,7 @@ export const HUD_THEMES = [
     name: 'Emerald Deco Slim',
     tagline: 'Sleek champagne-gold & emerald Art Deco hairline',
     hudImg: './assets/art/hud-emerald-deco.webp',
-    unlock: { type: 'starter' },
+    unlock: { type: 'contract', contractId: 'c-relic-hunter', label: 'Contract: Relic Hunter' },
     swatch: ['#091c15', '#3eb882', '#e6c57a'],
   },
 ];
@@ -810,6 +810,7 @@ export function isUnlocked(unlock, profile) {
   if (!unlock || unlock.type === 'starter') return true;
   const cleared = profile?.dungeonsCleared || 0;
   const bosses = new Set(profile?.bossesDefeated || []);
+  const contracts = new Set(profile?.completedContracts || []);
 
   switch (unlock.type) {
     case 'dungeonsCleared':
@@ -822,9 +823,40 @@ export function isUnlocked(unlock, profile) {
       return bosses.size >= unlock.count;
     case 'bossOrDungeons':
       return bosses.has(unlock.bossId) || cleared >= unlock.count;
+    case 'contract':
+      return contracts.has(unlock.contractId);
     default:
       return false;
   }
+}
+
+const SOUNDTRACK_DUNGEON_MAP = {
+  crypt: 'whispering-crypt',
+  desert: 'sunscorched-necropolis',
+  swamp: 'sunken-reliquary',
+  foundry: 'ashen-foundry',
+  verdant: 'verdant-ossuary',
+  astral: 'astral-observatory',
+  throne: 'obsidian-throne',
+  oaths: 'gate-of-oaths',
+  causeway: 'hollowed-causeway',
+  belfry: 'weeping-belfry',
+  vault: 'forged-vault',
+  citadel: 'citadel-first-deal',
+};
+
+export function isSoundtrackUnlocked(trackId, profile) {
+  const dungeonId = SOUNDTRACK_DUNGEON_MAP[trackId];
+  if (!dungeonId) return true;
+  const dungeon = DUNGEONS.find((d) => d.id === dungeonId);
+  return dungeon ? isUnlocked(dungeon.unlock, profile) : true;
+}
+
+export function getSoundtrackUnlockText(trackId, profile) {
+  const dungeonId = SOUNDTRACK_DUNGEON_MAP[trackId];
+  const dungeon = DUNGEONS.find((d) => d.id === dungeonId);
+  if (!dungeon || isUnlocked(dungeon.unlock, profile)) return 'Unlocked';
+  return `Unlock ${dungeon.name} (${getUnlockProgressText(dungeon.unlock, profile)})`;
 }
 
 export function getDungeonById(id) {
