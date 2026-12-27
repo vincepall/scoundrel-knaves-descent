@@ -5314,6 +5314,12 @@ body[data-deck="borderless-canvas"] .play-card {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
+  -webkit-user-drag: none;
+}
+
+.card-scene-wrap,
+.card-scene-wrap img {
+  pointer-events: none;
 }
 
 .meta-chip.is-boss-passive {

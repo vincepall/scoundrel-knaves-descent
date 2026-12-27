@@ -2681,6 +2681,9 @@ function wireEvents() {
       dom.bossEntrance.classList.remove('show');
     });
   }
+  if (dom.roomStage) {
+    dom.roomStage.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
 
   dom.btnMenuToggle.addEventListener('click', () => setMenuOpen(!appState.menuOpen));
   dom.popupBackdrop.addEventListener('click', (e) => {
