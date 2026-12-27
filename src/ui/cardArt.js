@@ -330,5 +330,5 @@ export function getCardArtPath(card) {
 export function getCardArtSvg(card) {
   const src = getCardArtPath(card);
   const alt = getCardFlavorName(card).replaceAll('"', '');
-  return `<img class="card-art-img" src="${src}" alt="${alt}" loading="eager" decoding="async" />`;
+  return `<div class="card-art-img" role="img" aria-label="${alt}" style="background-image:url('${src}');"></div>`;
 }

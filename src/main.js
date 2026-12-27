@@ -747,12 +747,14 @@ function renderGameTable() {
     let startX = 0;
     let startY = 0;
     const cancelHold = () => {
+      cardEl.classList.remove('is-holding');
       if (holdTimer) {
         clearTimeout(holdTimer);
         holdTimer = null;
       }
     };
     const triggerInspect = () => {
+      cardEl.classList.remove('is-holding');
       const card = (appState.activeRun?.room || []).find((c) => c && c.id === cardEl.dataset.cardId);
       if (!card) return;
       suppressCardClickUntil = Date.now() + 500;
@@ -765,6 +767,7 @@ function renderGameTable() {
       startX = e.clientX;
       startY = e.clientY;
       cancelHold();
+      cardEl.classList.add('is-holding');
       holdTimer = setTimeout(() => {
         holdTimer = null;
         triggerInspect();
