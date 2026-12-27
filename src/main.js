@@ -136,6 +136,7 @@ const appState = {
   musicOverride: null,
   undoSnapshot: null,
   openModal: null,
+  resultReturnFn: null,
   menuOpen: false,
   deferredInstallPrompt: null,
   isInstalled: false,
@@ -1318,6 +1319,7 @@ function handleRunFinished(runState) {
   const justUnlockedCh2 = !wasCh2UnlockedBefore && isChapter2Unlocked(appState.profile);
 
   const showResultModal = () => {
+    appState.resultReturnFn = showResultModal;
     openModal(
       'result',
       runState.isEndless ? 'Endless Descent' : runState.status === 'won' ? 'Victory' : 'Defeat',
@@ -1357,20 +1359,23 @@ function handleRunFinished(runState) {
             });
           },
           onPlayAgain: () => {
-          closeModal();
-          if (runState.isDailyDeal) {
-            const cfg = getDailyDealConfig(runState.dailyDateKey || undefined);
-            startNewDungeon(cfg.dungeonId, cfg.seed, { dailyDeal: cfg });
-          } else {
-            startNewDungeon(runState.dungeonId, generateRandomSeed());
-          }
-        },
-        onRetrySameSeed: () => {
-          closeModal();
-          startNewDungeon(runState.dungeonId, runState.seed);
-        },
-        onReturnMap: () => {
-          closeModal();
+            appState.resultReturnFn = null;
+            closeModal();
+            if (runState.isDailyDeal) {
+              const cfg = getDailyDealConfig(runState.dailyDateKey || undefined);
+              startNewDungeon(cfg.dungeonId, cfg.seed, { dailyDeal: cfg });
+            } else {
+              startNewDungeon(runState.dungeonId, generateRandomSeed());
+            }
+          },
+          onRetrySameSeed: () => {
+            appState.resultReturnFn = null;
+            closeModal();
+            startNewDungeon(runState.dungeonId, runState.seed);
+          },
+          onReturnMap: () => {
+            appState.resultReturnFn = null;
+            closeModal();
           if (justUnlockedCh2) {
             // Play Chapter 2 continuation cinematic, then slide map up to Chapter 2!
             if (appState.profile.musicEnabled) startBackgroundMusic('throne');
@@ -1853,6 +1858,7 @@ const EXPANDED_MODAL_IDS = new Set(['customize', 'codex', 'contracts', 'rules', 
 function openModal(id, title, renderFn) {
   appState.openModal = id;
   dom.modalTitle.textContent = title;
+  dom.modalClose.style.display = id === 'result' ? 'none' : '';
   const sheet = dom.modalBackdrop.querySelector('.modal-sheet');
   if (sheet) {
     sheet.classList.toggle('is-expanded', EXPANDED_MODAL_IDS.has(id));
@@ -1866,9 +1872,19 @@ function openModal(id, title, renderFn) {
 
 function closeModal() {
   appState.openModal = null;
+  dom.modalClose.style.display = '';
   dom.modalBackdrop.classList.remove('open');
   dom.modalBackdrop.classList.remove('is-centered');
   dom.modalBody.classList.remove('is-pinned-layout');
+}
+
+function dismissModal() {
+  if (appState.openModal === 'result') return;
+  if (appState.resultReturnFn) {
+    appState.resultReturnFn();
+    return;
+  }
+  closeModal();
 }
 
 function openCustomizeModal() {
@@ -2674,9 +2690,9 @@ function wireAndroidBackButton() {
       return;
     }
 
-    // 3. Close any open modal
+    // 3. Close any open modal (Victory/Defeat stays locked until an action button is chosen)
     if (appState.openModal) {
-      closeModal();
+      dismissModal();
       pushGuard();
       return;
     }
@@ -2761,9 +2777,9 @@ function wireEvents() {
   wireSlideToFlee();
   wireAndroidBackButton();
 
-  dom.modalClose.addEventListener('click', closeModal);
+  dom.modalClose.addEventListener('click', dismissModal);
   dom.modalBackdrop.addEventListener('click', (e) => {
-    if (e.target === dom.modalBackdrop) closeModal();
+    if (e.target === dom.modalBackdrop) dismissModal();
   });
   document.addEventListener('keydown', (e) => {
     // Ignore shortcuts when typing in seed input or during fullscreen intro cinematic
@@ -2773,7 +2789,7 @@ function wireEvents() {
 
     if (e.key === 'Escape') {
       if (appState.menuOpen) setMenuOpen(false);
-      else if (appState.openModal) closeModal();
+      else if (appState.openModal) dismissModal();
       else setMenuOpen(true);
       return;
     }
