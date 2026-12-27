@@ -455,7 +455,7 @@ function renderGameTable() {
       ${activeModChipHtml}
       ${gamblerPeekHtml}
       <button type="button" class="meta-chip is-deck-btn" data-action="inspect-journal" title="Open Dungeon Journal">Enc ${run.roomNumber}</button>
-      <${deckChipTag} ${deckChipAttrs} id="deck-stack-chip">${iconSvg('cards', 'meta-ico')} ${remaining}</${deckChipTag}>
+      <${deckChipTag} ${deckChipAttrs} id="deck-stack-chip">${iconSvg('cards', 'meta-ico')} ${run.deck.length}</${deckChipTag}>
       ${pipsHtml}
     `;
 
@@ -2162,9 +2162,10 @@ function openDungeonJournalModal(runState, onBack = null) {
 
 function openDeckBreakdownModal(run) {
   const b = getDeckBreakdown(run);
+  const onTable = (run.room || []).filter(Boolean).length;
   openModal('deck-breakdown', 'Draw Pile Remaining', () => {
     dom.modalBody.innerHTML = `
-      <p class="daily-hint" style="margin:0 0 10px;">Remaining cards unseen in the deck (order stays hidden). You can disable this tracker in <strong>Settings</strong>.</p>
+      <p class="daily-hint" style="margin:0 0 10px;">Unseen cards still in the Draw Pile (order stays hidden). You can disable this tracker in <strong>Settings</strong>.</p>
       <div class="career-grid">
         <div class="career-stat-box"><strong>${b.monsters}</strong><span>Monsters (♠/♣)</span></div>
         <div class="career-stat-box"><strong>${b.weapons}</strong><span>Weapons (♦)</span></div>
@@ -2172,7 +2173,7 @@ function openDeckBreakdownModal(run) {
         <div class="career-stat-box"><strong>${b.shrines}</strong><span>Shrines (✦)</span></div>
       </div>
       <div class="rule-block" style="margin-top:10px; text-align:center;">
-        <strong>${b.total}</strong> total cards in deck · ${
+        <strong>${b.total}</strong> in Draw Pile · <strong>${onTable}</strong> on table<br />${
           b.bossInDeck
             ? '<span style="color:#ff9ba8;">Dungeon Boss still lurks below!</span>'
             : run.boss && !run.bossDefeated
