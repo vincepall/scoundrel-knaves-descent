@@ -2032,10 +2032,9 @@ function openCardInspectModal(card, run) {
   const artPath = getCardArtPath(card);
   const artFile = artPath ? artPath.split('/').pop() : null;
   const cardName = getCardFlavorName(card);
-  const codexEntry =
-    (card.isBoss && CODEX_ENTRIES.find((e) => e.bossId && (e.bossId === card.bossId || e.bossId === run?.boss?.id))) ||
-    (artFile && CODEX_ENTRIES.find((e) => e.id === artFile || e.img === artFile)) ||
-    null;
+  const codexEntry = card.isBoss
+    ? CODEX_ENTRIES.find((e) => e.bossId && (e.bossId === card.bossId || e.bossId === run?.boss?.id)) || null
+    : (artFile && CODEX_ENTRIES.find((e) => !e.bossId && (e.id === artFile || e.img === artFile))) || null;
 
   const rarity = codexEntry ? getCodexRarity(codexEntry) : card.isBoss ? 'boss' : card.rarity || null;
   const bossId = card.isBoss ? card.bossId || run?.boss?.id || codexEntry?.bossId : null;
