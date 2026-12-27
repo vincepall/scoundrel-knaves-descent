@@ -317,7 +317,6 @@ export function renderMapView({
         <div><strong>${profile.bestScore !== null ? profile.bestScore : '—'}</strong>Best</div>
       </div>
       <div style="display:flex; align-items:center; gap:5px;">
-        ${resumeBtnHtml}
         ${dailyBtnHtml}
         ${weeklyBtnHtml}
         <button type="button" class="metal-btn map-menu-btn" data-action="open-menu" aria-label="Open Menu">${iconSvg('menu', 'fab-ico')}</button>
@@ -329,6 +328,7 @@ export function renderMapView({
         ${layerCh2}
         ${layerCh1}
       </div>
+      ${resumeBtnHtml}
     </div>
 
     <div class="dungeon-detail-card">
