@@ -948,7 +948,7 @@ export function renderResultModal({
                <button type="button" class="primary-btn" data-action="retry-run">New Seed</button>
              </div>`
           : `<div style="display:grid; grid-template-columns:1fr 1.3fr; gap:10px; margin-top:2px;">
-               <button type="button" class="metal-btn" data-action="back-map">${iconSvg('map', 'btn-ico')} Map</button>
+               <button type="button" class="metal-btn" data-action="back-map">${iconSvg('map', 'btn-ico')} Dungeon Map</button>
                <button type="button" class="primary-btn" data-action="retry-run">${
                  runState.isDailyDeal ? 'Retry Daily Deal' : 'Rise Again'
                }</button>
@@ -1010,7 +1010,7 @@ export function renderResultModal({
       ${contractsHtml}
       ${unlockHtml}
       <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:10px; margin-top:4px;">
-        <button type="button" class="metal-btn" data-action="back-map">${iconSvg('map', 'btn-ico')} Map</button>
+        <button type="button" class="metal-btn" data-action="back-map">${iconSvg('map', 'btn-ico')} Dungeon Map</button>
         <button type="button" class="primary-btn" data-action="retry-run">${
           runState.isTutorial ? 'Replay Tutorial' : runState.isDailyDeal ? 'Replay Daily Deal' : 'Play Again'
         }</button>
@@ -1194,12 +1194,26 @@ export function renderCodexModal({
     const bossPassiveHtml = bossPassive
       ? `<div class="boss-codex-passive">${iconSvg('crown', 'inline-ico')} <strong>${esc(bossPassive.name)}:</strong> ${esc(bossPassive.summary)}</div>`
       : '';
+    const masteryPct =
+      selectedEntry.category === 'monsters'
+        ? Math.min(100, Math.round((kills / masteryTarget) * 100))
+        : 0;
+    const masteryBarHtml =
+      selectedEntry.category === 'monsters'
+        ? `<div class="codex-detail-mastery ${mastered ? 'is-mastered' : ''}">
+             <div class="codex-detail-mastery-top">
+               <span>${mastered ? 'Gilded Mastery Complete' : 'Gilded Mastery Progress'}</span>
+               <strong>${kills} / ${masteryTarget}</strong>
+             </div>
+             <div class="weekly-progress-track"><div class="weekly-progress-fill" style="width:${masteryPct}%;"></div></div>
+           </div>`
+        : '';
     bodyEl.innerHTML = `
       <div class="codex-detail">
         <button type="button" class="metal-btn codex-back-btn" data-codex-back>
           ${iconSvg('undo', 'btn-ico')} Back to ${esc(tabs.find((t) => t.id === activeTab)?.label || 'Codex')}
         </button>
-        <div class="codex-hero-card ${mastered ? 'is-mastered' : ''} ${rarity ? `rarity-${rarity}` : ''}">
+        <div class="codex-hero-card is-inspect-hero ${mastered ? 'is-mastered' : ''} ${rarity ? `rarity-${rarity}` : ''}">
           <img class="codex-hero-img" src="./assets/art/${esc(artFile)}" alt="${esc(selectedEntry.name)}" />
         </div>
         <div class="codex-detail-meta">
@@ -1210,6 +1224,7 @@ export function renderCodexModal({
           </div>
           <h3 class="codex-detail-title">${esc(selectedEntry.name)}</h3>
           ${bossPassiveHtml}
+          ${masteryBarHtml}
           <p class="codex-detail-lore">${esc(selectedEntry.lore)}</p>
         </div>
       </div>
@@ -1262,16 +1277,23 @@ export function renderCodexModal({
       if (!seen) {
         return `
           <div class="codex-tile is-unknown ${rarity ? `rarity-${rarity}` : ''}" aria-label="Undiscovered entry">
-            <div class="codex-tile-art codex-mystery">${iconSvg('lock', 'btn-ico')}</div>
-            <div class="codex-tile-name">???</div>
+            <div class="codex-tile-art codex-mystery">
+              <div class="codex-mystery-sigil">${iconSvg('lock', 'btn-ico')}</div>
+              <div class="codex-tile-overlay">
+                <div class="codex-tile-name">Undiscovered</div>
+                ${rarity && rarity !== 'common' ? `<div class="codex-tile-sub">${esc(rarity)}</div>` : ''}
+              </div>
+            </div>
           </div>
         `;
       }
       const kills = entry.category === 'monsters' ? getKills(entry) : 0;
+      const target = entry.category === 'monsters' ? getMasteryTarget(rarity) : 0;
+      const pct = target > 0 ? Math.min(100, Math.round((kills / target) * 100)) : 0;
       const slainTag = mastered
         ? `<span class="codex-slain-tag is-mastered" title="Gilded Master (${kills} defeated)">${iconSvg('crown', 'codex-tag-ico')}</span>`
         : kills > 0
-        ? `<span class="codex-slain-tag" title="Defeated ${kills} time${kills === 1 ? '' : 's'}">${iconSvg('check', 'codex-tag-ico')}${kills > 1 ? `×${kills}` : ''}</span>`
+        ? `<span class="codex-slain-tag" title="Defeated ${kills} / ${target}">${kills}/${target}</span>`
         : '';
       const rarityTag =
         rarity && rarity !== 'common'
@@ -1283,14 +1305,21 @@ export function renderCodexModal({
                 : '✦'
             }</span>`
           : '';
+      const miniBarHtml =
+        entry.category === 'monsters'
+          ? `<div class="codex-mini-bar ${mastered ? 'is-mastered' : ''}"><span style="width:${pct}%;"></span></div>`
+          : '';
       return `
         <button type="button" class="codex-tile ${mastered ? 'is-mastered' : ''} ${kills > 0 ? 'is-defeated' : ''} ${rarity ? `rarity-${rarity}` : ''}" data-codex-id="${esc(entry.id)}">
           <div class="codex-tile-art">
             <img src="./assets/art/${esc(artFile)}" alt="${esc(entry.name)}" loading="lazy" />
             ${rarityTag}
             ${slainTag}
+            <div class="codex-tile-overlay">
+              <div class="codex-tile-name">${esc(entry.name)}</div>
+              ${miniBarHtml}
+            </div>
           </div>
-          <div class="codex-tile-name">${esc(entry.name)}</div>
         </button>
       `;
     })
