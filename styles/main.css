@@ -4506,7 +4506,7 @@ body[data-deck="borderless-canvas"] .play-card {
 .daily-deal-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
 }
 
 .daily-deal-head {
@@ -4535,7 +4535,8 @@ body[data-deck="borderless-canvas"] .play-card {
 .daily-dungeon-name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 18px;
+  line-height: 1.15;
   color: #fff3da;
 }
 
@@ -4545,7 +4546,7 @@ body[data-deck="borderless-canvas"] .play-card {
 }
 
 .daily-mod-box {
-  padding: 10px 12px;
+  padding: 7px 10px;
   border-radius: 8px;
   background: linear-gradient(180deg, rgba(64, 38, 16, 0.45), rgba(18, 12, 22, 0.92));
   border: 1px solid rgba(234, 185, 92, 0.48);
@@ -4947,24 +4948,24 @@ body[data-deck="borderless-canvas"] .play-card {
 
 /* Monthly Daily Calendar & Sunday Class Showcase */
 .daily-showcase-box {
-  margin: 10px 0 8px;
-  padding: 9px 11px;
-  border-radius: 9px;
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
   border: 1px solid rgba(234, 185, 92, 0.55);
   background: linear-gradient(180deg, rgba(66, 42, 18, 0.42), rgba(24, 16, 12, 0.72));
 }
 
 .daily-showcase-box p {
-  margin: 4px 0 0;
-  font-size: 11.5px;
-  line-height: 1.4;
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.32;
   color: #e6d8c0;
 }
 
 .daily-calendar-box {
-  margin: 10px 0;
-  padding: 9px 10px;
-  border-radius: 9px;
+  margin: 0;
+  padding: 7px 9px;
+  border-radius: 8px;
   border: 1px solid rgba(212, 168, 92, 0.25);
   background: rgba(12, 9, 18, 0.72);
 }
@@ -4973,12 +4974,12 @@ body[data-deck="borderless-canvas"] .play-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: #d6c3a5;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .daily-cal-count {
@@ -4989,26 +4990,26 @@ body[data-deck="borderless-canvas"] .play-card {
 .daily-cal-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  gap: 3px;
 }
 
 .daily-cal-dow {
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .daily-cal-dow span {
   text-align: center;
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 800;
   color: #8a7c6a;
 }
 
 .daily-cal-cell {
-  height: 24px;
+  height: 19px;
   display: grid;
   place-items: center;
-  border-radius: 5px;
-  font-size: 10.5px;
+  border-radius: 4px;
+  font-size: 10px;
   font-weight: 700;
   color: #9e9180;
   background: rgba(255, 255, 255, 0.03);
