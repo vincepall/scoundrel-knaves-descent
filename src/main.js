@@ -996,7 +996,7 @@ function handleCardTap(cardId, mode = 'weapon') {
     return;
   }
 
-  const useWeapon = mode === 'weapon' && canUseWeaponOnMonster(run.weapon, card, run.archetypeId);
+  const useWeapon = mode === 'weapon' && canUseWeaponOnMonster(run.weapon, card, run.archetypeId, run);
   executeCard(cardId, { mode: useWeapon ? 'weapon' : 'barehanded' });
 }
 
@@ -1004,6 +1004,7 @@ function executeCard(cardId, options) {
   const run = appState.activeRun;
   if (!run || run.status !== 'playing') return;
 
+  const prevWave = run.waveNumber || 1;
   const prevSnapshot = JSON.parse(JSON.stringify(run));
   const result = resolveCard(run, cardId, options);
   if (!result.ok) return;
@@ -1078,6 +1079,18 @@ function executeCard(cardId, options) {
     spawnFloatingCallout(x, y, `-${ev.damage} HP${ptsTag}`, 'dmg');
   }
 
+  if (result.state.isEndless && result.state.hp > 0 && (result.state.waveNumber || 1) > prevWave) {
+    const banked = bankPendingBestiaryKills(result.state);
+    if (banked.count > 0) {
+      saveProfile(appState.profile);
+      showToast(
+        banked.newlyGilded.length > 0
+          ? `Wave ${prevWave} Cleared · Gilded: ${banked.newlyGilded[0]}!`
+          : `Wave ${prevWave} Cleared · Banked +${banked.count} Bestiary kills!`
+      );
+    }
+  }
+
   renderGameTable();
 
   if (result.state.status !== 'playing') {
@@ -1086,20 +1099,40 @@ function executeCard(cardId, options) {
 }
 
 function recordMonsterDefeat(card) {
-  if (!card) return;
+  if (!card || !appState.activeRun || appState.activeRun.hp <= 0) return;
   const p = getCardArtPath(card);
   const file = p ? p.split('/').pop() : null;
+  if (!Array.isArray(appState.activeRun.pendingSlainKeys)) {
+    appState.activeRun.pendingSlainKeys = [];
+  }
+  if (file) appState.activeRun.pendingSlainKeys.push(file);
+  if (card.isBoss && (card.bossId || appState.activeRun?.boss?.id)) {
+    appState.activeRun.pendingSlainKeys.push(`boss-${card.bossId || appState.activeRun.boss.id}`);
+  }
+  saveLastPlayed(appState.activeRun);
+}
+
+function bankPendingBestiaryKills(runState) {
+  const keys = Array.isArray(runState?.pendingSlainKeys) ? runState.pendingSlainKeys : [];
+  if (!keys.length) return { count: 0, newlyGilded: [] };
   if (!appState.profile.defeatedMonsters || typeof appState.profile.defeatedMonsters !== 'object') {
     appState.profile.defeatedMonsters = {};
   }
-  if (file) {
-    appState.profile.defeatedMonsters[file] = (appState.profile.defeatedMonsters[file] || 0) + 1;
+  const newlyGilded = [];
+  let count = 0;
+  for (const key of keys) {
+    const entry = CODEX_ENTRIES.find((e) => e.id === key || e.img === key);
+    const target = entry ? getMasteryTarget(getCodexRarity(entry)) : null;
+    const prev = appState.profile.defeatedMonsters[key] || 0;
+    const next = prev + 1;
+    appState.profile.defeatedMonsters[key] = next;
+    if (!key.startsWith('boss-')) count += 1;
+    if (entry && target && prev < target && next >= target && !newlyGilded.includes(entry.name)) {
+      newlyGilded.push(entry.name);
+    }
   }
-  if (card.isBoss && appState.activeRun?.boss?.id) {
-    const bossKey = `boss-${appState.activeRun.boss.id}`;
-    appState.profile.defeatedMonsters[bossKey] = (appState.profile.defeatedMonsters[bossKey] || 0) + 1;
-  }
-  saveProfile(appState.profile);
+  runState.pendingSlainKeys = [];
+  return { count, newlyGilded };
 }
 
 function pulseDamage(heavy = false) {
@@ -1190,11 +1223,13 @@ function handleRunFinished(runState) {
   const beforeUnlocks = getUnlockedSnapshot(appState.profile);
   const wasCh2UnlockedBefore = isChapter2Unlocked(appState.profile);
 
+  let bankedMastery = { count: 0, newlyGilded: [] };
   if (runState.status === 'won') {
     if (runState.isTutorial) {
       appState.profile.tutorialCompleted = true;
       appState.profile.tutorialPrompted = true;
     } else {
+      bankedMastery = bankPendingBestiaryKills(runState);
       appState.profile.dungeonsCleared = (appState.profile.dungeonsCleared || 0) + 1;
       if (!appState.profile.clearedDungeonIds.includes(runState.dungeonId)) {
         appState.profile.clearedDungeonIds.push(runState.dungeonId);
@@ -1238,28 +1273,6 @@ function handleRunFinished(runState) {
   // Build encouraging "Progress Saved" lines for Defeat modal
   const defeatProgressLines = [];
   if (runState.status !== 'won' && !dungeonObj?.isTutorial) {
-    if ((runState.monstersSlain || 0) > 0) {
-      // Find closest un-Gilded monster in the Bestiary
-      let closest = null;
-      let bestRatio = -1;
-      for (const e of CODEX_ENTRIES) {
-        if (e.category !== 'monsters') continue;
-        const kills = (appState.profile.defeatedMonsters || {})[e.id] || 0;
-        const target = getMasteryTarget(getCodexRarity(e));
-        if (kills > 0 && kills < target) {
-          const ratio = kills / target;
-          if (ratio > bestRatio) {
-            bestRatio = ratio;
-            closest = { name: e.name, kills, target };
-          }
-        }
-      }
-      defeatProgressLines.push(
-        closest
-          ? `+${runState.monstersSlain} Bestiary kills saved · Closest Gilded: ${closest.name} (${closest.kills}/${closest.target})`
-          : `+${runState.monstersSlain} monster kills saved to your Bestiary & Knave’s Record`
-      );
-    }
     for (const prog of weeklyResult.progressed || []) {
       defeatProgressLines.push(`Weekly Bounty — ${prog.bounty.name}: ${prog.current}/${prog.target}`);
     }
@@ -1267,6 +1280,13 @@ function handleRunFinished(runState) {
     if (nextLockedArch && nextLockedArch.unlock?.type === 'dungeonsCleared') {
       defeatProgressLines.push(
         `Next Class — ${nextLockedArch.name}: ${appState.profile.dungeonsCleared || 0}/${nextLockedArch.unlock.count} dungeons cleared`
+      );
+    }
+    if ((runState.monstersSlain || 0) > 0) {
+      defeatProgressLines.push(
+        runState.isEndless
+          ? `Cleared waves kept their Gilded Mastery kills · +${runState.monstersSlain} added to Knave’s Record`
+          : `Conquer the dungeon to bank kills toward Gilded Mastery · +${runState.monstersSlain} added to Knave’s Record`
       );
     }
   }
@@ -1301,6 +1321,7 @@ function handleRunFinished(runState) {
           newUnlocks,
           newContracts,
           weeklyResult,
+          bankedMastery,
           defeatProgressLines,
           endlessBoard: endlessMeta?.board || null,
           endlessEntryId: endlessMeta?.entryId || null,

@@ -336,11 +336,11 @@ test('balanced archetypes, daily deal determinism, mastery targets, and contract
   assert.equal(dailyRun.archetypeId, 'scoundrel');
   assert.equal(dailyRun.isDailyDeal, true);
 
-  // Mastery targets (x4): 20 Common, 12 Rare, 8 Mythic/Boss
-  assert.equal(getMasteryTarget('common'), 20);
-  assert.equal(getMasteryTarget('rare'), 12);
-  assert.equal(getMasteryTarget('mythic'), 8);
-  assert.equal(getMasteryTarget('boss'), 8);
+  // Mastery targets (banked on victory / wave clear): 10 Common, 6 Rare, 4 Mythic, 3 Boss
+  assert.equal(getMasteryTarget('common'), 10);
+  assert.equal(getMasteryTarget('rare'), 6);
+  assert.equal(getMasteryTarget('mythic'), 4);
+  assert.equal(getMasteryTarget('boss'), 3);
 
   // Mastery Contracts evaluate cleanly
   const prof = { dungeonsCleared: 1, bossesDefeated: [], clearedDungeonIds: [], archetypesWon: ['alchemist'], dailyDealsCompleted: [] };

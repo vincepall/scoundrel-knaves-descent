@@ -585,7 +585,7 @@ export function renderRulesModal(bodyEl) {
       html: `
         <ul>
           <li><strong>60 Mastery Contracts:</strong> Complete challenges across Novice, Adventurer, Veteran, Master, and Rift/Daily tiers to unlock Card Decks, Table Backgrounds, and HUD Styles. Tap any locked cosmetic to view its required Contract.</li>
-          <li><strong>Gilded Bestiary:</strong> Defeat monsters <strong>20× Common / 12× Rare / 8× Mythic &amp; Boss</strong> to earn permanent Gilded Mastery borders.</li>
+          <li><strong>Gilded Bestiary:</strong> Defeat monsters <strong>10× Common / 6× Rare / 4× Mythic / 3× Boss</strong> to earn permanent Gilded Mastery borders. Kills bank when you conquer a dungeon or clear a Wave in The Unbound Rift.</li>
         </ul>
       `,
     },
@@ -743,6 +743,7 @@ export function renderResultModal({
   newUnlocks,
   newContracts = [],
   weeklyResult = null,
+  bankedMastery = null,
   defeatProgressLines = [],
   endlessBoard = null,
   endlessEntryId = null,
@@ -792,6 +793,21 @@ export function renderResultModal({
           ${weeklyResult.newlyCompleted
             .map((b) => `<div class="result-contract-line"><strong>${esc(b.name)}</strong> <span class="result-contract-reward">(${esc(b.desc)})</span></div>`)
             .join('')}
+        </div>
+      `
+      : '';
+
+  const masteryBankHtml =
+    won && bankedMastery && (bankedMastery.count > 0 || bankedMastery.newlyGilded?.length > 0)
+      ? `
+        <div class="defeat-progress-box" style="border-color:rgba(234,185,92,0.45);">
+          <div class="defeat-progress-head" style="color:#ffe28a;">${iconSvg('crown', 'inline-ico')} Bestiary Mastery Banked</div>
+          <div class="defeat-progress-line">+${bankedMastery.count} kills banked toward Gilded Mastery!</div>
+          ${
+            bankedMastery.newlyGilded?.length > 0
+              ? `<div class="defeat-progress-line" style="color:#ffe28a; font-weight:700;">Newly Gilded: ${esc(bankedMastery.newlyGilded.join(', '))}</div>`
+              : ''
+          }
         </div>
       `
       : '';
@@ -989,6 +1005,7 @@ export function renderResultModal({
       </div>
       ${storyEpilogueHtml}
       ${statsGridHtml}
+      ${masteryBankHtml}
       ${bountiesHtml}
       ${contractsHtml}
       ${unlockHtml}

@@ -448,11 +448,12 @@ export function evaluateContracts(profile, runState, dungeon) {
   return newlyCompleted.map((id) => MASTERY_CONTRACTS.find((c) => c.id === id)).filter(Boolean);
 }
 
-// ==================== 4. GILDED BESTIARY MASTERY THRESHOLDS (x4) ====================
+// ==================== 4. GILDED BESTIARY MASTERY THRESHOLDS (BANKED ON VICTORY / WAVE CLEAR) ====================
 export function getMasteryTarget(rarity = 'common') {
-  if (rarity === 'boss' || rarity === 'mythic') return 8;
-  if (rarity === 'rare') return 12;
-  return 20; // common
+  if (rarity === 'boss') return 3;
+  if (rarity === 'mythic') return 4;
+  if (rarity === 'rare') return 6;
+  return 10; // common
 }
 
 // ==================== 5. ROTATING WEEKLY BOUNTIES (UTC ISO WEEK) ====================
