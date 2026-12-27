@@ -462,8 +462,8 @@ export function renderRulesModal(bodyEl) {
       keywords: 'controls keyboard pc desktop mobile undo touch shortcuts',
       html: `
         <ul>
-          <li><strong>Mobile:</strong> Tap a Weapon/Potion to use it, tap a Monster’s <strong>Weapon</strong> or <strong>Barehanded</strong> button directly, and drag <strong>Slide to Flee</strong>.</li>
-          <li><strong>PC Keyboard:</strong> <code>1–4</code> play cards (<code>Shift+1–4</code> fight barehanded), <code>Z</code> Undo, <code>F</code> Flee, <code>M</code> Map, <code>Esc</code> Menu.</li>
+          <li><strong>Mobile:</strong> Tap a Weapon/Potion to use it, tap a Monster’s <strong>Weapon</strong> or <strong>Barehanded</strong> button directly, <strong>press &amp; hold any card</strong> to inspect its Bestiary lore &amp; Boss ability, and drag <strong>Slide to Flee</strong>.</li>
+          <li><strong>PC Keyboard:</strong> <code>1–4</code> play cards (<code>Shift+1–4</code> fight barehanded), <strong>right-click or hold</strong> any card to inspect lore, <code>Z</code> Undo, <code>F</code> Flee, <code>M</code> Map, <code>Esc</code> Menu.</li>
           <li><strong>1-Step Undo &amp; Draw Pile Tracker:</strong> Rewind your last move anytime, and tap the remaining deck count chip to view unseen Monsters, Weapons, Potions, and Shrines (both can be toggled off in <strong>Settings</strong>).</li>
         </ul>
       `,

@@ -17,6 +17,7 @@ import {
   isArchetypeUnlocked,
   getDailyDealConfig,
   getArchetypeById,
+  getBossPassive,
   MASTERY_CONTRACTS,
   evaluateContracts,
   getMasteryTarget,
@@ -704,9 +705,15 @@ function renderGameTable() {
   dom.roomStage.innerHTML = slotsHtml.join('');
   preloadUpcomingCards(run);
 
+  let suppressCardClickUntil = 0;
+
   // Wire single-action cards (weapons, potions, shrines)
   dom.roomStage.querySelectorAll('button.play-card[data-card-id]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
+      if (Date.now() < suppressCardClickUntil) {
+        e.preventDefault();
+        return;
+      }
       const rect = btn.getBoundingClientRect();
       lastTapCoords = {
         x: e.clientX || rect.left + rect.width / 2,
@@ -720,6 +727,10 @@ function renderGameTable() {
   dom.roomStage.querySelectorAll('.card-act-btn[data-card-id]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (Date.now() < suppressCardClickUntil) {
+        e.preventDefault();
+        return;
+      }
       if (btn.disabled) return;
       const rect = btn.getBoundingClientRect();
       lastTapCoords = {
@@ -727,6 +738,53 @@ function renderGameTable() {
         y: e.clientY || rect.top + rect.height / 2,
       };
       handleCardTap(btn.dataset.cardId, btn.dataset.mode);
+    });
+  });
+
+  // Wire Long-Press (450ms) & Desktop Right-Click on any card to inspect Bestiary/Armory Lore & Boss Passive!
+  dom.roomStage.querySelectorAll('.play-card[data-card-id]').forEach((cardEl) => {
+    let holdTimer = null;
+    let startX = 0;
+    let startY = 0;
+    const cancelHold = () => {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+    };
+    const triggerInspect = () => {
+      const card = (appState.activeRun?.room || []).find((c) => c && c.id === cardEl.dataset.cardId);
+      if (!card) return;
+      suppressCardClickUntil = Date.now() + 500;
+      playSfx('card', appState.profile.soundEnabled);
+      triggerHaptic(18, appState.profile.hapticsEnabled);
+      openCardInspectModal(card, appState.activeRun);
+    };
+    cardEl.addEventListener('pointerdown', (e) => {
+      if (e.button && e.button !== 0) return;
+      startX = e.clientX;
+      startY = e.clientY;
+      cancelHold();
+      holdTimer = setTimeout(() => {
+        holdTimer = null;
+        triggerInspect();
+      }, 450);
+    });
+    cardEl.addEventListener('pointermove', (e) => {
+      if (!holdTimer) return;
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
+        cancelHold();
+      }
+    });
+    cardEl.addEventListener('pointerup', cancelHold);
+    cardEl.addEventListener('pointercancel', cancelHold);
+    cardEl.addEventListener('pointerleave', cancelHold);
+    cardEl.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      cancelHold();
+      if (e.pointerType !== 'touch') {
+        triggerInspect();
+      }
     });
   });
 
@@ -1938,6 +1996,76 @@ function openSavesModal(mode = 'both') {
     });
   };
   openModal('saves', title, render);
+}
+
+function openCardInspectModal(card, run) {
+  const artPath = getCardArtPath(card);
+  const artFile = artPath ? artPath.split('/').pop() : null;
+  const cardName = getCardFlavorName(card);
+  const codexEntry =
+    (card.isBoss && CODEX_ENTRIES.find((e) => e.bossId && (e.bossId === card.bossId || e.bossId === run?.boss?.id))) ||
+    (artFile && CODEX_ENTRIES.find((e) => e.id === artFile || e.img === artFile)) ||
+    null;
+
+  const rarity = codexEntry ? getCodexRarity(codexEntry) : card.isBoss ? 'boss' : card.rarity || null;
+  const bossId = card.isBoss ? card.bossId || run?.boss?.id || codexEntry?.bossId : null;
+  const bossPassive = bossId ? getBossPassive(bossId) : null;
+  const bossPassiveHtml = bossPassive
+    ? `<div class="boss-codex-passive">${iconSvg('crown', 'inline-ico')} <strong>${esc(bossPassive.name)}:</strong> ${esc(bossPassive.summary)}${
+        run?.puristMode ? ' <em>(Disabled in Purist Mode)</em>' : ''
+      }</div>`
+    : '';
+
+  let slayBadgeHtml = '';
+  if (codexEntry && codexEntry.category === 'monsters') {
+    const kills = (appState.profile.defeatedMonsters || {})[codexEntry.id] || 0;
+    const target = getMasteryTarget(rarity);
+    const mastered = kills >= target;
+    slayBadgeHtml = mastered
+      ? `<div class="codex-slain-pill is-mastered">${iconSvg('crown', 'inline-ico')} Gilded Master (×${kills})</div>`
+      : `<div class="codex-slain-pill ${kills > 0 ? 'is-slain' : ''}">${iconSvg('swords', 'inline-ico')} Defeated ${kills} / ${target}</div>`;
+  }
+
+  const rarityPillHtml =
+    rarity && rarity !== 'common'
+      ? `<div class="codex-rarity-pill rarity-${esc(rarity)}">${esc(rarity)}</div>`
+      : '';
+
+  const tierLabel = codexEntry
+    ? codexEntry.tier
+    : card.type === 'shrine'
+    ? 'Sanctuary Shrine'
+    : card.type === 'weapon'
+    ? `Weapon · DEF/ATK ${card.value}`
+    : card.type === 'potion'
+    ? `Health Potion · +${card.value} HP`
+    : `Monster · Power ${card.value}`;
+
+  const loreText = codexEntry
+    ? codexEntry.lore
+    : card.type === 'shrine'
+    ? 'An ancient stone altar untouched by the Sovereign’s curse. Choose between restoring your Full HP or Reforging your weapon (+2 ATK and MAX reset to ANY).'
+    : 'A relic of the shattered Sovereign Deck.';
+
+  openModal('card-inspect', card.isBoss ? 'Boss Lore' : 'Card Lore', () => {
+    dom.modalBody.innerHTML = `
+      <div class="codex-detail">
+        <div class="codex-hero-card ${rarity ? `rarity-${esc(rarity)}` : ''}">
+          <img class="codex-hero-img" src="${esc(artPath || './assets/art/shrine-sanctuary.webp')}" alt="${esc(cardName)}" />
+        </div>
+        <div class="codex-detail-meta">
+          <div class="codex-badges-row">
+            <div class="codex-tier-badge">${esc(tierLabel)}</div>
+            ${rarityPillHtml}
+            ${slayBadgeHtml}
+          </div>
+          <h3 class="codex-detail-title">${esc(codexEntry?.name || cardName)}</h3>
+          ${bossPassiveHtml}
+          <p class="codex-detail-lore">${esc(loreText)}</p>
+        </div>
+      </div>
+    `;
+  });
 }
 
 function openWeaponChainModal(run) {

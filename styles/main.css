@@ -5308,6 +5308,14 @@ body[data-deck="borderless-canvas"] .play-card {
   flex-shrink: 0;
 }
 
+/* Prevent native browser text selection / image save menu on card long-press */
+.play-card,
+.play-card img {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .meta-chip.is-boss-passive {
   cursor: pointer;
   color: #ff9ba8;
