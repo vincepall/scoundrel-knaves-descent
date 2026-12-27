@@ -2297,6 +2297,10 @@ body[data-deck="borderless-canvas"] .play-card {
   display: flex;
 }
 
+.modal-backdrop.is-centered {
+  align-items: center;
+}
+
 /* Iron-Bound Medieval Grimoire Modal Sheet (Zero Generic Web-App Look!) */
 .modal-sheet {
   width: 100%;
@@ -3056,6 +3060,11 @@ body[data-deck="borderless-canvas"] .play-card {
   overflow: hidden;
   border: 1.5px solid rgba(234, 185, 92, 0.65);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.8), 0 0 24px rgba(234, 185, 92, 0.14);
+}
+
+.codex-hero-card.is-inspect-hero {
+  width: min(300px, 80vw);
+  max-height: 48dvh;
 }
 
 .codex-hero-img {

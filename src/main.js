@@ -1848,6 +1848,7 @@ function openModal(id, title, renderFn) {
   dom.modalTitle.textContent = title;
   const sheet = dom.modalBackdrop.querySelector('.modal-sheet');
   if (sheet) sheet.classList.toggle('is-expanded', EXPANDED_MODAL_IDS.has(id));
+  dom.modalBackdrop.classList.toggle('is-centered', id === 'card-inspect');
   dom.modalBody.classList.toggle('is-pinned-layout', id === 'customize');
   renderFn();
   dom.modalBackdrop.classList.add('open');
@@ -1856,6 +1857,7 @@ function openModal(id, title, renderFn) {
 function closeModal() {
   appState.openModal = null;
   dom.modalBackdrop.classList.remove('open');
+  dom.modalBackdrop.classList.remove('is-centered');
   dom.modalBody.classList.remove('is-pinned-layout');
 }
 
@@ -2074,7 +2076,7 @@ function openCardInspectModal(card, run) {
   openModal('card-inspect', card.isBoss ? 'Boss Lore' : 'Card Lore', () => {
     dom.modalBody.innerHTML = `
       <div class="codex-detail">
-        <div class="codex-hero-card ${rarity ? `rarity-${esc(rarity)}` : ''}">
+        <div class="codex-hero-card is-inspect-hero ${rarity ? `rarity-${esc(rarity)}` : ''}">
           <div class="codex-hero-img" role="img" aria-label="${esc(cardName)}" style="background-image:url('${esc(artPath || './assets/art/shrine-sanctuary.webp')}'); background-size:cover; background-position:center 22%; width:100%; height:100%;"></div>
         </div>
         <div class="codex-detail-meta">
