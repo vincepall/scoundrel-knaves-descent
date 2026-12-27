@@ -413,7 +413,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     return createTutorialRun();
   }
   const dungeon = getDungeonById(dungeonId);
-  const puristMode = Boolean(options.puristMode);
+  const puristMode = Boolean(options.puristMode && !options.dailyDeal);
   const endlessPreset = dungeon.isEndless ? getEndlessDifficulty(options.endlessDifficulty) : null;
   let seed;
   let rng;

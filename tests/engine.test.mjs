@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   createStandardDeck,
   createNewRun,
@@ -19,6 +21,8 @@ import {
 import {
   DAILY_MODIFIERS,
   BOSS_PASSIVES,
+  MASTERY_CONTRACTS,
+  WEEKLY_BOUNTY_SLOTS,
   getDailyDealConfig,
   evaluateContracts,
   getMasteryTarget,
@@ -26,6 +30,7 @@ import {
   getWeeklyBounties,
   evaluateWeeklyBounties,
 } from '../src/data/endgame.js';
+import { CODEX_ENTRIES } from '../src/data/codexLore.js';
 import { recordDailyDealWin } from '../src/game/storage.js';
 import { DUNGEONS, CARD_DECKS, BACKGROUNDS, HUD_THEMES, isUnlocked } from '../src/data/catalog.js';
 
@@ -455,4 +460,48 @@ test('all 11 boss passives, weapon combo chains, draw pile breakdown, and streak
   assert.equal(r9.shieldUsed, true);
   assert.equal(prof.dailyStreak, 8);
   assert.equal(prof.dailyStreakShields, 0);
+});
+
+test('daily deal overrides purist mode for global fairness and all assets/IDs are intact', () => {
+  const sun = getDailyDealConfig('2026-12-27');
+  const normalDaily = createNewRun(sun.dungeonId, sun.seed, { dailyDeal: sun, puristMode: false });
+  const puristDaily = createNewRun(sun.dungeonId, sun.seed, { dailyDeal: sun, puristMode: true });
+  assert.equal(puristDaily.puristMode, false);
+  assert.equal(puristDaily.archetypeId, normalDaily.archetypeId);
+  assert.deepEqual(
+    puristDaily.room.map((c) => c?.id),
+    normalDaily.room.map((c) => c?.id)
+  );
+
+  // Asset integrity & zero duplicate IDs
+  const root = path.resolve(import.meta.dirname, '..');
+  const assertAsset = (rel) => {
+    if (!rel) return;
+    const p = path.join(root, rel.replace(/^\.\//, ''));
+    assert.ok(fs.existsSync(p), `Missing asset: ${rel}`);
+  };
+  for (const d of DUNGEONS) {
+    assertAsset(d.victoryImg);
+    if (d.boss) {
+      assert.ok(BOSS_PASSIVES[d.boss.id], `Missing BOSS_PASSIVE for ${d.boss.id}`);
+      assert.ok(CODEX_ENTRIES.some((e) => e.bossId === d.boss.id), `Missing CODEX entry for ${d.boss.id}`);
+    }
+  }
+  for (const c of CARD_DECKS) assertAsset(c.frameImg);
+  for (const b of BACKGROUNDS) assertAsset(b.bgImg);
+  for (const h of HUD_THEMES) assertAsset(h.hudImg);
+  for (const e of CODEX_ENTRIES) assertAsset(`assets/art/${e.img || e.id}`);
+
+  const assertUnique = (arr, label) => {
+    const ids = new Set(arr.map((x) => x.id));
+    assert.equal(ids.size, arr.length, `Duplicate ID in ${label}`);
+  };
+  assertUnique(DUNGEONS, 'DUNGEONS');
+  assertUnique(CODEX_ENTRIES, 'CODEX_ENTRIES');
+  assertUnique(MASTERY_CONTRACTS, 'MASTERY_CONTRACTS');
+  assertUnique(DAILY_MODIFIERS, 'DAILY_MODIFIERS');
+  assertUnique(
+    [...WEEKLY_BOUNTY_SLOTS.combat, ...WEEKLY_BOUNTY_SLOTS.feat, ...WEEKLY_BOUNTY_SLOTS.mode],
+    'WEEKLY_BOUNTIES'
+  );
 });

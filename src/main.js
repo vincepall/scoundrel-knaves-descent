@@ -325,7 +325,7 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
   appState.musicOverride = null; // Every dungeon always starts with its default soundtrack!
   const chosenSeed = extraOptions.dailyDeal?.seed || seedInput || appState.pendingSeed || generateRandomSeed();
   appState.activeRun = createNewRun(dungeonId, chosenSeed, {
-    puristMode: Boolean(appState.profile.puristMode),
+    puristMode: !extraOptions.dailyDeal && Boolean(appState.profile.puristMode),
     endlessDifficulty: appState.endlessDifficulty,
     relics: getActiveLoreRelics(appState.profile),
     archetypeId: appState.profile.selectedArchetype || 'scoundrel',
@@ -2464,6 +2464,19 @@ function openDungeonDetailsModal(dungeon) {
   const activeRelics = getActiveLoreRelics(appState.profile);
 
   const blocks = [];
+  if (dungeon.boss) {
+    const bp = getBossPassive(dungeon.boss.id);
+    if (bp) {
+      blocks.push(`
+        <div class="rule-block" style="border-color:rgba(232,68,92,0.5);">
+          <h3 style="color:#ff9ba8;">${iconSvg('crown', 'inline-ico')} Boss Aura · ${esc(dungeon.boss.name)}</h3>
+          <p><strong>${esc(bp.name)}:</strong> ${esc(bp.summary)}${
+            appState.profile.puristMode ? ' <em>(Disabled in Purist Difficulty)</em>' : ''
+          }</p>
+        </div>
+      `);
+    }
+  }
   if (seal) {
     blocks.push(`
       <div class="rule-block">
