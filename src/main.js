@@ -2054,7 +2054,7 @@ function openCardInspectModal(card, run) {
     dom.modalBody.innerHTML = `
       <div class="codex-detail">
         <div class="codex-hero-card ${rarity ? `rarity-${esc(rarity)}` : ''}">
-          <img class="codex-hero-img" src="${esc(artPath || './assets/art/shrine-sanctuary.webp')}" alt="${esc(cardName)}" />
+          <div class="codex-hero-img" role="img" aria-label="${esc(cardName)}" style="background-image:url('${esc(artPath || './assets/art/shrine-sanctuary.webp')}'); background-size:cover; background-position:center 22%; width:100%; height:100%;"></div>
         </div>
         <div class="codex-detail-meta">
           <div class="codex-badges-row">
