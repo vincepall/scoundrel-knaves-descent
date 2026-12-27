@@ -1848,7 +1848,10 @@ function openModal(id, title, renderFn) {
   appState.openModal = id;
   dom.modalTitle.textContent = title;
   const sheet = dom.modalBackdrop.querySelector('.modal-sheet');
-  if (sheet) sheet.classList.toggle('is-expanded', EXPANDED_MODAL_IDS.has(id));
+  if (sheet) {
+    sheet.classList.toggle('is-expanded', EXPANDED_MODAL_IDS.has(id));
+    sheet.classList.toggle('is-result-sheet', id === 'result');
+  }
   dom.modalBackdrop.classList.toggle('is-centered', id === 'card-inspect');
   dom.modalBody.classList.toggle('is-pinned-layout', id === 'customize');
   renderFn();

@@ -2079,6 +2079,8 @@ body[data-deck="borderless-canvas"] .play-card {
 
 .defeat-banner-wrap {
   position: relative;
+  flex-shrink: 0;
+  min-height: 185px;
   border-radius: 14px;
   overflow: hidden;
   border: 1.5px solid rgba(232, 62, 87, 0.55);
@@ -2327,6 +2329,39 @@ body[data-deck="borderless-canvas"] .play-card {
   height: 94dvh;
   max-height: 94dvh;
   max-width: 620px;
+}
+
+.modal-sheet.is-result-sheet {
+  max-height: 93dvh;
+}
+
+.modal-body > * {
+  flex-shrink: 0;
+}
+
+.result-scroll-cue {
+  position: sticky;
+  bottom: 4px;
+  align-self: center;
+  margin-top: -28px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(234, 185, 92, 0.65);
+  background: rgba(18, 13, 26, 0.94);
+  color: #ffe28a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.85);
+  cursor: pointer;
+  z-index: 12;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.result-scroll-cue.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(6px);
 }
 
 .modal-body.is-pinned-layout {

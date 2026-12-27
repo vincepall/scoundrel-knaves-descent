@@ -1040,6 +1040,25 @@ export function renderResultModal({
       });
     });
   }
+
+  // Show a clear scroll cue if the Result modal overflows vertically
+  requestAnimationFrame(() => {
+    if (bodyEl.scrollHeight <= bodyEl.clientHeight + 20) return;
+    const cue = document.createElement('button');
+    cue.type = 'button';
+    cue.className = 'result-scroll-cue';
+    cue.textContent = '↓ Scroll for more';
+    cue.addEventListener('click', () => {
+      bodyEl.scrollTo({ top: bodyEl.scrollHeight, behavior: 'smooth' });
+    });
+    bodyEl.appendChild(cue);
+    const syncCue = () => {
+      const nearBottom = bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 24;
+      cue.classList.toggle('is-hidden', nearBottom);
+    };
+    bodyEl.addEventListener('scroll', syncCue, { passive: true });
+    syncCue();
+  });
 }
 
 export function renderDungeonJournalModal({ bodyEl, runState, onBack, onShareJournal }) {
