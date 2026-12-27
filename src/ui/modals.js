@@ -1176,7 +1176,7 @@ export function renderCodexModal({
     return direct;
   };
   const isSeen = (entry) =>
-    discoveredSet.has(entry.id) || (entry.bossId && defeatedBossSet.has(entry.bossId));
+    Boolean(discoveredSet.has(entry.id) || (entry.bossId && defeatedBossSet.has(entry.bossId)));
   const isMastered = (entry) =>
     entry.category === 'monsters' && getKills(entry) >= getMasteryTarget(getCodexRarity(entry));
   const tabItems = CODEX_ENTRIES.filter((e) => e.category === activeTab);
