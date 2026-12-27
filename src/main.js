@@ -840,12 +840,12 @@ function updateSlideFleeState(fleeAllowed, run) {
     const bossNoFlee = Boolean(getActiveRoomBossPassive(run)?.noFlee);
     const reason =
       run.archetypeId === 'runesmith' || run.dailyModifier?.noFlee
-        ? 'Iron Oath · No Flee'
+        ? 'No Flee'
         : bossNoFlee
-        ? 'Boss Aura · No Flee'
+        ? 'Boss · No Flee'
         : run.fledLastRoom
-        ? 'Fled Last Encounter'
-        : 'Encounter Engaged';
+        ? 'Fled Last Room'
+        : 'In Combat';
     dom.slideFleeLabel.innerHTML = `<span>${reason}</span>`;
   }
 
