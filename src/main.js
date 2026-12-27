@@ -26,7 +26,7 @@ import {
   ensureWeeklyBountiesState,
   evaluateWeeklyBounties,
 } from './data/endgame.js';
-import { playStoryCinematic } from './ui/cinematic.js';
+import { playStoryCinematic, playBossEntranceCinematic } from './ui/cinematic.js';
 import {
   createNewRun,
   generateRandomSeed,
@@ -861,13 +861,41 @@ function updateSlideFleeState(fleeAllowed, run) {
 
 let bossBannerTimer = null;
 function triggerBossEntrance(bossCard, run) {
-  if (!dom.bossEntrance) return;
   playSfx('boss', appState.profile.soundEnabled);
   triggerHaptic([40, 60, 80], appState.profile.hapticsEnabled);
   const artSrc = getCardArtPath(bossCard);
-  const quote = run.boss?.quote || 'Your fate is sealed.';
-  const title = bossCard.bossTitle || run.boss?.title || 'Dungeon Sovereign';
+  const matchedDungeon = bossCard.bossId
+    ? DUNGEONS.find((d) => d.boss && d.boss.id === bossCard.bossId)
+    : null;
+  const currentDungeon = getDungeonById(run.dungeonId);
+  const quote =
+    bossCard.bossQuote ||
+    matchedDungeon?.boss?.quote ||
+    run.boss?.quote ||
+    'Your fate is sealed.';
+  const title =
+    bossCard.bossTitle ||
+    matchedDungeon?.boss?.title ||
+    run.boss?.title ||
+    'Dungeon Sovereign';
+  const accent = matchedDungeon?.accent || currentDungeon?.accent || '#d45064';
   const passive = getActiveRoomBossPassive(run);
+
+  if (appState.profile.bossCinematicsEnabled !== false) {
+    playBossEntranceCinematic({
+      bossName: bossCard.bossName || 'Dungeon Boss',
+      bossTitle: title,
+      quote,
+      artSrc,
+      power: bossCard.value,
+      wave: run.isEndless ? run.wave || 1 : null,
+      accent,
+      passive,
+    });
+    return;
+  }
+
+  if (!dom.bossEntrance) return;
   dom.bossEntrance.innerHTML = `
     <div class="boss-entrance-card">
       <img class="boss-entrance-portrait" src="${esc(artSrc)}" alt="${esc(bossCard.bossName || 'Boss')}" />
@@ -1644,6 +1672,11 @@ function renderPopupMenu() {
         <span>Draw Pile Tracker</span>
         <span class="menu-pill ${appState.profile.deckTrackerEnabled !== false ? 'is-on' : ''}">${appState.profile.deckTrackerEnabled !== false ? 'On' : 'Off'}</span>
       </button>
+      <button type="button" class="popup-item popup-toggle" data-menu="boss-cinematics">
+        ${iconSvg('crown', 'menu-ico')}
+        <span>Boss Cinematics</span>
+        <span class="menu-pill ${appState.profile.bossCinematicsEnabled !== false ? 'is-on' : ''}">${appState.profile.bossCinematicsEnabled !== false ? 'On' : 'Banner'}</span>
+      </button>
       <div class="popup-divider"></div>
       <button type="button" class="popup-item" data-menu="backup">
         ${iconSvg('save', 'menu-ico')}
@@ -1780,6 +1813,17 @@ function renderPopupMenu() {
           appState.profile.deckTrackerEnabled
             ? 'Draw Pile Tracker enabled (tap deck count to inspect)'
             : 'Draw Pile Tracker disabled'
+        );
+        return;
+      }
+      if (action === 'boss-cinematics') {
+        appState.profile.bossCinematicsEnabled = appState.profile.bossCinematicsEnabled === false;
+        saveProfile(appState.profile);
+        renderPopupMenu();
+        showToast(
+          appState.profile.bossCinematicsEnabled
+            ? 'Boss Entrance Cinematics enabled'
+            : 'Boss Entrance set to compact banner only'
         );
         return;
       }
@@ -2690,7 +2734,13 @@ function wireAndroidBackButton() {
   let exitArmedUntil = 0;
 
   window.addEventListener('popstate', () => {
-    // 1. Close fullscreen Intro / Chapter 2 Cinematic if playing
+    // 1. Close fullscreen Intro / Chapter 2 / Boss Entrance Cinematic if playing
+    const bossCine = document.getElementById('boss-cinematic-overlay');
+    if (bossCine) {
+      bossCine.click();
+      pushGuard();
+      return;
+    }
     const cine = document.getElementById('story-cinematic-overlay');
     if (cine) {
       cine.querySelector('[data-cine="skip"]')?.click();

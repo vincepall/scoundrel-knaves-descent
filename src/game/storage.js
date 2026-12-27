@@ -29,6 +29,7 @@ export function getDefaultProfile() {
     puristMode: false,
     allowUndo: true,
     deckTrackerEnabled: true,
+    bossCinematicsEnabled: true,
     discoveredArt: [],
     defeatedMonsters: {},
     endlessLeaderboard: [],

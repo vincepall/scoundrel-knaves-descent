@@ -5978,3 +5978,263 @@ body[data-deck="borderless-canvas"] .play-card {
   letter-spacing: 0.08em;
   color: #eab95c;
 }
+
+/* ==================== BOSS ENTRANCE CUT-IN CINEMATIC ==================== */
+.boss-cine-overlay {
+  --boss-accent: #d45064;
+  position: fixed;
+  inset: 0;
+  z-index: 265;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--boss-accent) 20%, #0a060c 80%) 0%, rgba(5, 3, 8, 0.96) 72%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.boss-cine-overlay.open {
+  opacity: 1;
+}
+
+.boss-cine-overlay.closing {
+  opacity: 0;
+}
+
+.boss-cine-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: clamp(24px, 5vh, 46px);
+  background: #030205;
+  z-index: 3;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.boss-cine-bar-top {
+  top: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--boss-accent) 45%, rgba(234, 185, 92, 0.35));
+  transform: translateY(-100%);
+}
+
+.boss-cine-bar-bottom {
+  bottom: 0;
+  border-top: 1px solid color-mix(in srgb, var(--boss-accent) 45%, rgba(234, 185, 92, 0.35));
+  transform: translateY(100%);
+}
+
+.boss-cine-overlay.open .boss-cine-bar-top,
+.boss-cine-overlay.open .boss-cine-bar-bottom {
+  transform: translateY(0);
+}
+
+.boss-cine-stage {
+  position: relative;
+  width: min(92vw, 440px);
+  max-height: 84dvh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid color-mix(in srgb, var(--boss-accent) 68%, #eab95c 32%);
+  background: #0b0810;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.9),
+    0 0 42px color-mix(in srgb, var(--boss-accent) 32%, transparent);
+  transform: scale(0.92) translateY(14px);
+  opacity: 0;
+  transition: transform 0.38s cubic-bezier(0.18, 0.9, 0.25, 1), opacity 0.32s ease;
+}
+
+.boss-cine-overlay.open .boss-cine-stage {
+  transform: scale(1) translateY(0);
+  opacity: 1;
+}
+
+.boss-cine-art-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3.4;
+  max-height: 38dvh;
+  overflow: hidden;
+  background: #07050a;
+}
+
+.boss-cine-art {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 22%;
+  background-repeat: no-repeat;
+  transform: scale(1.04);
+  animation: bossCineZoom 4.8s ease-out forwards;
+}
+
+@keyframes bossCineZoom {
+  from { transform: scale(1.04); filter: brightness(0.7) contrast(1.12); }
+  18% { filter: brightness(1.06) contrast(1.06); }
+  to { transform: scale(1.16); filter: brightness(0.98) contrast(1.04); }
+}
+
+.boss-cine-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 35%, transparent 34%, rgba(7, 4, 10, 0.72) 100%),
+    linear-gradient(180deg, rgba(8, 5, 12, 0.38) 0%, transparent 28%, rgba(11, 8, 16, 0.96) 100%);
+  pointer-events: none;
+}
+
+.boss-cine-slash {
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(
+    112deg,
+    transparent 44%,
+    color-mix(in srgb, var(--boss-accent) 55%, #ffe6a8) 50%,
+    transparent 56%
+  );
+  opacity: 0;
+  transform: translateX(-65%);
+  animation: bossCineSlash 0.72s cubic-bezier(0.2, 0.85, 0.3, 1) 0.1s forwards;
+  pointer-events: none;
+}
+
+@keyframes bossCineSlash {
+  0% { opacity: 0; transform: translateX(-65%); }
+  25% { opacity: 0.72; }
+  100% { opacity: 0; transform: translateX(75%); }
+}
+
+.boss-cine-content {
+  position: relative;
+  z-index: 2;
+  padding: 12px 18px 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  background: linear-gradient(180deg, #0b0810 0%, #120c18 100%);
+}
+
+.boss-cine-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--boss-accent) 72%, #f5d27a);
+}
+
+.boss-cine-name {
+  margin: 0;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(22px, 6vw, 29px);
+  line-height: 1.12;
+  letter-spacing: 0.02em;
+  color: #f9e6be;
+  text-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.9),
+    0 0 22px color-mix(in srgb, var(--boss-accent) 45%, transparent);
+}
+
+.boss-cine-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #c2b29b;
+}
+
+.boss-cine-quote {
+  margin: 6px 0 4px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  font-style: italic;
+  color: #efe2ca;
+  max-width: 34ch;
+}
+
+.boss-cine-passive {
+  width: 100%;
+  margin-top: 4px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--boss-accent) 48%, rgba(234, 185, 92, 0.3));
+  background: linear-gradient(180deg, rgba(30, 17, 26, 0.92), rgba(18, 11, 18, 0.96));
+  text-align: left;
+}
+
+.boss-cine-passive-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #f3c969;
+  margin-bottom: 2px;
+}
+
+.boss-cine-passive-desc {
+  font-size: 12px;
+  line-height: 1.38;
+  color: #e6d9c7;
+}
+
+.boss-cine-actions {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.boss-cine-btn {
+  min-width: 168px;
+  padding: 9px 20px;
+  font-size: 13px;
+}
+
+.boss-cine-hint {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(215, 198, 172, 0.56);
+}
+
+.boss-cine-timer-bar {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.boss-cine-timer-bar > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--boss-accent), #f3c969);
+  transform-origin: left center;
+  animation: bossCineTimer 4.6s linear forwards;
+}
+
+@keyframes bossCineTimer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}

@@ -242,6 +242,7 @@ export function createStandardDeck(
         bossId: isBoss ? boss.id : null,
         bossName: isBoss ? boss.name : null,
         bossTitle: isBoss ? boss.title : null,
+        bossQuote: isBoss ? (boss.quote || null) : null,
         bossArtKey: isBoss ? boss.artKey : null,
       });
     }
