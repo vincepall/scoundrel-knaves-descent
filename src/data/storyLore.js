@@ -182,3 +182,53 @@ export const CHAPTER2_CINEMATIC_SCENES = [
     pan: 'pan-left',
   },
 ];
+
+// Full Atmospheric Short Story: "The Knave of the Shattered Deck"
+export const SHORT_STORY = {
+  title: 'The Knave of the Shattered Deck',
+  subtitle: 'A Tale of Forty-Four Cards & the Debt Beneath the Stone',
+  chapters: [
+    {
+      num: 'I',
+      title: 'The Forty-Four Teeth',
+      paragraphs: [
+        'They say the old kingdom did not fall to siege engines or plague, but to a single bad cut of the deck. Before the ash settled over the high roads, the Sovereign Deck held fifty-two ivory plates—every suit whole, every court seated in gilded peace. The Red Court governed mercy and steel: the Kings of Hearth and Forge, the Queens of Balm and Edge, the Jacks who kept the watch.',
+        'Then came the night the Crimson Scoundrel sat at the Obsidian Table and wagered the realm against a stranger whose sleeves smelled of cold ozone and old ink. Nobody remembers what the stranger won. Everyone remembers what burned. Eight cards—every royal of Hearts and Diamonds—curled into black lace on the velvet and blew out through the lancet windows like cinders.',
+        'Forty-four cards remained. Forty-four teeth of iron, venom, and bone, scattered across five vaults and a hundred sunken corridors. Without the Red Court to temper them, the black suits grew hungry. Monsters walked out of the ink. Blades rusted faster the more blood they drank, remembering every throat they had opened and refusing to bite anything stronger than the last.',
+        'And you? You woke at the bottom of the Whispering Crypt with a chipped gutter-blade in your fist, a wax seal pressed cold against your palm, and the unmistakable certainty that you were the one who had cut the deck.',
+      ],
+    },
+    {
+      num: 'II',
+      title: 'The Five Who Kept the Suits',
+      paragraphs: [
+        'To climb back to the Obsidian Throne, a knave learns quickly that bravery is cheap and arithmetic is survival. Four doors open in every chamber. You may walk through three—never all four—and whatever you leave behind follows you into the next dark room like a stray hound. Turn your back on a room too soon and it sinks to the bottom of the dark, waiting patiently to meet you again when your blade is dull and your flasks are dry.',
+        'Each of the five provinces kept a Seal, and each Seal had grown a warden around itself the way an oyster grows pearl around grit. In the Sunscorched Tomb, Pharaoh Khepri wrapped himself in linen older than rain; his very gaze soured healing draughts on the tongue. Beneath the drowned nave of the Reliquary, the Warden dragged his rusted trident across the flagstones, his abyssal undertow locking the exits behind anyone foolish enough to step into the tide.',
+        'In the Ashen Foundry, Ignis the Ironclad stood knee-deep in slag, his furnace-ribs glowing white-hot so that bare knuckles blistered at a touch. Through the tangled ribs of the Verdant Ossuary, the Briar Queen wove thorns that notched good steel twice as fast. And above them all, in the glass dome of the Astral Spire, the Star-Eater hung like a bruise in the constellations, bending gravity until every lesser fiend in its shadow struck heavier than it had any right to.',
+        'A foolish delver swings his finest sword at the first rat in the doorway and wonders why he dies before the boss. A true scoundrel takes the rat on the knuckles, swallows the bruise, saves the clean edge for the monster wearing a crown—and learns to listen to the quiet click of the deck thinning in the dark.',
+      ],
+    },
+    {
+      num: 'III',
+      title: 'The Velvet Mask on the Throne',
+      paragraphs: [
+        'When the fifth Seal finally clicked into the Obsidian Gate, the air went still. No wind stirred the banners. No embers drifted up from the braziers. At the far end of the hall sat a figure in a crimson coat, gloved fingers tapping a slow four-beat rhythm against the armrest of the throne. Behind the half-mask of lacquered velvet, his eyes were bright with an almost tender amusement.',
+        '“Counted your potions?” the Crimson Scoundrel asked softly, lifting a blade whose edge looked uncomfortably like your own. “Good. Most of us forget by the twelfth encounter.”',
+        'Us. The word lingered longer than the clash of steel. When the final blow landed—whether on a notched diamond edge or a bloodied bare fist—the velvet mask cracked cleanly down the bridge of the nose and fell away in two halves. There was no demon beneath it. Only a face lined with the exact same scars, the exact same soot beneath the fingernails, the exact same tired relief of someone whose shift at the table had finally ended.',
+        'As the Scoundrel faded into drifting gold dust, the northern wall behind the throne split from floor to vaulting. Cold mountain air poured in from a road no map had ever dared to ink. And far to the east, where the stone itself had torn open like wet parchment, a violet fissure hummed—the Unbound Rift, where every discarded card from every failed descent swirled in an endless, lawless storm.',
+      ],
+    },
+    {
+      num: 'IV',
+      title: 'Beyond the Eclipse',
+      requiresCh2: true,
+      teaser: 'Conquer the Obsidian Throne to unlock the final chapter of the chronicle.',
+      paragraphs: [
+        'The Eclipse Road did not wind like the roads of the old realm. It ran dead-straight north beneath a sun ringed in black fire, flanked by two dead-end vaults that the mapmakers had scratched out with knives. To the west tolled the Weeping Belfry, where the Bell-Toller Seraph kept the Aegis of the Silent Bell—a ward that steadied a knave’s heartbeat even in the coldest dark. To the east smoked the Vault of the Forged Blade, where Vaelen the Soulsmith still hammered sparks from the Whetstone of the First King.',
+        'Those relics carried weight along the stone road, yet step a single pace into the Unbound Rift and they went cold as river pebbles—the Rift’s unstable tide rejected every blessing forged outside its own chaos. Only steel, nerve, and the next four cards mattered there.',
+        'At the northern crown of the road rose the Citadel of the First Deal. Inside, there was no throne—only a single baize table beneath an open sky of frozen stars, and the Dealer of Fates shuffling ivory plates that hummed like drawn bowstrings. The Dealer did not rise when you entered. He simply laid four cards face-up between you, smiled with teeth like polished bone, and waited to see whether this knave would finally break the house.',
+        'Somewhere far below, in the quiet dust of the Whispering Crypt, another traveler was already waking with a chipped blade in hand. The deck always remembers. All you can do is play the hand you are dealt—and make the house bleed for every card.',
+      ],
+    },
+  ],
+};

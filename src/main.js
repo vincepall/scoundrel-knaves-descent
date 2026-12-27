@@ -11,7 +11,7 @@ import {
   getActiveLoreRelics,
 } from './data/catalog.js';
 import { CODEX_ENTRIES, getCodexRarity } from './data/codexLore.js';
-import { STORY_SEALS, CHAPTER2_CINEMATIC_SCENES, CHAPTER2_RELICS } from './data/storyLore.js';
+import { STORY_SEALS, CHAPTER2_CINEMATIC_SCENES, CHAPTER2_RELICS, SHORT_STORY } from './data/storyLore.js';
 import {
   ARCHETYPES,
   isArchetypeUnlocked,
@@ -101,6 +101,7 @@ import {
   renderDungeonJournalModal,
   renderCodexModal,
   renderStoryModal,
+  renderShortStoryModal,
   renderDailyDealModal,
   renderWeeklyBountiesModal,
   renderArchetypesModal,
@@ -445,6 +446,7 @@ function renderGameTable() {
       ${activeModChipHtml}
       ${gamblerPeekHtml}
       <span class="meta-chip endless-score-chip">${iconSvg('trophy', 'meta-ico')} ${Number(run.score || 0).toLocaleString()}</span>
+      <button type="button" class="meta-chip is-deck-btn" data-action="inspect-journal" title="Open Dungeon Journal">Enc ${run.roomNumber}</button>
       <${deckChipTag} ${deckChipAttrs} id="deck-stack-chip">${iconSvg('infinity', 'meta-ico')} W${run.waveNumber || 1}</${deckChipTag}>
       ${pipsHtml}
     `
@@ -452,13 +454,16 @@ function renderGameTable() {
       ${bossPassiveChipHtml}
       ${activeModChipHtml}
       ${gamblerPeekHtml}
-      <span class="meta-chip">Enc ${run.roomNumber}</span>
+      <button type="button" class="meta-chip is-deck-btn" data-action="inspect-journal" title="Open Dungeon Journal">Enc ${run.roomNumber}</button>
       <${deckChipTag} ${deckChipAttrs} id="deck-stack-chip">${iconSvg('cards', 'meta-ico')} ${remaining}</${deckChipTag}>
       ${pipsHtml}
     `;
 
   dom.encounterMeta.querySelectorAll('[data-action="inspect-run-mods"]').forEach((el) => {
     el.addEventListener('click', () => openRunModifiersModal(run));
+  });
+  dom.encounterMeta.querySelector('[data-action="inspect-journal"]')?.addEventListener('click', () => {
+    openDungeonJournalModal(run);
   });
   dom.encounterMeta.querySelector('[data-action="inspect-deck"]')?.addEventListener('click', () => {
     openDeckBreakdownModal(run);
@@ -925,8 +930,9 @@ function wireSlideToFlee() {
     if (!dragging) return;
     currentX = Math.max(0, Math.min(maxTravel, e.clientX - startX));
     const pct = Math.round((currentX / maxTravel) * 100);
+    const thumbW = dom.slideFleeThumb.clientWidth || 44;
     dom.slideFleeThumb.style.transform = `translateX(${currentX}px)`;
-    dom.slideFleeFill.style.width = `${Math.min(100, pct + 12)}%`;
+    dom.slideFleeFill.style.width = `${Math.round(currentX + thumbW * 0.55)}px`;
     dom.slideFlee.setAttribute('aria-valuenow', String(pct));
   };
 
@@ -934,7 +940,7 @@ function wireSlideToFlee() {
     dom.slideFleeThumb.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
     dom.slideFleeFill.style.transition = 'width 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
     dom.slideFleeThumb.style.transform = 'translateX(0px)';
-    dom.slideFleeFill.style.width = '0%';
+    dom.slideFleeFill.style.width = '0px';
     dom.slideFlee.setAttribute('aria-valuenow', '0');
   };
 
@@ -2563,6 +2569,16 @@ function openStoryModal() {
         playStoryCinematic({
           scenes: CHAPTER2_CINEMATIC_SCENES,
           finishLabel: 'Return to Map',
+        });
+      },
+      onReadShortStory: () => {
+        openModal('story', SHORT_STORY.title, () => {
+          renderShortStoryModal({
+            bodyEl: dom.modalBody,
+            profile: appState.profile,
+            onBack: () => openStoryModal(),
+          });
+          dom.modalBody.scrollTop = 0;
         });
       },
     });

@@ -19,6 +19,7 @@ import {
   WORLD_LORE_CHAPTERS,
   CHAPTER2_RELICS,
   CHAPTER2_EPILOGUE,
+  SHORT_STORY,
 } from '../data/storyLore.js';
 import {
   ARCHETYPES,
@@ -1414,7 +1415,7 @@ export function renderCodexModal({
   });
 }
 
-export function renderStoryModal({ bodyEl, profile, onWatchCinematic, onWatchCh2Cinematic }) {
+export function renderStoryModal({ bodyEl, profile, onWatchCinematic, onWatchCh2Cinematic, onReadShortStory }) {
   const defeatedBossSet = new Set(profile.bossesDefeated || []);
   const claimedCount = STORY_SEALS.filter((s) => defeatedBossSet.has(s.bossId)).length;
   const endgameWon = defeatedBossSet.has('crimson-scoundrel');
@@ -1517,6 +1518,17 @@ export function renderStoryModal({ bodyEl, profile, onWatchCinematic, onWatchCh2
       </div>
     </div>
 
+    <div class="story-tale-banner">
+      <div class="story-tale-text">
+        <div class="story-tale-kicker">${iconSvg('book', 'inline-ico')} Short Story · 4 Chapters</div>
+        <strong>${esc(SHORT_STORY.title)}</strong>
+        <span>${esc(SHORT_STORY.subtitle)}</span>
+      </div>
+      <button type="button" class="primary-btn story-tale-btn" data-action="read-short-story">
+        Read Tale
+      </button>
+    </div>
+
     ${loreHtml}
 
     <div class="story-section-title">${iconSvg('crown', 'inline-ico')} The Five Seals of the Sovereign Deck</div>
@@ -1552,6 +1564,53 @@ export function renderStoryModal({ bodyEl, profile, onWatchCinematic, onWatchCh2
   if (ch2Btn && onWatchCh2Cinematic) {
     ch2Btn.addEventListener('click', () => onWatchCh2Cinematic());
   }
+  const taleBtn = bodyEl.querySelector('[data-action="read-short-story"]');
+  if (taleBtn && onReadShortStory) {
+    taleBtn.addEventListener('click', () => onReadShortStory());
+  }
+}
+
+export function renderShortStoryModal({ bodyEl, profile, onBack }) {
+  const ch2Unlocked = (profile.bossesDefeated || []).includes('crimson-scoundrel');
+  const chaptersHtml = SHORT_STORY.chapters
+    .map((ch) => {
+      const locked = Boolean(ch.requiresCh2 && !ch2Unlocked);
+      if (locked) {
+        return `
+          <section class="tale-chapter is-locked">
+            <div class="tale-ch-num">Chapter ${esc(ch.num)}</div>
+            <h4 class="tale-ch-title">${esc(ch.title)}</h4>
+            <p class="tale-locked-note">${iconSvg('lock', 'inline-ico')} ${esc(ch.teaser)}</p>
+          </section>
+        `;
+      }
+      return `
+        <section class="tale-chapter" id="tale-ch-${esc(ch.num)}">
+          <div class="tale-ch-num">Chapter ${esc(ch.num)}</div>
+          <h4 class="tale-ch-title">${esc(ch.title)}</h4>
+          ${ch.paragraphs.map((p, idx) => `<p class="${idx === 0 ? 'tale-dropcap' : ''}">${esc(p)}</p>`).join('')}
+        </section>
+      `;
+    })
+    .join('');
+
+  bodyEl.innerHTML = `
+    <button type="button" class="metal-btn" data-action="tale-back" style="width:100%;">
+      ${iconSvg('undo', 'btn-ico')} Back to Story &amp; Lore
+    </button>
+    <article class="journal-sheet tale-sheet">
+      <div class="journal-header">
+        <div class="journal-kicker">Chronicle of the Sovereign Deck</div>
+        <h3 class="journal-title">${esc(SHORT_STORY.title)}</h3>
+        <div class="journal-meta">${esc(SHORT_STORY.subtitle)}</div>
+      </div>
+      <div class="tale-chapters">${chaptersHtml}</div>
+    </article>
+  `;
+
+  bodyEl.querySelector('[data-action="tale-back"]')?.addEventListener('click', () => {
+    if (onBack) onBack();
+  });
 }
 
 export function renderDailyDealModal({ bodyEl, profile, dailyConfig, onStartDaily, onShareDaily }) {

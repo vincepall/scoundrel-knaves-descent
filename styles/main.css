@@ -1359,8 +1359,7 @@ body {
   background: #0d0a12;
   border: 1.5px solid var(--card-border);
   box-shadow:
-    0 0 6px rgba(246, 188, 92, 0.16),
-    0 10px 20px rgba(0, 0, 0, 0.72),
+    0 12px 24px rgba(0, 0, 0, 0.68),
     0 1px 0 rgba(255, 240, 200, 0.16);
   color: var(--card-text);
   padding: 0;
@@ -1934,7 +1933,9 @@ body[data-deck="borderless-canvas"] .play-card {
 /* Sculpted Forged-Iron & Antique Bronze Slide-to-Flee Mechanism */
 .slide-flee {
   position: relative;
-  flex: 1;
+  flex: none;
+  width: min(200px, 52vw);
+  margin-left: auto;
   min-width: 0;
   height: 46px;
   border-radius: 9px;
@@ -2362,6 +2363,120 @@ body[data-deck="borderless-canvas"] .play-card {
   opacity: 0;
   pointer-events: none;
   transform: translateY(6px);
+}
+
+/* Story & Lore Short Story Banner & Reader */
+.story-tale-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(234, 185, 92, 0.55);
+  background: linear-gradient(135deg, rgba(66, 42, 18, 0.52), rgba(20, 14, 28, 0.94));
+  box-shadow: inset 0 1px 0 rgba(255, 236, 186, 0.2), 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+
+.story-tale-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.story-tale-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #eab95c;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.story-tale-text strong {
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: #fff4df;
+}
+
+.story-tale-text span {
+  font-size: 11px;
+  color: #cbbba2;
+}
+
+.story-tale-btn {
+  flex-shrink: 0;
+  padding: 8px 13px;
+  font-size: 11.5px;
+}
+
+.tale-sheet {
+  padding: 20px 18px 24px;
+}
+
+.tale-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.tale-chapter {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tale-ch-num {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8c5a24;
+  text-align: center;
+}
+
+.tale-ch-title {
+  margin: -4px 0 4px;
+  font-size: 17px;
+  font-style: italic;
+  text-align: center;
+  color: #241508;
+  border-bottom: 1px solid rgba(112, 76, 34, 0.24);
+  padding-bottom: 6px;
+}
+
+.tale-chapter p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.66;
+  color: #2b1d10;
+  text-align: left;
+}
+
+.tale-chapter p.tale-dropcap::first-letter {
+  float: left;
+  font-size: 38px;
+  line-height: 0.88;
+  padding: 3px 6px 0 0;
+  font-weight: 700;
+  color: #7c2418;
+}
+
+.tale-chapter.is-locked {
+  padding: 14px 12px;
+  border-radius: 8px;
+  border: 1px dashed rgba(112, 76, 34, 0.42);
+  background: rgba(112, 76, 34, 0.08);
+}
+
+.tale-locked-note {
+  text-align: center !important;
+  font-style: italic;
+  color: #6b4b28 !important;
+  font-size: 13px !important;
 }
 
 .modal-body.is-pinned-layout {
