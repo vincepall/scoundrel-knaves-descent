@@ -1171,6 +1171,8 @@ export function renderCodexModal({
   const items = [...filteredItems];
   if (effectiveSort === 'status') {
     items.sort((a, b) => Number(isSeen(b)) - Number(isSeen(a)));
+  } else if (effectiveSort === 'undiscovered') {
+    items.sort((a, b) => Number(isSeen(a)) - Number(isSeen(b)));
   } else if (effectiveSort === 'name') {
     items.sort((a, b) => {
       const sa = isSeen(a);
@@ -1353,7 +1355,8 @@ export function renderCodexModal({
 
   const sortOptions = [
     { id: 'default', label: 'Sort: Default' },
-    { id: 'status', label: 'Sort: Unlocked' },
+    { id: 'status', label: 'Sort: Discovered First' },
+    { id: 'undiscovered', label: 'Sort: Undiscovered First' },
     { id: 'name', label: 'Sort: Name (A–Z)' },
     ...(activeTab === 'monsters' ? [{ id: 'kills', label: 'Sort: Most Kills' }] : []),
   ];
