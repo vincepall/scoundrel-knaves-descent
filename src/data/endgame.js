@@ -1,4 +1,5 @@
-// Endgame Systems: Balanced Knave Archetypes, Universal Daily Deal, and 24 Mastery Contracts
+// Endgame Systems: Balanced Knave Archetypes, Universal Daily Deal, and 60 Mastery Contracts
+import { CODEX_ENTRIES, getCodexRarity } from './codexLore.js';
 
 // ==================== 1. BALANCED KNAVE ARCHETYPES ====================
 export const ARCHETYPES = [
@@ -352,11 +353,21 @@ export function evaluateContracts(profile, runState, dungeon) {
   const cleared = new Set(profile.clearedDungeonIds || []);
   const archWon = new Set(profile.archetypesWon || []);
   const dailies = (profile.dailyDealsCompleted || []).length;
-  const discoveredList = profile.discoveredArt || [];
-  const discoveredCount = discoveredList.length;
-  const weaponsDiscovered = discoveredList.filter((id) => id.includes('weapon-') || id.includes('-w')).length;
-  const defeatedCounts = Object.values(profile.defeatedMonsters || {});
-  const masteredCountApprox = defeatedCounts.filter((n) => n >= 8).length;
+  const discoveredSet = new Set(profile.discoveredArt || []);
+  const discoveredEntries = CODEX_ENTRIES.filter(
+    (e) => discoveredSet.has(e.id) || (e.bossId && bosses.has(e.bossId))
+  );
+  const discoveredCount = discoveredEntries.length;
+  const weaponsDiscovered = discoveredEntries.filter((e) => e.category === 'weapons').length;
+  const defeatedMap = profile.defeatedMonsters || {};
+  const masteredCount = CODEX_ENTRIES.filter((e) => {
+    if (e.category !== 'monsters') return false;
+    const kills = Math.max(
+      defeatedMap[e.id] || 0,
+      e.bossId && bosses.has(e.bossId) ? 1 : 0
+    );
+    return kills >= getMasteryTarget(getCodexRarity(e));
+  }).length;
 
   // Profile-level checks
   if (profile.tutorialCompleted) grant('c-tutorial');
@@ -365,8 +376,8 @@ export function evaluateContracts(profile, runState, dungeon) {
   if (discoveredCount >= 25) grant('c-codex-25');
   if (discoveredCount >= 75) grant('c-codex-75');
   if (discoveredCount >= 125) grant('c-codex-125');
-  if (masteredCountApprox >= 1) grant('c-first-mastery');
-  if (masteredCountApprox >= 5) grant('c-mastery-5');
+  if (masteredCount >= 1) grant('c-first-mastery');
+  if (masteredCount >= 5) grant('c-mastery-5');
   if (bosses.size >= 3) grant('c-boss-trio');
   if (bosses.has('pharaoh-khepri') && bosses.has('drowned-warden')) grant('c-sands-tides');
   if (bosses.has('ignis-ironclad') && bosses.has('briar-queen')) grant('c-ash-briar');
@@ -541,7 +552,7 @@ export function evaluateWeeklyBounties(profile, runState, dungeon, weekKey = get
       else if (b.id === 'wb-clears-2' && won) delta = 1;
       else if (b.id === 'wb-no-undo' && won && !runState.usedUndo) delta = 1;
       else if (b.id === 'wb-healthy-14' && won && (runState.hp || 0) >= 14) delta = 1;
-      else if (b.id === 'wb-no-flee' && won && (runState.fleesUsed || 0) === 0) delta = 1;
+      else if (b.id === 'wb-no-flee' && won && (runState.fleeCount || 0) === 0) delta = 1;
       else if (b.id === 'wb-clean-win' && won && (runState.wastedPotions || 0) === 0) delta = 1;
       else if (b.id === 'wb-swift-14' && won && !runState.isEndless && (runState.roomNumber || 99) <= 14) delta = 1;
       else if (b.id === 'wb-fresh-finish' && won && runState.weapon && (runState.weapon.slain || []).length === 0) delta = 1;

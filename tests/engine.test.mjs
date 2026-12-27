@@ -382,8 +382,14 @@ test('18 daily pacts, sunday class showcase, and rotating weekly bounties work a
       shrinesUsed: 5,
       usedUndo: false,
       hp: 18,
-      fleesUsed: 0,
-      potionsWasted: 0,
+      fleeCount: 0,
+      wastedPotions: 0,
+      potionsDrankCount: 12,
+      weaponsEquipped: 10,
+      roomNumber: 12,
+      score: 3000,
+      puristMode: true,
+      weapon: { card: { value: 8 }, slain: [] },
       isDailyDeal: true,
       isEndless: true,
       waveNumber: 3,
@@ -395,6 +401,11 @@ test('18 daily pacts, sunday class showcase, and rotating weekly bounties work a
   assert.equal(res.newlyCompleted.length, 3);
   assert.equal(res.earnedCrown, true);
   assert.equal(prof.weeklyCrowns, 1);
+
+  // Verify Gilded Boss at 3 kills immediately triggers c-first-mastery!
+  const bossProf = { defeatedMonsters: { 'boss-scoundrel.webp': 3 }, bossesDefeated: ['crimson-scoundrel'], completedContracts: [] };
+  const newlyBoss = evaluateContracts(bossProf, null, null);
+  assert.ok(newlyBoss.some((c) => c.id === 'c-first-mastery'));
 });
 
 test('all 11 boss passives, weapon combo chains, draw pile breakdown, and streak shields work accurately', () => {

@@ -470,29 +470,30 @@ function renderGameTable() {
     openDeckBreakdownModal(run);
   });
 
-  // Track newly discovered artwork for the Bestiary & Armory Codex
+  // Track newly discovered artwork for the Bestiary & Armory Codex (exact CODEX_ENTRIES IDs only)
   let discoveredChanged = false;
   if (!Array.isArray(appState.profile.discoveredArt)) appState.profile.discoveredArt = [];
   for (const c of run.room) {
     if (!c) continue;
     const p = getCardArtPath(c);
     const file = p ? p.split('/').pop() : null;
-    const key = c.isBoss && run.boss?.id ? `boss-${run.boss.id}` : file;
+    const entry = c.isBoss
+      ? CODEX_ENTRIES.find((e) => e.bossId && (e.bossId === c.bossId || e.bossId === run.boss?.id))
+      : file
+      ? CODEX_ENTRIES.find((e) => !e.bossId && (e.id === file || e.img === file))
+      : null;
+    const key = entry ? entry.id : file;
     if (key && !appState.profile.discoveredArt.includes(key)) {
       appState.profile.discoveredArt.push(key);
-      discoveredChanged = true;
-    }
-    if (file && !appState.profile.discoveredArt.includes(file)) {
-      appState.profile.discoveredArt.push(file);
       discoveredChanged = true;
     }
   }
   if (discoveredChanged) saveProfile(appState.profile);
 
-  // Trigger dramatic Boss Entrance Banner + Deep War-Horn once when Boss arrives!
+  // Trigger dramatic Boss Entrance Banner + Deep War-Horn once per Boss card (supports every Endless Wave Boss!)
   const bossCard = run.room.find((c) => c && c.isBoss);
-  if (bossCard && !run.bossAnnounced && run.status === 'playing') {
-    run.bossAnnounced = true;
+  if (bossCard && run.lastBossAnnouncedId !== bossCard.id && run.status === 'playing') {
+    run.lastBossAnnouncedId = bossCard.id;
     saveLastPlayed(run);
     triggerBossEntrance(bossCard, run);
   }
@@ -1031,6 +1032,7 @@ function executeCard(cardId, options) {
     playSfx('potion', appState.profile.soundEnabled);
     triggerHaptic([15, 25, 20], appState.profile.hapticsEnabled);
     fx.spawnBurst(x, y, 'potion');
+    if (ev.deltaHp > 0) pulseHeal();
     spawnFloatingCallout(x, y, 'FULL HP!', 'safe');
   } else if (ev?.type === 'shrine-reforge') {
     playSfx('weapon', appState.profile.soundEnabled);
@@ -1047,9 +1049,6 @@ function executeCard(cardId, options) {
     triggerHaptic(15, appState.profile.hapticsEnabled);
     fx.spawnBurst(x, y, 'potion');
     if (ev.deltaHp > 0) pulseHeal();
-    spawnFloatingCallout(x, y, ev.deltaHp > 0 ? `+${ev.deltaHp} HP` : 'FULL HP', 'heal');
-  } else if (ev?.type === 'shrine-heal') {
-    pulseHeal();
     spawnFloatingCallout(x, y, ev.deltaHp > 0 ? `+${ev.deltaHp} HP` : 'FULL HP', 'heal');
   } else if (ev?.type === 'potion-wasted') {
     playSfx('wasted', appState.profile.soundEnabled);
@@ -1113,10 +1112,13 @@ function recordMonsterDefeat(card) {
   if (!Array.isArray(appState.activeRun.pendingSlainKeys)) {
     appState.activeRun.pendingSlainKeys = [];
   }
-  if (file) appState.activeRun.pendingSlainKeys.push(file);
-  if (card.isBoss && (card.bossId || appState.activeRun?.boss?.id)) {
-    appState.activeRun.pendingSlainKeys.push(`boss-${card.bossId || appState.activeRun.boss.id}`);
-  }
+  const entry = card.isBoss
+    ? CODEX_ENTRIES.find((e) => e.bossId && (e.bossId === card.bossId || e.bossId === appState.activeRun?.boss?.id))
+    : file
+    ? CODEX_ENTRIES.find((e) => !e.bossId && (e.id === file || e.img === file))
+    : null;
+  const key = entry ? entry.id : file;
+  if (key) appState.activeRun.pendingSlainKeys.push(key);
   saveLastPlayed(appState.activeRun);
 }
 
@@ -1129,12 +1131,12 @@ function bankPendingBestiaryKills(runState) {
   const newlyGilded = [];
   let count = 0;
   for (const key of keys) {
-    const entry = CODEX_ENTRIES.find((e) => e.id === key || e.img === key);
+    const entry = CODEX_ENTRIES.find((e) => e.id === key);
     const target = entry ? getMasteryTarget(getCodexRarity(entry)) : null;
     const prev = appState.profile.defeatedMonsters[key] || 0;
     const next = prev + 1;
     appState.profile.defeatedMonsters[key] = next;
-    if (!key.startsWith('boss-')) count += 1;
+    count += 1;
     if (entry && target && prev < target && next >= target && !newlyGilded.includes(entry.name)) {
       newlyGilded.push(entry.name);
     }
