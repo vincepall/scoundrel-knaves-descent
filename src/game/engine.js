@@ -3,7 +3,7 @@ import { getDungeonById, getEndlessDifficulty } from '../data/catalog.js';
 import { getBossPassive, getWeaponChainBonus } from '../data/endgame.js';
 
 export const MAX_HP = 20;
-import { TIER_POOL_SIZES } from '../ui/cardArt.js';
+import { TIER_POOL_SIZES, getCardFlavorName } from '../ui/cardArt.js';
 
 export const SUITS = ['spades', 'clubs', 'diamonds', 'hearts'];
 
@@ -826,13 +826,15 @@ export function resolveCard(state, cardId, options = {}) {
     next.weaponChain = 0;
     next.weaponsEquipped = (next.weaponsEquipped || 0) + 1;
     next.maxWeaponEquipped = Math.max(next.maxWeaponEquipped || 0, card.value || 0);
+    const wepLabel = getCardFlavorName(card);
     next.lastEvent = {
       type: 'weapon',
       card,
-      text: `Equipped ${card.rank}♦ Weapon (Power ${card.value}).`,
+      text: `Equipped ${wepLabel} (${card.rank}♦, ATK ${card.value}).`,
     };
   } else if (card.type === 'potion') {
     next.discard.push(card);
+    const potLabel = getCardFlavorName(card);
     const maxPotions = next.archetypeId === 'alchemist' ? 2 : 1;
     const usedSoFar = typeof next.potionsUsedThisRoom === 'number'
       ? next.potionsUsedThisRoom
@@ -847,8 +849,8 @@ export function resolveCard(state, cardId, options = {}) {
         deltaHp: 0,
         text:
           maxPotions > 1
-            ? `Potion wasted! Alchemist limit is 2 potions per encounter.`
-            : `Potion wasted! Only one potion heals per room.`,
+            ? `Wasted ${potLabel} (${card.rank}♥) — Alchemist limit is 2 potions per encounter.`
+            : `Wasted ${potLabel} (${card.rank}♥) — only one potion heals per encounter.`,
       };
     } else {
       const archHealDelta = next.archetypeId === 'alchemist' ? -2 : 0;
@@ -869,8 +871,8 @@ export function resolveCard(state, cardId, options = {}) {
         deltaHp,
         text:
           deltaHp > 0
-            ? `Drank ${card.rank}♥ Potion (+${deltaHp} HP).`
-            : `Drank ${card.rank}♥ Potion (already at max HP).`,
+            ? `Drank ${potLabel} (${card.rank}♥, +${deltaHp} HP).`
+            : `Drank ${potLabel} (${card.rank}♥, already at max HP).`,
       };
     }
   } else if (card.type === 'shrine') {
@@ -973,7 +975,12 @@ export function resolveCard(state, cardId, options = {}) {
       else if (next.weapon) next.bossKilledWithWeaponAtk = next.weapon.card.value;
     }
 
-    const label = card.isBoss ? card.bossName : `${card.rank}${card.suit === 'spades' ? '♠' : '♣'}`;
+    const suitSym = card.suit === 'spades' ? '♠' : '♣';
+    const monsterName = card.isBoss ? card.bossName : getCardFlavorName(card);
+    const label = card.isBoss
+      ? `${monsterName} (Boss ${effPower})`
+      : `${monsterName} (${card.rank}${suitSym})`;
+    const wepName = usedWeapon && next.weapon?.card ? `${getCardFlavorName(next.weapon.card)} (${next.weapon.card.rank}♦)` : '';
     next.lastEvent = {
       type: usedWeapon ? 'combat-weapon' : 'combat-bare',
       card,
@@ -985,8 +992,8 @@ export function resolveCard(state, cardId, options = {}) {
       chainBonus,
       text: usedWeapon
         ? damage === 0
-          ? `Cleanly slew ${label} with ${next.weapon.card.rank}♦!${chainBonus ? ` (${next.weaponChain}× Chain +${chainBonus})` : ''}`
-          : `Fought ${label} with ${next.weapon.card.rank}♦ (-${damage} HP).${chainBonus ? ` (${next.weaponChain}× Chain +${chainBonus})` : ''}`
+          ? `Cleanly slew ${label} with ${wepName}!${chainBonus ? ` (${next.weaponChain}× Chain +${chainBonus})` : ''}`
+          : `Fought ${label} with ${wepName} (-${damage} HP).${chainBonus ? ` (${next.weaponChain}× Chain +${chainBonus})` : ''}`
         : `Fought ${label} barehanded (-${damage} HP).`,
     };
   }

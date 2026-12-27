@@ -1969,7 +1969,31 @@ function openWeaponChainModal(run) {
 
 function openDungeonJournalModal(runState, onBack = null) {
   openModal('journal', 'Dungeon Journal', () => {
-    renderDungeonJournalModal({ bodyEl: dom.modalBody, runState, onBack });
+    renderDungeonJournalModal({
+      bodyEl: dom.modalBody,
+      runState,
+      onBack,
+      onShareJournal: async (text) => {
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: `Scoundrel: Knave's Descent — ${runState.dungeonName || 'Dungeon Journal'}`,
+              text,
+            });
+            showToast('Chronicle shared!');
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        try {
+          await navigator.clipboard?.writeText(text);
+          showToast('Chronicle copied to clipboard!');
+        } catch {
+          showToast('Could not copy chronicle');
+        }
+      },
+    });
   });
 }
 

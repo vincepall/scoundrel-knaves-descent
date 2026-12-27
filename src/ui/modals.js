@@ -1025,7 +1025,7 @@ export function renderResultModal({
   }
 }
 
-export function renderDungeonJournalModal({ bodyEl, runState, onBack }) {
+export function renderDungeonJournalModal({ bodyEl, runState, onBack, onShareJournal }) {
   const entries = Array.isArray(runState?.journal) ? runState.journal : [];
   const grouped = new Map();
   for (const item of entries) {
@@ -1064,14 +1064,21 @@ export function renderDungeonJournalModal({ bodyEl, runState, onBack }) {
       ? `Fallen on Encounter ${runState.roomNumber} · ${runState.score.toLocaleString()} pts`
       : `In Progress · Encounter ${runState.roomNumber}`;
 
+  const topActionsHtml = onBack
+    ? `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:2px;">
+         <button type="button" class="metal-btn" data-action="journal-back">
+           ${iconSvg('undo', 'btn-ico')} Summary
+         </button>
+         <button type="button" class="primary-btn" data-action="journal-share">
+           ${iconSvg('share', 'btn-ico')} Share Chronicle
+         </button>
+       </div>`
+    : `<button type="button" class="primary-btn" data-action="journal-share" style="width:100%; margin-bottom:2px;">
+         ${iconSvg('share', 'btn-ico')} Share Chronicle
+       </button>`;
+
   bodyEl.innerHTML = `
-    ${
-      onBack
-        ? `<button type="button" class="metal-btn" data-action="journal-back" style="width:100%; margin-bottom:2px;">
-             ${iconSvg('undo', 'btn-ico')} Back to Run Summary
-           </button>`
-        : ''
-    }
+    ${topActionsHtml}
     <div class="journal-sheet">
       <div class="journal-header">
         <div class="journal-kicker">Field Chronicle of the Knave</div>
@@ -1085,6 +1092,24 @@ export function renderDungeonJournalModal({ bodyEl, runState, onBack }) {
   const backBtn = bodyEl.querySelector('[data-action="journal-back"]');
   if (backBtn && onBack) {
     backBtn.addEventListener('click', onBack);
+  }
+  const shareBtn = bodyEl.querySelector('[data-action="journal-share"]');
+  if (shareBtn && onShareJournal) {
+    shareBtn.addEventListener('click', () => {
+      const lines = [
+        `Scoundrel: Knave's Descent — Dungeon Journal`,
+        `${runState.dungeonName || 'Dungeon Descent'} (Seed: ${runState.seed || 'RANDOM'})`,
+        outcomeLine,
+        '',
+      ];
+      for (const [enc, list] of grouped.entries()) {
+        lines.push(`— Encounter ${enc} —`);
+        for (const it of list) {
+          lines.push(`• ${it.text} [${it.hp} HP]`);
+        }
+      }
+      onShareJournal(lines.join('\n'));
+    });
   }
 }
 
