@@ -1135,9 +1135,11 @@ export function renderCodexModal({
   profile,
   activeTab = 'monsters',
   rarityFilter = 'all',
+  sortBy = 'default',
   selectedId = null,
   onSwitchTab,
   onSwitchRarity,
+  onChangeSort,
   onSelectEntry,
 }) {
   const tabs = [
@@ -1159,12 +1161,31 @@ export function renderCodexModal({
   const isMastered = (entry) =>
     entry.category === 'monsters' && getKills(entry) >= getMasteryTarget(getCodexRarity(entry));
   const tabItems = CODEX_ENTRIES.filter((e) => e.category === activeTab);
-  const items =
+  const filteredItems =
     activeTab === 'monsters' && rarityFilter === 'mastered'
       ? tabItems.filter(isMastered)
       : activeTab === 'monsters' && rarityFilter !== 'all'
       ? tabItems.filter((e) => getCodexRarity(e) === rarityFilter)
       : tabItems;
+  const effectiveSort = sortBy === 'kills' && activeTab !== 'monsters' ? 'default' : sortBy;
+  const items = [...filteredItems];
+  if (effectiveSort === 'status') {
+    items.sort((a, b) => Number(isSeen(b)) - Number(isSeen(a)));
+  } else if (effectiveSort === 'name') {
+    items.sort((a, b) => {
+      const sa = isSeen(a);
+      const sb = isSeen(b);
+      if (sa !== sb) return Number(sb) - Number(sa);
+      return sa ? a.name.localeCompare(b.name) : 0;
+    });
+  } else if (effectiveSort === 'kills') {
+    items.sort((a, b) => {
+      const ka = getKills(a);
+      const kb = getKills(b);
+      if (kb !== ka) return kb - ka;
+      return Number(isSeen(b)) - Number(isSeen(a));
+    });
+  }
   const discoveredInTab = tabItems.filter(isSeen).length;
   const totalDiscovered = CODEX_ENTRIES.filter(isSeen).length;
   const defeatedInTab =
@@ -1330,10 +1351,26 @@ export function renderCodexModal({
       ? `<span class="codex-defeated-summary">${iconSvg('swords', 'inline-ico')} Defeated: <strong>${defeatedInTab} / ${tabItems.length}</strong></span>`
       : `<span class="codex-total">Total Codex: ${totalDiscovered} / ${CODEX_ENTRIES.length}</span>`;
 
+  const sortOptions = [
+    { id: 'default', label: 'Sort: Default' },
+    { id: 'status', label: 'Sort: Unlocked' },
+    { id: 'name', label: 'Sort: Name (A–Z)' },
+    ...(activeTab === 'monsters' ? [{ id: 'kills', label: 'Sort: Most Kills' }] : []),
+  ];
+  const sortSelectHtml = `
+    <select class="codex-sort-select" data-codex-sort aria-label="Sort Bestiary">
+      ${sortOptions
+        .map((o) => `<option value="${o.id}" ${o.id === effectiveSort ? 'selected' : ''}>${o.label}</option>`)
+        .join('')}
+    </select>
+  `;
+
   bodyEl.innerHTML = `
     <div class="codex-summary">
       <span>Discovered: <strong>${discoveredInTab} / ${tabItems.length}</strong></span>
-      ${summaryRight}
+      <div style="display:flex; align-items:center; gap:8px;">
+        ${sortSelectHtml}
+      </div>
     </div>
     <div class="seg-tabs">${tabsHtml}</div>
     ${rarityFiltersHtml}
@@ -1346,6 +1383,10 @@ export function renderCodexModal({
   bodyEl.querySelectorAll('[data-codex-rarity]').forEach((btn) => {
     btn.addEventListener('click', () => onSwitchRarity && onSwitchRarity(btn.dataset.codexRarity));
   });
+  const sortSelect = bodyEl.querySelector('[data-codex-sort]');
+  if (sortSelect && onChangeSort) {
+    sortSelect.addEventListener('change', () => onChangeSort(sortSelect.value));
+  }
   bodyEl.querySelectorAll('[data-codex-id]').forEach((btn) => {
     btn.addEventListener('click', () => onSelectEntry(btn.dataset.codexId));
   });

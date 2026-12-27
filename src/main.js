@@ -129,6 +129,7 @@ const appState = {
   customizeTab: 'decks',
   codexTab: 'monsters',
   codexRarity: 'all',
+  codexSort: 'default',
   codexSelectedId: null,
   menuTab: 'play',
   musicOverride: null,
@@ -2568,30 +2569,52 @@ function openStoryModal() {
 
 function openCodexModal() {
   appState.codexSelectedId = null;
-  const render = () => {
+  let savedScroll = 0;
+  const render = (restoreScroll = false) => {
     renderCodexModal({
       bodyEl: dom.modalBody,
       profile: appState.profile,
       activeTab: appState.codexTab,
       rarityFilter: appState.codexRarity,
+      sortBy: appState.codexSort || 'default',
       selectedId: appState.codexSelectedId,
       onSwitchTab: (tab) => {
         appState.codexTab = tab;
         appState.codexRarity = 'all';
         appState.codexSelectedId = null;
-        render();
+        savedScroll = 0;
+        render(false);
+        dom.modalBody.scrollTop = 0;
       },
       onSwitchRarity: (rarity) => {
         appState.codexRarity = rarity;
-        render();
+        savedScroll = 0;
+        render(false);
+        dom.modalBody.scrollTop = 0;
+      },
+      onChangeSort: (sortVal) => {
+        appState.codexSort = sortVal;
+        savedScroll = 0;
+        render(false);
+        dom.modalBody.scrollTop = 0;
       },
       onSelectEntry: (id) => {
-        appState.codexSelectedId = id;
-        render();
+        if (id) {
+          savedScroll = dom.modalBody.scrollTop || 0;
+          appState.codexSelectedId = id;
+          render(false);
+          dom.modalBody.scrollTop = 0;
+        } else {
+          appState.codexSelectedId = null;
+          render(true);
+        }
       },
     });
+    if (restoreScroll && savedScroll > 0) {
+      dom.modalBody.scrollTop = savedScroll;
+    }
   };
-  openModal('codex', 'Bestiary & Armory', render);
+  openModal('codex', 'Bestiary & Armory', () => render(false));
 }
 
 // ---------------- Android Hardware / Gesture Back Button Support ----------------

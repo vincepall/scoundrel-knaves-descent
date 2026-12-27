@@ -3048,6 +3048,36 @@ body[data-deck="borderless-canvas"] .play-card {
   color: #ffe28a;
 }
 
+.codex-sort-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 5px 24px 5px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 168, 92, 0.48);
+  background:
+    linear-gradient(180deg, rgba(28, 21, 36, 0.96), rgba(14, 10, 20, 0.98)),
+    #140f1c;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #eab95c 50%),
+    linear-gradient(135deg, #eab95c 50%, transparent 50%);
+  background-position:
+    calc(100% - 12px) 52%,
+    calc(100% - 8px) 52%;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+  color: #f3e0b8;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+}
+
+.codex-sort-select option {
+  background: #140f1c;
+  color: #fff3da;
+}
+
 .codex-tile.is-unknown {
   opacity: 0.52;
   cursor: default;
