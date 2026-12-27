@@ -5277,6 +5277,37 @@ body[data-deck="borderless-canvas"] .play-card {
   margin: 12px 0;
 }
 
+.result-contract-line.is-clickable {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  margin: 2px 0;
+  border-radius: 6px;
+  border: 1px solid rgba(234, 185, 92, 0.22);
+  background: rgba(255, 240, 200, 0.04);
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.result-contract-line.is-clickable:hover,
+.result-contract-line.is-clickable:active {
+  background: rgba(234, 185, 92, 0.16);
+  border-color: rgba(234, 185, 92, 0.6);
+}
+
+.result-contract-chevron {
+  color: #eab95c;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
 .meta-chip.is-boss-passive {
   cursor: pointer;
   color: #ff9ba8;

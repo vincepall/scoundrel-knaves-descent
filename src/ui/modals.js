@@ -752,6 +752,7 @@ export function renderResultModal({
   onReturnMap,
   onShareResult,
   onOpenJournal,
+  onInspectContract,
 }) {
   const won = runState.status === 'won';
   const killerName =
@@ -768,11 +769,12 @@ export function renderResultModal({
           ${newContracts
             .map(
               (c) => `
-                <div class="result-contract-line">
-                  <strong>${esc(c.name)}</strong>${
-                c.reward ? ` <span class="result-contract-reward">→ ${esc(c.reward)}</span>` : ''
-              }
-                </div>
+                <button type="button" class="result-contract-line is-clickable" data-inspect-contract="${esc(c.id)}" title="Tap to view Mastery Contract details">
+                  <span><strong>${esc(c.name)}</strong>${
+                    c.reward ? ` <span class="result-contract-reward">→ ${esc(c.reward)}</span>` : ''
+                  }</span>
+                  <span class="result-contract-chevron" aria-hidden="true">▸</span>
+                </button>
               `
             )
             .join('')}
@@ -1012,6 +1014,14 @@ export function renderResultModal({
   const journalBtn = bodyEl.querySelector('[data-action="open-journal"]');
   if (journalBtn && onOpenJournal) {
     journalBtn.addEventListener('click', () => onOpenJournal());
+  }
+  if (onInspectContract) {
+    bodyEl.querySelectorAll('[data-inspect-contract]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const c = newContracts.find((item) => item.id === btn.dataset.inspectContract);
+        if (c) onInspectContract(c);
+      });
+    });
   }
 }
 

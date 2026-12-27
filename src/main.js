@@ -1245,6 +1245,28 @@ function handleRunFinished(runState) {
           endlessEntryId: endlessMeta?.entryId || null,
           isNewEndlessRecord: Boolean(endlessMeta?.isNewRecord),
           onOpenJournal: () => openDungeonJournalModal(runState, showResultModal),
+          onInspectContract: (contract) => {
+            playSfx('card', appState.profile.soundEnabled);
+            openModal('contract-detail', 'Mastery Completed', () => {
+              dom.modalBody.innerHTML = `
+                <div class="rule-block">
+                  <h3>${iconSvg('trophy', 'inline-ico')} ${esc(contract.name)} <span class="contract-tier-tag" style="margin-left:6px;">${esc(contract.tier)}</span></h3>
+                  <p>${esc(contract.desc)}</p>
+                  ${
+                    contract.reward
+                      ? `<div class="contract-reward-tag">${iconSvg('gift', 'inline-ico')} Unlocked: ${esc(contract.reward)}</div>`
+                      : ''
+                  }
+                </div>
+                <button type="button" class="primary-btn" data-action="back-result" style="width:100%;">
+                  ${iconSvg('undo', 'btn-ico')} Back to Run Summary
+                </button>
+              `;
+              dom.modalBody.querySelector('[data-action="back-result"]')?.addEventListener('click', () => {
+                showResultModal();
+              });
+            });
+          },
           onPlayAgain: () => {
           closeModal();
           if (runState.isDailyDeal) {
