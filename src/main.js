@@ -340,15 +340,18 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
   appState.musicOverride = null; // Every dungeon always starts with its default soundtrack!
   const chosenSeed = extraOptions.dailyDeal?.seed || seedInput || appState.pendingSeed || generateRandomSeed();
   const isPureOrDaily = Boolean(extraOptions.dailyDeal || appState.profile.puristMode || dungeonId === 'tutorial-grounds');
-  const queuedProvs =
+  const activeArchId = appState.profile.selectedArchetype || 'scoundrel';
+  const allQueued =
     !isPureOrDaily && Array.isArray(appState.profile.queuedProvisions)
       ? [...appState.profile.queuedProvisions]
       : [];
+  // Don't waste Whetstone Draught on Brawler (who always starts Unarmed) — keep it queued!
+  const queuedProvs = allQueued.filter((id) => !(id === 'prov-whetstone' && activeArchId === 'brawler'));
   appState.activeRun = createNewRun(dungeonId, chosenSeed, {
     puristMode: !extraOptions.dailyDeal && Boolean(appState.profile.puristMode),
     endlessDifficulty: appState.endlessDifficulty,
     relics: getActiveLoreRelics(appState.profile),
-    archetypeId: appState.profile.selectedArchetype || 'scoundrel',
+    archetypeId: activeArchId,
     hardcoreRun: appState.profile.allowUndo === false,
     dailyDeal: extraOptions.dailyDeal || null,
     boonPool: getUnlockedBoonIds(appState.profile),
@@ -357,7 +360,7 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
     provisions: queuedProvs,
   });
   if (queuedProvs.length > 0) {
-    appState.profile.queuedProvisions = [];
+    appState.profile.queuedProvisions = allQueued.filter((id) => !queuedProvs.includes(id));
   }
   appState.pendingSeed = generateRandomSeed(); // Fresh seed ready for next visit to Map
   appState.profile.gamesPlayed = (appState.profile.gamesPlayed || 0) + 1;
