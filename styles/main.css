@@ -5821,22 +5821,17 @@ body[data-deck="borderless-canvas"] .play-card {
   text-align: left;
 }
 
-.codex-fw-summary {
-  list-style: none;
+.codex-fw-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 9px 12px;
-  cursor: pointer;
   font-size: 11.5px;
   font-weight: 800;
   color: #f3d79e;
   letter-spacing: 0.04em;
-}
-
-.codex-fw-summary::-webkit-details-marker {
-  display: none;
+  background: rgba(28, 20, 26, 0.72);
 }
 
 .codex-fw-title {
@@ -5845,15 +5840,11 @@ body[data-deck="borderless-canvas"] .play-card {
   gap: 6px;
 }
 
-.codex-fw-caret {
+.codex-fw-count {
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: #bfa16a;
-}
-
-.codex-final-words[open] .codex-fw-caret {
-  opacity: 0.7;
 }
 
 .codex-fw-list {

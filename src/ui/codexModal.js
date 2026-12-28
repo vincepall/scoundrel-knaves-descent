@@ -128,13 +128,13 @@ export function renderCodexModal({
         })
         .join('');
       finalWordsHtml = `
-        <details class="codex-final-words">
-          <summary class="codex-fw-summary">
-            <span class="codex-fw-title">${iconSvg('book', 'inline-ico')} Final Words (${heardSet.size}/${totalChoices})</span>
-            <span class="codex-fw-caret">Tap to expand ▾</span>
-          </summary>
+        <section class="codex-final-words" aria-label="Boss Final Words">
+          <div class="codex-fw-header">
+            <span class="codex-fw-title">${iconSvg('book', 'inline-ico')} Final Words</span>
+            <span class="codex-fw-count">${heardSet.size} / ${totalChoices} Heard</span>
+          </div>
           <div class="codex-fw-list">${rowsHtml}</div>
-        </details>
+        </section>
       `;
     }
     const masteryPct =
@@ -174,6 +174,34 @@ export function renderCodexModal({
       </div>
     `;
     bodyEl.querySelector('[data-codex-back]').addEventListener('click', () => onSelectEntry(null));
+
+    // Show a clear scroll cue if Boss Final Words / Lore extends below the fold
+    if (typeof bodyEl._codexScrollCleanup === 'function') {
+      bodyEl._codexScrollCleanup();
+      bodyEl._codexScrollCleanup = null;
+    }
+    requestAnimationFrame(() => {
+      if (bodyEl.scrollHeight <= bodyEl.clientHeight + 24) return;
+      const cue = document.createElement('button');
+      cue.type = 'button';
+      cue.className = 'result-scroll-cue';
+      cue.textContent = selectedEntry.bossId ? '↓ Scroll for Final Words' : '↓ Scroll for more';
+      cue.addEventListener('click', () => {
+        bodyEl.scrollTo({ top: bodyEl.scrollHeight, behavior: 'smooth' });
+      });
+      bodyEl.appendChild(cue);
+      const syncCue = () => {
+        if (!cue.isConnected) {
+          bodyEl.removeEventListener('scroll', syncCue);
+          return;
+        }
+        const nearBottom = bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 24;
+        cue.classList.toggle('is-hidden', nearBottom);
+      };
+      bodyEl.addEventListener('scroll', syncCue, { passive: true });
+      bodyEl._codexScrollCleanup = () => bodyEl.removeEventListener('scroll', syncCue);
+      syncCue();
+    });
     return;
   }
 
