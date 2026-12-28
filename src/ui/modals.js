@@ -1566,6 +1566,7 @@ export function renderVesperModal({
         <span class="boss-choice-num">1.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker" data-vesper-speaker>${esc(speakerLabel)}:</span>
+          <span class="vesper-choice-tag">[Tutorial]</span>
           <span class="boss-choice-text">“Ink my name, Vesper—and show me the Proving Grounds first.”</span>
         </span>
       </button>
@@ -1573,6 +1574,7 @@ export function renderVesperModal({
         <span class="boss-choice-num">2.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker" data-vesper-speaker>${esc(speakerLabel)}:</span>
+          <span class="vesper-choice-tag">[Crypt]</span>
           <span class="boss-choice-text">“I know how to hold a blade. Point me straight to the Whispering Crypt.”</span>
         </span>
       </button>
@@ -1580,6 +1582,7 @@ export function renderVesperModal({
         <span class="boss-choice-num">3.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">Knave:</span>
+          <span class="vesper-choice-tag">[Skip]</span>
           <span class="boss-choice-text">“Keep your ink, old man—a scoundrel works better nameless.”</span>
         </span>
       </button>
@@ -1637,6 +1640,7 @@ export function renderVesperModal({
         <span class="boss-choice-num">1.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
+          <span class="vesper-choice-tag">[Shop]</span>
           <span class="boss-choice-text">“${esc(shopLines[vIdx % shopLines.length])}”</span>
         </span>
       </button>
@@ -1644,6 +1648,7 @@ export function renderVesperModal({
         <span class="boss-choice-num">2.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
+          <span class="vesper-choice-tag">[Chronicles]</span>
           <span class="boss-choice-text">“${esc(journalLines[vIdx % journalLines.length])}”</span>
         </span>
       </button>
@@ -1651,6 +1656,7 @@ export function renderVesperModal({
         <span class="boss-choice-num">3.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
+          <span class="vesper-choice-tag">[Bestiary]</span>
           <span class="boss-choice-text">“${esc(codexLines[vIdx % codexLines.length])}”</span>
         </span>
       </button>
@@ -1658,6 +1664,7 @@ export function renderVesperModal({
         <span class="boss-choice-num">4.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
+          <span class="vesper-choice-tag">[Lore]</span>
           <span class="boss-choice-text">“Read me the Realm Chronicle &amp; Short Story.”</span>
         </span>
       </button>
@@ -1665,6 +1672,7 @@ export function renderVesperModal({
         <span class="boss-choice-num">5.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
+          <span class="vesper-choice-tag">[Rename]</span>
           <span class="boss-choice-text">“Ink a new name for me in the Ledger.”</span>
         </span>
       </button>
@@ -1672,6 +1680,7 @@ export function renderVesperModal({
         <span class="boss-choice-num">6.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
+          <span class="vesper-choice-tag">[Leave]</span>
           <span class="boss-choice-text">“${esc(farewellLines[vIdx % farewellLines.length])}”</span>
         </span>
       </button>
