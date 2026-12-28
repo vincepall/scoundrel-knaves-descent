@@ -34,6 +34,7 @@ import {
   RUN_PROVISIONS,
   PATRON_TITHE_COST,
   getPatronRank,
+  getProvisionCost,
   getBoonById,
   getUnlockedBoonIds,
   calculateGoldReward,
@@ -49,7 +50,7 @@ import {
   isSkillsUnlocked,
   isDailyUnlocked,
 } from './data/skills.js';
-import { renderSkillTreeModal } from './ui/skillsModal.js';
+import { buildKnaveSkillTreeHtml, wireKnaveSkillTreeEvents } from './ui/skillsModal.js';
 import {
   createNewRun,
   generateRandomSeed,
@@ -157,7 +158,7 @@ const appState = {
   codexRarity: 'all',
   codexSort: 'default',
   codexSelectedId: null,
-  menuTab: 'play',
+  menuTab: 'knave',
   musicOverride: null,
   undoSnapshot: null,
   openModal: null,
@@ -1725,11 +1726,15 @@ function renderPopupMenu() {
   const numericOn = Boolean(appState.profile.numericFaceCards);
   const canQuickSave = Boolean(appState.activeRun && appState.activeRun.status === 'playing');
   const hasQuickSave = Boolean(loadQuickSave());
-  const tab = ['play', 'progress', 'customize', 'settings'].includes(appState.menuTab)
+  const tab = ['knave', 'play', 'progress', 'customize', 'settings'].includes(appState.menuTab)
     ? appState.menuTab
-    : 'play';
+    : 'knave';
+
+  const rawKnaveTabName = (appState.profile.playerName || '').trim() || 'Knave';
+  const knaveTabLabel = rawKnaveTabName.length > 9 ? `${rawKnaveTabName.slice(0, 8)}…` : rawKnaveTabName;
 
   const menuTabsHtml = [
+    { id: 'knave', label: knaveTabLabel },
     { id: 'play', label: 'Play' },
     { id: 'progress', label: 'Progress' },
     { id: 'customize', label: 'Customize' },
@@ -1737,7 +1742,7 @@ function renderPopupMenu() {
   ]
     .map(
       (t) =>
-        `<button type="button" class="seg-tab ${t.id === tab ? 'active' : ''}" data-menu-tab="${t.id}">${t.label}</button>`
+        `<button type="button" class="seg-tab ${t.id === tab ? 'active' : ''}" data-menu-tab="${t.id}">${esc(t.label)}</button>`
     )
     .join('');
 
@@ -1756,7 +1761,13 @@ function renderPopupMenu() {
   const wbDone = wbList.filter((b) => (wbState.completed || []).includes(b.id)).length;
 
   let bodyHtml = '';
-  if (tab === 'play') {
+  if (tab === 'knave') {
+    bodyHtml = buildKnaveSkillTreeHtml({
+      profile: appState.profile,
+      selectedSkillId: appState.selectedSkillId || 'heavy-hand',
+      showPortraitPicker: Boolean(appState.showPortraitPicker),
+    });
+  } else if (tab === 'play') {
     bodyHtml = `
       <div class="popup-grid-2">
         <button type="button" class="popup-item" data-menu="quicksave" ${canQuickSave ? '' : 'disabled'}>
@@ -1986,9 +1997,10 @@ function renderPopupMenu() {
   const headerKnaveName = (appState.profile.playerName || '').trim() || 'Knave';
   const headerGold = Math.max(0, Number(appState.profile.gold || 0));
 
+  dom.popupMenu.classList.toggle('is-knave-tab', tab === 'knave');
   dom.popupMenu.innerHTML = `
     <div class="popup-header popup-char-header">
-      <button type="button" class="popup-char-id" data-menu="skills" title="Open Knave Skill Tree &amp; Portrait">
+      <button type="button" class="popup-char-id" data-menu="skills" title="View Knave Skill Tree &amp; Portrait">
         <img class="popup-char-avatar" src="${esc(headerPortrait.src)}" alt="" />
         <div class="popup-char-meta">
           <div class="popup-char-name-row">
@@ -2009,12 +2021,77 @@ function renderPopupMenu() {
       </div>
     </div>
     <div class="popup-tabs-wrap">
-      <div class="seg-tabs">${menuTabsHtml}</div>
+      <div class="seg-tabs popup-5-tabs">${menuTabsHtml}</div>
     </div>
     <div class="popup-items">
       ${bodyHtml}
     </div>
   `;
+
+  if (tab === 'knave') {
+    wireKnaveSkillTreeEvents(dom.popupMenu, {
+      onSelectSkill: (skillId) => {
+        appState.selectedSkillId = skillId;
+        playSfx('card', appState.profile.soundEnabled);
+        renderPopupMenu();
+      },
+      onUnlockSkill: (skillId) => {
+        const check = canUnlockSkill(skillId, appState.profile);
+        if (!check.ok) {
+          showToast(check.reason);
+          return;
+        }
+        const sk = getSkillById(skillId);
+        if (!Array.isArray(appState.profile.unlockedSkills)) appState.profile.unlockedSkills = [];
+        appState.profile.unlockedSkills.push(skillId);
+        const prog = getLevelProgress(appState.profile.xp || 0);
+        if (!Array.isArray(appState.profile.equippedSkills)) appState.profile.equippedSkills = [];
+        if (appState.profile.equippedSkills.length < prog.maxActiveSlots) {
+          appState.profile.equippedSkills.push(skillId);
+        }
+        saveProfile(appState.profile);
+        updateDockPortraitButton();
+        renderCurrentView();
+        playSfx('unlock', appState.profile.soundEnabled);
+        showToast(`Unlocked ${sk?.name || 'Skill'}!`);
+        renderPopupMenu();
+      },
+      onToggleEquipSkill: (skillId) => {
+        const prog = getLevelProgress(appState.profile.xp || 0);
+        if (!Array.isArray(appState.profile.equippedSkills)) appState.profile.equippedSkills = [];
+        const idx = appState.profile.equippedSkills.indexOf(skillId);
+        if (idx >= 0) {
+          appState.profile.equippedSkills.splice(idx, 1);
+          playSfx('card', appState.profile.soundEnabled);
+        } else {
+          if (appState.profile.equippedSkills.length >= prog.maxActiveSlots) {
+            showToast(`All ${prog.maxActiveSlots} skill slot${prog.maxActiveSlots > 1 ? 's' : ''} full — tap one above to swap.`);
+            return;
+          }
+          appState.profile.equippedSkills.push(skillId);
+          playSfx('unlock', appState.profile.soundEnabled);
+        }
+        saveProfile(appState.profile);
+        renderCurrentView();
+        renderPopupMenu();
+      },
+      onTogglePortraits: () => {
+        appState.showPortraitPicker = !appState.showPortraitPicker;
+        playSfx('card', appState.profile.soundEnabled);
+        renderPopupMenu();
+      },
+      onSelectPortrait: (portraitId) => {
+        appState.profile.selectedPortrait = portraitId;
+        appState.showPortraitPicker = false;
+        saveProfile(appState.profile);
+        updateDockPortraitButton();
+        renderCurrentView();
+        playSfx('card', appState.profile.soundEnabled);
+        showToast('Knave portrait updated!');
+        renderPopupMenu();
+      },
+    });
+  }
 
   dom.popupMenu.querySelectorAll('[data-menu-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -2085,8 +2162,8 @@ function renderPopupMenu() {
         return;
       }
       if (action === 'skills') {
-        setMenuOpen(false);
-        openSkillTreeModal();
+        appState.menuTab = 'knave';
+        renderPopupMenu();
         return;
       }
       if (action === 'contracts') {
@@ -2851,71 +2928,9 @@ function openDailyDealModal() {
   });
 }
 
-function openSkillTreeModal(initialTab = 'iron') {
-  let activeTab = initialTab;
-  const render = () => {
-    renderSkillTreeModal({
-      bodyEl: dom.modalBody,
-      profile: appState.profile,
-      activeTab,
-      onSelectTab: (tab) => {
-        activeTab = tab;
-        playSfx('card', appState.profile.soundEnabled);
-        render();
-      },
-      onUnlockSkill: (skillId) => {
-        const check = canUnlockSkill(skillId, appState.profile);
-        if (!check.ok) {
-          showToast(check.reason);
-          return;
-        }
-        const sk = getSkillById(skillId);
-        if (!Array.isArray(appState.profile.unlockedSkills)) appState.profile.unlockedSkills = [];
-        appState.profile.unlockedSkills.push(skillId);
-        // Auto-equip if a slot is open!
-        const prog = getLevelProgress(appState.profile.xp || 0);
-        if (!Array.isArray(appState.profile.equippedSkills)) appState.profile.equippedSkills = [];
-        if (appState.profile.equippedSkills.length < prog.maxActiveSlots) {
-          appState.profile.equippedSkills.push(skillId);
-        }
-        saveProfile(appState.profile);
-        updateDockPortraitButton();
-        renderCurrentView();
-        playSfx('unlock', appState.profile.soundEnabled);
-        showToast(`Unlocked ${sk?.name || 'Skill'}!`);
-        render();
-      },
-      onToggleEquipSkill: (skillId) => {
-        const prog = getLevelProgress(appState.profile.xp || 0);
-        if (!Array.isArray(appState.profile.equippedSkills)) appState.profile.equippedSkills = [];
-        const idx = appState.profile.equippedSkills.indexOf(skillId);
-        if (idx >= 0) {
-          appState.profile.equippedSkills.splice(idx, 1);
-          playSfx('card', appState.profile.soundEnabled);
-        } else {
-          if (appState.profile.equippedSkills.length >= prog.maxActiveSlots) {
-            showToast(`All ${prog.maxActiveSlots} skill slot${prog.maxActiveSlots > 1 ? 's' : ''} full — tap one above to swap.`);
-            return;
-          }
-          appState.profile.equippedSkills.push(skillId);
-          playSfx('unlock', appState.profile.soundEnabled);
-        }
-        saveProfile(appState.profile);
-        renderCurrentView();
-        render();
-      },
-      onSelectPortrait: (portraitId) => {
-        appState.profile.selectedPortrait = portraitId;
-        saveProfile(appState.profile);
-        updateDockPortraitButton();
-        renderCurrentView();
-        playSfx('card', appState.profile.soundEnabled);
-        showToast('Knave portrait updated!');
-        render();
-      },
-    });
-  };
-  openModal('skills', 'Knave Skills & Portrait', render);
+function openSkillTreeModal() {
+  appState.menuTab = 'knave';
+  setMenuOpen(true);
 }
 
 function openArchetypesModal() {
@@ -3249,10 +3264,12 @@ function openBoonVaultModal(onBackToVesper = null) {
         const prov = RUN_PROVISIONS.find((p) => p.id === provId);
         if (!prov) return;
         const gold = Math.max(0, Number(appState.profile.gold || 0));
-        if (gold < prov.cost) return;
+        const knaveLv = getLevelProgress(appState.profile.xp || 0).level;
+        const cost = getProvisionCost(prov, knaveLv);
+        if (gold < cost) return;
         if (!Array.isArray(appState.profile.queuedProvisions)) appState.profile.queuedProvisions = [];
         if (appState.profile.queuedProvisions.includes(prov.id)) return;
-        appState.profile.gold = gold - prov.cost;
+        appState.profile.gold = gold - cost;
         appState.profile.queuedProvisions.push(prov.id);
         saveProfile(appState.profile);
         playSfx('unlock', appState.profile.soundEnabled);

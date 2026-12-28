@@ -19,7 +19,7 @@ import {
   getShrineBoonOffers,
   MAX_HP,
 } from '../src/game/engine.js';
-import { SHRINE_BOONS, VAULT_UPGRADES, RUN_PROVISIONS, calculateGoldReward } from '../src/data/boons.js';
+import { SHRINE_BOONS, VAULT_UPGRADES, RUN_PROVISIONS, calculateGoldReward, getProvisionCost } from '../src/data/boons.js';
 import {
   SKILLS,
   getLevelProgress,
@@ -659,4 +659,10 @@ test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree wor
   const xpCutpurse = calculateRunXp({ runXpFromMonsters: 200, status: 'won', activeSkills: ['cutpurse'] });
   assert.equal(xpNormal, 225);
   assert.equal(xpCutpurse, Math.round(225 * 1.25));
+
+  // Provision prices scale up with Knave Level so consumables stay balanced late-game
+  const tonic = RUN_PROVISIONS.find((p) => p.id === 'prov-tonic');
+  assert.equal(getProvisionCost(tonic, 2), 75);
+  assert.ok(getProvisionCost(tonic, 10) > getProvisionCost(tonic, 2));
+  assert.ok(getProvisionCost(tonic, 20) > getProvisionCost(tonic, 10));
 });

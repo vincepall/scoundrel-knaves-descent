@@ -43,8 +43,9 @@ import {
   RUN_PROVISIONS,
   PATRON_TITHE_COST,
   getPatronRank,
+  getProvisionCost,
 } from '../data/boons.js';
-import { isShopUnlocked } from '../data/skills.js';
+import { isShopUnlocked, getLevelProgress } from '../data/skills.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
 
@@ -579,7 +580,7 @@ export function renderRulesModal(bodyEl) {
         <ul>
           <li><strong>Earn XP Every Run:</strong> Every slain monster grants XP equal to its value (Bosses 2×, Victory +25 XP), even on Defeat.</li>
           <li><strong>System Unlocks:</strong> <strong>Lv. 2</strong> unlocks Vesper’s Shop · <strong>Lv. 3</strong> unlocks the Skill Tree &amp; Slot 1 · <strong>Lv. 4</strong> unlocks Daily Deals &amp; Weekly Bounties · <strong>Lv. 6 &amp; 11</strong> unlock Active Skill Slots 2 &amp; 3 for multiclassing.</li>
-          <li><strong>Trade-Off Skill Tree:</strong> Tap your <strong>Knave Portrait</strong> (or <strong>Skills</strong> on the Map) to spend Skill Points across <strong>Path of Iron</strong>, <strong>Path of Vials</strong>, and <strong>Path of Guile</strong>. Every skill pairs a strong perk with a real drawback, locks when you enter a dungeon, and auto-disables in Purist Mode &amp; Daily Deals.</li>
+          <li><strong>Trade-Off Skill Tree:</strong> Tap your <strong>Knave Portrait</strong> (or <strong>Skills</strong> on the Map) to spend Skill Points down the <strong>Fighter</strong>, <strong>Healer</strong>, and <strong>Rogue</strong> branches. Every skill pairs a strong perk with a real drawback, locks when you enter a dungeon, and auto-disables in Purist Mode &amp; Daily Deals.</li>
         </ul>
       `,
     },
@@ -1871,6 +1872,7 @@ export function renderBoonVaultModal({
   onBack,
 }) {
   const gold = Math.max(0, Number(profile?.gold || 0));
+  const knaveLevel = getLevelProgress(profile?.xp || 0).level;
   const unlockedSet = new Set(Array.isArray(profile?.unlockedBoons) ? profile.unlockedBoons : []);
   const upgradeSet = new Set(Array.isArray(profile?.vaultUpgrades) ? profile.vaultUpgrades : []);
   const provSet = new Set(Array.isArray(profile?.queuedProvisions) ? profile.queuedProvisions : []);
@@ -1878,7 +1880,8 @@ export function renderBoonVaultModal({
 
   const provisionRowsHtml = RUN_PROVISIONS.map((p) => {
     const queued = provSet.has(p.id);
-    const canAfford = gold >= p.cost;
+    const scaledCost = getProvisionCost(p, knaveLevel);
+    const canAfford = gold >= scaledCost;
     return `
       <div class="vault-item-card ${queued ? 'is-owned' : ''}">
         <span class="shrine-boon-ico">${iconSvg(p.icon || 'sparkle', 'btn-ico')}</span>
@@ -1890,7 +1893,7 @@ export function renderBoonVaultModal({
           queued
             ? `<span class="cosmetic-status status-equipped">Ready</span>`
             : `<button type="button" class="metal-btn vault-buy-btn" data-buy-prov="${esc(p.id)}" ${canAfford ? '' : 'disabled'}>
-                 ${p.cost} G
+                 ${scaledCost} G
                </button>`
         }
       </div>

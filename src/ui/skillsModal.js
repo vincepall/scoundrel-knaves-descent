@@ -1,4 +1,4 @@
-// Knave Skill Tree (3-Branch Pro/Con Multiclass Loadout) & Knave Portrait Picker Modal
+// AAA Visual 3-Branch Skill Tree (Root Portrait -> Fighter / Healer / Rogue) & Inline Portrait Picker
 import {
   SKILL_BRANCHES,
   SKILLS,
@@ -12,14 +12,10 @@ import {
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
 
-export function renderSkillTreeModal({
-  bodyEl,
+export function buildKnaveSkillTreeHtml({
   profile,
-  activeTab = 'iron',
-  onSelectTab,
-  onUnlockSkill,
-  onToggleEquipSkill,
-  onSelectPortrait,
+  selectedSkillId = 'heavy-hand',
+  showPortraitPicker = false,
 }) {
   const prog = getLevelProgress(profile?.xp || 0);
   const unspentSp = getUnspentSkillPoints(profile);
@@ -29,157 +25,189 @@ export function renderSkillTreeModal({
     .slice(0, prog.maxActiveSlots);
   const equippedSet = new Set(equipped);
   const portrait = getKnavePortrait(profile?.selectedPortrait);
-  const knaveName = (profile?.playerName || '').trim() || 'Knave';
 
-  const tabs = [
-    ...SKILL_BRANCHES.map((b) => ({ id: b.id, label: b.name.replace(/^Path of /, '') })),
-    { id: 'portraits', label: 'Portrait' },
-  ];
-  const currentTab = tabs.some((t) => t.id === activeTab) ? activeTab : 'iron';
+  const selectedSkill = getSkillById(selectedSkillId) || SKILLS[0];
+  const selBranch = SKILL_BRANCHES.find((b) => b.id === selectedSkill.branch) || SKILL_BRANCHES[0];
+  const selUnlocked = unlockedSet.has(selectedSkill.id);
+  const selEquipped = equippedSet.has(selectedSkill.id);
+  const selCheck = canUnlockSkill(selectedSkill.id, profile);
+  const slotsFull = equipped.length >= prog.maxActiveSlots;
 
-  const equippedSummaryHtml =
+  // Compact active loadout bar
+  const loadoutHtml =
     prog.maxActiveSlots === 0
-      ? `<div class="skill-loadout-note">Reach <strong>Level 3</strong> to unlock your first Active Skill Slot.</div>`
-      : `
-        <div class="skill-loadout-bar">
-          <div class="skill-loadout-head">
-            <span>Active Loadout (${equipped.length}/${prog.maxActiveSlots} Slots)</span>
-            <small>${prog.maxActiveSlots < 3 ? `Next slot at Lv. ${prog.maxActiveSlots === 1 ? 6 : 11}` : 'Max 3 Slots Unlocked'}</small>
-          </div>
-          <div class="skill-slot-row">
-            ${Array.from({ length: prog.maxActiveSlots }, (_, idx) => {
-              const sid = equipped[idx];
-              const sk = sid ? getSkillById(sid) : null;
-              return sk
-                ? `<button type="button" class="skill-slot-chip is-filled" data-unequip-skill="${esc(sk.id)}" title="Tap to unequip ${esc(sk.name)}">
-                     ${iconSvg(sk.icon || 'sparkle', 'inline-ico')}
-                     <span>${esc(sk.name)}</span>
-                     <em aria-hidden="true">×</em>
-                   </button>`
-                : `<span class="skill-slot-chip is-empty">Empty Slot</span>`;
-            }).join('')}
-          </div>
-          <small class="skill-fairness-note">Locked when you enter a dungeon · Disabled in Purist Mode &amp; Daily Deals</small>
-        </div>
-      `;
+      ? `<div class="st-loadout-locked">
+           <span><strong>Skill Slots unlock at Lv. 3</strong> (Currently Lv. ${prog.level})</span>
+           <span class="st-sp-pill">${unspentSp} SP</span>
+         </div>`
+      : `<div class="st-loadout-bar">
+           <div class="st-loadout-top">
+             <span>Active Loadout (${equipped.length}/${prog.maxActiveSlots})</span>
+             <span class="st-sp-pill ${unspentSp > 0 ? 'has-sp' : ''}">${unspentSp} SP Available</span>
+           </div>
+           <div class="skill-slot-row">
+             ${Array.from({ length: prog.maxActiveSlots }, (_, idx) => {
+               const sid = equipped[idx];
+               const sk = sid ? getSkillById(sid) : null;
+               return sk
+                 ? `<button type="button" class="skill-slot-chip is-filled" data-unequip-skill="${esc(sk.id)}" title="Tap to unequip">
+                      ${iconSvg(sk.icon || 'sparkle', 'inline-ico')}
+                      <span>${esc(sk.name)}</span>
+                      <em aria-hidden="true">×</em>
+                    </button>`
+                 : `<span class="skill-slot-chip is-empty">Empty Slot</span>`;
+             }).join('')}
+           </div>
+         </div>`;
 
-  let tabBodyHtml = '';
-  if (currentTab === 'portraits') {
-    tabBodyHtml = `
-      <p class="vault-intro-note">Choose your Knave’s portrait. It appears on your Menu medallion and Character Sheet.</p>
-      <div class="portrait-picker-grid">
-        ${KNAVE_PORTRAITS.map((p) => {
-          const isSelected = p.id === portrait.id;
-          return `
-            <button type="button" class="portrait-pick-card ${isSelected ? 'is-selected' : ''}" data-pick-portrait="${esc(p.id)}">
-              <img src="${esc(p.src)}" alt="${esc(p.name)}" loading="lazy" />
-              <span>${esc(p.name)}</span>
-              ${isSelected ? '<em class="portrait-pick-tag">Equipped</em>' : ''}
-            </button>
-          `;
-        }).join('')}
-      </div>
-    `;
-  } else {
-    const branch = SKILL_BRANCHES.find((b) => b.id === currentTab) || SKILL_BRANCHES[0];
+  // Optional inline Portrait Picker drawer
+  const portraitPickerHtml = showPortraitPicker
+    ? `<div class="st-portrait-drawer">
+         <div class="st-drawer-head">
+           <strong>Choose Knave Portrait</strong>
+           <button type="button" class="metal-btn st-drawer-close" data-toggle-portraits>Done</button>
+         </div>
+         <div class="portrait-picker-grid">
+           ${KNAVE_PORTRAITS.map((p) => {
+             const isSel = p.id === portrait.id;
+             return `
+               <button type="button" class="portrait-pick-card ${isSel ? 'is-selected' : ''}" data-pick-portrait="${esc(p.id)}">
+                 <img src="${esc(p.src)}" alt="${esc(p.name)}" />
+                 <span>${esc(p.name)}</span>
+               </button>
+             `;
+           }).join('')}
+         </div>
+       </div>`
+    : '';
+
+  // 3-Column Visual Skill Tree
+  const columnsHtml = SKILL_BRANCHES.map((branch) => {
     const branchSkills = SKILLS.filter((s) => s.branch === branch.id).sort((a, b) => a.tier - b.tier);
+    const nodesHtml = branchSkills
+      .map((sk, idx) => {
+        const isUnlocked = unlockedSet.has(sk.id);
+        const isEquipped = equippedSet.has(sk.id);
+        const isSelected = sk.id === selectedSkill.id;
+        const canBuy = !isUnlocked && canUnlockSkill(sk.id, profile).ok;
+        const prevUnlocked = idx === 0 ? true : unlockedSet.has(branchSkills[idx - 1].id);
+        const stateCls = isEquipped
+          ? 'is-equipped'
+          : isUnlocked
+          ? 'is-unlocked'
+          : canBuy
+          ? 'is-unlockable'
+          : 'is-locked';
+        const shortName = sk.name.replace(/^Runesmith’s /, '').replace(/^Bloodforged /, 'Blood ');
+        return `
+          ${idx > 0 ? `<div class="st-vert-line ${prevUnlocked ? 'is-lit' : ''}"></div>` : ''}
+          <button
+            type="button"
+            class="st-node ${stateCls} ${isSelected ? 'is-selected' : ''}"
+            data-select-skill="${esc(sk.id)}"
+            title="${esc(sk.name)}"
+          >
+            <span class="st-node-orb">
+              ${iconSvg(sk.icon || 'sparkle', 'st-node-ico')}
+              ${isEquipped ? '<span class="st-node-eq" aria-hidden="true">✓</span>' : ''}
+              ${!isUnlocked ? `<span class="st-node-cost">${sk.cost}</span>` : ''}
+            </span>
+            <span class="st-node-lbl">${esc(shortName)}</span>
+          </button>
+        `;
+      })
+      .join('');
 
-    tabBodyHtml = `
-      <div class="skill-branch-banner" style="--branch-accent:${branch.accent};">
-        <span class="skill-branch-ico">${iconSvg(branch.icon, 'btn-ico')}</span>
-        <div>
-          <strong>${esc(branch.name)}</strong>
-          <small>${esc(branch.subtitle)}</small>
+    return `
+      <div class="st-branch-col" style="--branch-accent:${branch.accent};">
+        <div class="st-branch-head">
+          <span class="st-branch-title">${esc(branch.name)}</span>
+        </div>
+        <div class="st-branch-nodes">
+          ${nodesHtml}
         </div>
       </div>
-      <div class="skill-tree-list">
-        ${branchSkills
-          .map((sk) => {
-            const isUnlocked = unlockedSet.has(sk.id);
-            const isEquipped = equippedSet.has(sk.id);
-            const check = canUnlockSkill(sk.id, profile);
-            const slotsFull = equipped.length >= prog.maxActiveSlots;
-
-            let actionHtml = '';
-            if (isUnlocked) {
-              if (prog.maxActiveSlots === 0) {
-                actionHtml = `<span class="cosmetic-status">Lv. 3 Slot</span>`;
-              } else if (isEquipped) {
-                actionHtml = `<button type="button" class="metal-btn skill-node-btn is-equipped" data-toggle-skill="${esc(sk.id)}">Equipped</button>`;
-              } else {
-                actionHtml = `<button type="button" class="metal-btn skill-node-btn" data-toggle-skill="${esc(sk.id)}" ${slotsFull ? 'title="Tap an equipped slot above to swap"' : ''}>${slotsFull ? 'Slots Full' : 'Equip'}</button>`;
-              }
-            } else {
-              actionHtml = `<button type="button" class="metal-btn skill-node-btn is-unlock" data-unlock-skill="${esc(sk.id)}" ${check.ok ? '' : 'disabled'} title="${esc(check.reason)}">
-                ${check.ok ? `Unlock (${sk.cost} SP)` : esc(check.reason)}
-              </button>`;
-            }
-
-            return `
-              <div class="skill-node-card ${isUnlocked ? 'is-unlocked' : 'is-locked'} ${isEquipped ? 'is-equipped' : ''}">
-                <div class="skill-node-top">
-                  <span class="skill-tier-pill">Tier ${sk.tier}</span>
-                  <strong class="skill-node-name">${iconSvg(sk.icon || 'sparkle', 'inline-ico')} ${esc(sk.name)}</strong>
-                  ${actionHtml}
-                </div>
-                <div class="skill-tradeoff-lines">
-                  <div class="skill-pro"><span>+</span> ${esc(sk.pro)}</div>
-                  <div class="skill-con"><span>−</span> ${esc(sk.con)}</div>
-                </div>
-              </div>
-            `;
-          })
-          .join('')}
-      </div>
     `;
+  }).join('');
+
+  // Selected Skill Inspector Card
+  let inspectActionHtml = '';
+  if (selUnlocked) {
+    if (prog.maxActiveSlots === 0) {
+      inspectActionHtml = `<span class="cosmetic-status">Slot at Lv. 3</span>`;
+    } else if (selEquipped) {
+      inspectActionHtml = `<button type="button" class="metal-btn skill-node-btn is-equipped" data-toggle-skill="${esc(selectedSkill.id)}">Unequip</button>`;
+    } else {
+      inspectActionHtml = `<button type="button" class="metal-btn skill-node-btn" data-toggle-skill="${esc(selectedSkill.id)}">${slotsFull ? 'Slots Full' : 'Equip'}</button>`;
+    }
+  } else {
+    inspectActionHtml = `<button type="button" class="metal-btn skill-node-btn is-unlock" data-unlock-skill="${esc(selectedSkill.id)}" ${selCheck.ok ? '' : 'disabled'}>
+      ${selCheck.ok ? `Unlock (${selectedSkill.cost} SP)` : esc(selCheck.reason)}
+    </button>`;
   }
 
-  bodyEl.innerHTML = `
-    <div class="knave-sheet-hero">
-      <img class="knave-sheet-avatar" src="${esc(portrait.src)}" alt="" />
-      <div class="knave-sheet-meta">
-        <div class="knave-sheet-row">
-          <strong>${esc(knaveName)}</strong>
-          <span class="knave-lv-pill">Lv. ${prog.level}</span>
+  return `
+    <div class="st-wrap">
+      ${loadoutHtml}
+      ${portraitPickerHtml}
+      <div class="st-canvas">
+        <div class="st-root-wrap">
+          <button type="button" class="st-root-portrait" data-toggle-portraits title="Tap to change Knave Portrait">
+            <img src="${esc(portrait.src)}" alt="" />
+            <span class="st-root-edit">${showPortraitPicker ? 'Close' : 'Portrait'}</span>
+          </button>
         </div>
-        <div class="knave-xp-track" role="progressbar" aria-valuenow="${prog.pct}" aria-valuemin="0" aria-valuemax="100">
-          <div class="knave-xp-fill" style="width:${prog.pct}%"></div>
+        <svg class="st-trunk-svg" viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M 150 0 L 150 14" stroke="rgba(234,185,92,0.75)" stroke-width="2.2" fill="none" />
+          <path d="M 50 14 L 250 14" stroke="rgba(234,185,92,0.58)" stroke-width="2" fill="none" />
+          <path d="M 50 14 L 50 34" stroke="rgba(224,139,76,0.75)" stroke-width="2" fill="none" />
+          <path d="M 150 14 L 150 34" stroke="rgba(224,88,114,0.75)" stroke-width="2" fill="none" />
+          <path d="M 250 14 L 250 34" stroke="rgba(234,185,92,0.75)" stroke-width="2" fill="none" />
+        </svg>
+        <div class="st-branches-grid">
+          ${columnsHtml}
         </div>
-        <div class="knave-sheet-sub">
-          <span>${prog.currentLevelXp.toLocaleString()} / ${prog.nextLevelXp.toLocaleString()} XP</span>
-          <span class="knave-sp-count ${unspentSp > 0 ? 'has-sp' : ''}">${unspentSp} Skill Pt${unspentSp === 1 ? '' : 's'}</span>
+      </div>
+
+      <div class="st-inspector" style="--branch-accent:${selBranch.accent};">
+        <div class="st-inspector-top">
+          <div class="st-inspector-title-wrap">
+            <span class="skill-tier-pill">${esc(selBranch.name)} · T${selectedSkill.tier}</span>
+            <strong>${esc(selectedSkill.name)}</strong>
+          </div>
+          ${inspectActionHtml}
+        </div>
+        <div class="skill-tradeoff-lines">
+          <div class="skill-pro"><span>+</span> ${esc(selectedSkill.pro)}</div>
+          <div class="skill-con"><span>−</span> ${esc(selectedSkill.con)}</div>
         </div>
       </div>
     </div>
-
-    ${equippedSummaryHtml}
-
-    <div class="seg-tabs skill-branch-tabs">
-      ${tabs
-        .map(
-          (t) =>
-            `<button type="button" class="seg-tab ${t.id === currentTab ? 'active' : ''}" data-skill-tab="${t.id}">${esc(t.label)}</button>`
-        )
-        .join('')}
-    </div>
-
-    ${tabBodyHtml}
   `;
+}
 
-  bodyEl.querySelectorAll('[data-skill-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => onSelectTab && onSelectTab(btn.dataset.skillTab));
+export function wireKnaveSkillTreeEvents(rootEl, {
+  onSelectSkill,
+  onUnlockSkill,
+  onToggleEquipSkill,
+  onTogglePortraits,
+  onSelectPortrait,
+}) {
+  if (!rootEl) return;
+  rootEl.querySelectorAll('[data-select-skill]').forEach((btn) => {
+    btn.addEventListener('click', () => onSelectSkill && onSelectSkill(btn.dataset.selectSkill));
   });
-
-  bodyEl.querySelectorAll('[data-unlock-skill]').forEach((btn) => {
+  rootEl.querySelectorAll('[data-unlock-skill]').forEach((btn) => {
     btn.addEventListener('click', () => onUnlockSkill && onUnlockSkill(btn.dataset.unlockSkill));
   });
-
-  bodyEl.querySelectorAll('[data-toggle-skill], [data-unequip-skill]').forEach((btn) => {
+  rootEl.querySelectorAll('[data-toggle-skill], [data-unequip-skill]').forEach((btn) => {
     const id = btn.dataset.toggleSkill || btn.dataset.unequipSkill;
     btn.addEventListener('click', () => onToggleEquipSkill && onToggleEquipSkill(id));
   });
-
-  bodyEl.querySelectorAll('[data-pick-portrait]').forEach((btn) => {
+  rootEl.querySelectorAll('[data-toggle-portraits]').forEach((btn) => {
+    btn.addEventListener('click', () => onTogglePortraits && onTogglePortraits());
+  });
+  rootEl.querySelectorAll('[data-pick-portrait]').forEach((btn) => {
     btn.addEventListener('click', () => onSelectPortrait && onSelectPortrait(btn.dataset.pickPortrait));
   });
 }

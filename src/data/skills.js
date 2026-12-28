@@ -3,14 +3,14 @@
 export const SKILL_POINT_LEVELS = [3, 4, 5, 6, 8, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 34];
 
 export const KNAVE_PORTRAITS = [
-  { id: 'crimson-knave', name: 'The Crimson Knave', src: 'assets/art/story-0.webp' },
-  { id: 'hooded-delver', name: 'Vault Delver', src: 'assets/art/story-1.webp' },
+  { id: 'crimson-knave', name: 'Crimson Knave', src: 'assets/art/boss-scoundrel.webp' },
+  { id: 'vault-delver', name: 'Vault Delver', src: 'assets/art/story-scene-0.webp' },
   { id: 'eclipse-walker', name: 'Eclipse Walker', src: 'assets/art/story-ch2-0.webp' },
-  { id: 'citadel-knight', name: 'Hollow Paladin', src: 'assets/art/m-ch2-2.webp' },
-  { id: 'shadow-duelist', name: 'Shadow Duelist', src: 'assets/art/m-crypt-2.webp' },
-  { id: 'ashen-warden', name: 'Ashen Warden', src: 'assets/art/m-foundry-2.webp' },
-  { id: 'astral-seer', name: 'Astral Seer', src: 'assets/art/m-spire-2.webp' },
-  { id: 'briar-stalker', name: 'Briar Stalker', src: 'assets/art/m-ossuary-2.webp' },
+  { id: 'iron-warden', name: 'Iron Warden', src: 'assets/art/boss-warden.webp' },
+  { id: 'oath-knight', name: 'Oath Knight', src: 'assets/art/boss-oathbreaker.webp' },
+  { id: 'ashen-seraph', name: 'Ashen Seraph', src: 'assets/art/boss-seraph.webp' },
+  { id: 'forge-smith', name: 'Soulsmith', src: 'assets/art/boss-soulsmith.webp' },
+  { id: 'fate-gambler', name: 'Fate Gambler', src: 'assets/art/boss-dealer.webp' },
 ];
 
 export function getKnavePortrait(portraitId) {
@@ -60,22 +60,22 @@ export function getLevelProgress(totalXp = 0) {
 export const SKILL_BRANCHES = [
   {
     id: 'iron',
-    name: 'Path of Iron',
-    subtitle: 'Weapons, Brawler & Runesmith',
+    name: 'Fighter',
+    subtitle: 'Weapons & Brawler',
     icon: 'sword',
     accent: '#e08b4c',
   },
   {
     id: 'vials',
-    name: 'Path of Vials',
-    subtitle: 'Potions & Blood Alchemy',
+    name: 'Healer',
+    subtitle: 'Potions & Alchemy',
     icon: 'potion',
     accent: '#e05872',
   },
   {
     id: 'guile',
-    name: 'Path of Guile',
-    subtitle: 'Flee, Fortune & Gambler',
+    name: 'Rogue',
+    subtitle: 'Flee, Gold & Luck',
     icon: 'dice',
     accent: '#eab95c',
   },

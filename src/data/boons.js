@@ -140,6 +140,13 @@ export function getPatronRank(titheCount = 0) {
   return { title: 'Wanderer', level: 0 };
 }
 
+export function getProvisionCost(prov, level = 1) {
+  if (!prov) return 0;
+  const lv = Math.max(1, Math.floor(Number(level) || 1));
+  const scaled = prov.cost * (1 + Math.max(0, lv - 2) * 0.22);
+  return Math.max(prov.cost, Math.round(scaled / 5) * 5);
+}
+
 export function getBoonById(id) {
   return SHRINE_BOONS.find((b) => b.id === id) || null;
 }
