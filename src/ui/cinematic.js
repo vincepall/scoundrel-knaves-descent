@@ -137,8 +137,8 @@ export function playBossEntranceCinematic({
   const safeUrl = String(artSrc || '').replaceAll('"', '%22').replaceAll("'", '%27');
   const speaker = (playerName || '').trim() || 'Knave';
   const choiceList = Array.isArray(choices) && choices.length >= 2
-    ? choices.slice(0, 2)
-    : ['Step aside. I am taking this vault.', 'Deal your best hand.'];
+    ? choices.slice(0, 3)
+    : ['Step aside. I am taking this vault.', 'The Sovereign Deck must be restored.', 'Deal your best hand.'];
 
   overlay.innerHTML = `
     <div class="boss-cine-bar boss-cine-bar-top" aria-hidden="true"></div>
@@ -204,9 +204,12 @@ export function playBossEntranceCinematic({
     if (e.key === '1' || e.key === 'Enter' || e.key === 'Escape') {
       e.preventDefault();
       choose(0);
-    } else if (e.key === '2') {
+    } else if (e.key === '2' && choiceList.length >= 2) {
       e.preventDefault();
       choose(1);
+    } else if (e.key === '3' && choiceList.length >= 3) {
+      e.preventDefault();
+      choose(2);
     }
   };
 
