@@ -1387,6 +1387,7 @@ export function renderBackupModal({ bodyEl, backupCode, onCopyCode, onImportCode
 export function renderVesperModal({ bodyEl, profile, isFirstGreeting = false, onSaveName, onClose }) {
   const stage = getVesperQuestStage(profile);
   const currentName = (profile?.playerName || '').trim();
+  const speakerLabel = currentName || 'Knave';
 
   bodyEl.innerHTML = `
     <div class="vesper-modal">
@@ -1401,20 +1402,21 @@ export function renderVesperModal({ bodyEl, profile, isFirstGreeting = false, on
         </div>
       </div>
 
-      <div class="vesper-speech-box">
-        <p class="vesper-speech">
+      <div class="vesper-quest-strip">
+        <div class="vesper-quest-kicker">${iconSvg('crown', 'inline-ico')} ${esc(stage.kicker)}</div>
+        <div class="vesper-quest-title">${esc(stage.goalTitle)}</div>
+        <div class="vesper-quest-obj">${esc(stage.objective)}</div>
+      </div>
+
+      <div class="boss-convo-speech">
+        <div class="boss-convo-speaker">Vesper the Scribe</div>
+        <p class="boss-convo-line">
           ${
             isFirstGreeting
               ? '“Another wakes in the Whispering Crypt with a wax seal warm in their palm… The Sovereign Deck tries to strip every delver of who they were. Tell me your name before the ink dries, so the Ledger remembers.”'
               : `“${esc(stage.speech)}”`
           }
         </p>
-      </div>
-
-      <div class="vesper-quest-card">
-        <div class="vesper-quest-kicker">${iconSvg('crown', 'inline-ico')} ${esc(stage.kicker)}</div>
-        <div class="vesper-quest-title">${esc(stage.goalTitle)}</div>
-        <div class="vesper-quest-obj">${esc(stage.objective)}</div>
       </div>
 
       <div class="vesper-name-block">
@@ -1436,20 +1438,44 @@ export function renderVesperModal({ bodyEl, profile, isFirstGreeting = false, on
         <div class="vesper-name-hint">Used in Boss Dialogues, Vesper’s Chronicles, and your Dungeon Journal.</div>
       </div>
 
-      <div class="vesper-actions">
-        <button type="button" class="primary-btn" data-vesper="save" style="width:100%;">
-          ${iconSvg('play', 'btn-ico')} ${isFirstGreeting ? 'Ink My Name & Begin' : 'Update Ledger Name'}
+      <div class="boss-convo-divider" aria-hidden="true"><span>Your Reply</span></div>
+
+      <div class="boss-cine-choices" role="group" aria-label="Reply to Vesper">
+        <button type="button" class="boss-dialogue-choice" data-vesper="save">
+          <span class="boss-choice-num">1.</span>
+          <span class="boss-choice-body">
+            <span class="boss-choice-speaker" data-vesper-speaker>${esc(speakerLabel)}:</span>
+            <span class="boss-choice-text">“${
+              isFirstGreeting
+                ? 'Ink my name in the Ledger, Vesper. I’ll reclaim the Five Seals.'
+                : 'Keep that name in the Ledger—I’m heading back into the vaults.'
+            }”</span>
+          </span>
         </button>
-        ${
-          isFirstGreeting
-            ? `<button type="button" class="metal-btn" data-vesper="skip" style="width:100%;">Remain Nameless (“Knave”)</button>`
-            : ''
-        }
+        <button type="button" class="boss-dialogue-choice" data-vesper="skip">
+          <span class="boss-choice-num">2.</span>
+          <span class="boss-choice-body">
+            <span class="boss-choice-speaker">${isFirstGreeting ? 'Knave:' : `${esc(speakerLabel)}:`}</span>
+            <span class="boss-choice-text">“${
+              isFirstGreeting
+                ? 'Keep your ink, old man—a scoundrel works better nameless.'
+                : 'Enough talk, Vesper. I’ll be back when the next Guardian falls.'
+            }”</span>
+          </span>
+        </button>
       </div>
     </div>
   `;
 
   const input = bodyEl.querySelector('#vesper-name-input');
+  const speakerEl = bodyEl.querySelector('[data-vesper-speaker]');
+  const syncSpeaker = () => {
+    if (!speakerEl) return;
+    const val = (input?.value || '').trim();
+    speakerEl.textContent = `${val || 'Knave'}:`;
+  };
+  input?.addEventListener('input', syncSpeaker);
+
   const submit = (raw) => {
     const cleaned = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 20);
     if (onSaveName) onSaveName(cleaned);
@@ -1460,6 +1486,7 @@ export function renderVesperModal({ bodyEl, profile, isFirstGreeting = false, on
     const pick = pool[Math.floor(Math.random() * pool.length)] || RANDOM_KNAVE_NAMES[0];
     if (input) {
       input.value = pick;
+      syncSpeaker();
       input.focus();
     }
   });
