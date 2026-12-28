@@ -2204,6 +2204,7 @@ body[data-deck="borderless-canvas"] .play-card {
 
 /* Map Seed Selector & Share Card Controls */
 .seed-box {
+  flex: 1 1 0;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -2212,6 +2213,7 @@ body[data-deck="borderless-canvas"] .play-card {
   background: rgba(0, 0, 0, 0.45);
   border: 1px solid rgba(234, 185, 92, 0.34);
   min-width: 0;
+  overflow: hidden;
 }
 
 .seed-lbl {
@@ -2219,6 +2221,7 @@ body[data-deck="borderless-canvas"] .play-card {
   font-weight: 800;
   letter-spacing: 0.08em;
   color: #b4a38c;
+  flex-shrink: 0;
 }
 
 .difficulty-rule-line {
@@ -2229,20 +2232,23 @@ body[data-deck="borderless-canvas"] .play-card {
 }
 
 .seed-input {
-  width: 68px;
+  flex: 1 1 0;
+  min-width: 44px;
+  width: 0;
   background: transparent;
   border: none;
   outline: none;
   color: #fff3da;
   font-family: monospace;
-  font-size: 13px;
+  font-size: clamp(11px, 3.2vw, 13px);
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   user-select: text;
 }
 
 .seed-reroll-btn {
+  flex-shrink: 0;
   width: 30px;
   height: 30px;
   border-radius: 8px;
@@ -7621,4 +7627,88 @@ body.battery-saver .boss-cine-overlay {
   font-family: var(--font-display);
   font-size: 14px;
   color: #ffe8b8;
+}
+
+
+/* ==================== FLUID PROPORTIONAL SCALING FOR COMPACT / NARROW PHONES ==================== */
+.chapter-locked-pill,
+.chapter-title-pill {
+  white-space: nowrap;
+  font-size: clamp(8.5px, 2.4vw, 10.5px);
+  padding: 4px 10px;
+}
+
+.dungeon-detail-foot .primary-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 10px 14px;
+  font-size: clamp(11.5px, 3vw, 13px);
+}
+
+@media (max-width: 395px), (max-height: 820px) {
+  .map-node {
+    width: clamp(38px, 10.5vw, 46px);
+    height: clamp(38px, 10.5vw, 46px);
+  }
+
+  .map-node.is-center {
+    width: clamp(46px, 12.5vw, 54px);
+    height: clamp(46px, 12.5vw, 54px);
+  }
+
+  .node-label {
+    font-size: clamp(9px, 2.6vw, 10.5px);
+    padding: 2px 6px;
+  }
+
+  .chapter-locked-pill {
+    top: 7px;
+    left: auto;
+    right: 8px;
+    transform: none;
+  }
+
+  .map-menu-btn.portrait-menu-btn {
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    min-height: 46px !important;
+    max-width: 46px !important;
+    max-height: 46px !important;
+    flex: 0 0 46px !important;
+    margin: -5px 0 -5px 2px;
+  }
+
+  .dungeon-detail-card {
+    padding: 10px 12px;
+    gap: 5px;
+  }
+
+  .dungeon-detail-title {
+    font-size: clamp(16px, 4.6vw, 19px);
+  }
+
+  .dungeon-detail-desc {
+    font-size: clamp(11.5px, 3.1vw, 12.5px);
+    line-height: 1.35;
+  }
+
+  .dungeon-detail-foot {
+    gap: 7px;
+  }
+
+  .seed-box {
+    padding: 3px 5px 3px 7px;
+    gap: 4px;
+  }
+
+  .seed-reroll-btn {
+    width: 27px;
+    height: 27px;
+  }
+
+  .dungeon-detail-foot .primary-btn {
+    min-height: 38px;
+    padding: 8px 11px;
+  }
 }
