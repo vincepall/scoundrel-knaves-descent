@@ -182,6 +182,7 @@ const dom = {
   popupMenu: document.getElementById('popup-menu'),
   modalBackdrop: document.getElementById('modal-backdrop'),
   modalTitle: document.getElementById('modal-title'),
+  modalHeaderExtra: document.getElementById('modal-header-extra'),
   modalBody: document.getElementById('modal-body'),
   modalClose: document.getElementById('modal-close'),
   toast: document.getElementById('toast'),
@@ -2188,6 +2189,7 @@ const EXPANDED_MODAL_IDS = new Set(['customize', 'codex', 'contracts', 'rules', 
 function openModal(id, title, renderFn) {
   appState.openModal = id;
   dom.modalTitle.textContent = title;
+  if (dom.modalHeaderExtra) dom.modalHeaderExtra.innerHTML = '';
   dom.modalClose.style.display = id === 'result' ? 'none' : '';
   const sheet = dom.modalBackdrop.querySelector('.modal-sheet');
   if (sheet) {
@@ -2204,6 +2206,7 @@ function openModal(id, title, renderFn) {
 function closeModal() {
   appState.openModal = null;
   dom.modalClose.style.display = '';
+  if (dom.modalHeaderExtra) dom.modalHeaderExtra.innerHTML = '';
   dom.modalBackdrop.classList.remove('open');
   dom.modalBackdrop.classList.remove('is-centered');
   dom.modalBody.classList.remove('is-pinned-layout');
@@ -3071,6 +3074,15 @@ function openVesperModal(isFirstGreeting = false, startWithNameEditor = false) {
 
 function openBoonVaultModal(onBackToVesper = null) {
   const render = () => {
+    if (dom.modalHeaderExtra) {
+      const currentGold = Math.max(0, Number(appState.profile.gold || 0));
+      dom.modalHeaderExtra.innerHTML = `
+        <span class="modal-header-gold" aria-label="Your Gold">
+          ${iconSvg('crown', 'inline-ico')}
+          <span>${currentGold.toLocaleString()} G</span>
+        </span>
+      `;
+    }
     renderBoonVaultModal({
       bodyEl: dom.modalBody,
       profile: appState.profile,

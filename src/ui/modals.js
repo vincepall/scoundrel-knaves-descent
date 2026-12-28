@@ -1921,10 +1921,6 @@ export function renderBoonVaultModal({
            </button>`
         : ''
     }
-    <div class="codex-summary">
-      <span>Your Gold</span>
-      <span class="codex-total">${gold.toLocaleString()} Gold</span>
-    </div>
     <p class="vault-intro-note">
       Every monster slain (even on Defeat) drops Gold. Buy Next-Run Provisions, unlock new Shrine Buffs into your dungeon pool, or tithe for prestige. (Purist &amp; Daily Deals stay pure.)
     </p>
