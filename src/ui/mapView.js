@@ -10,6 +10,7 @@ import {
 } from '../data/catalog.js';
 import { STORY_SEALS, CHAPTER2_RELICS } from '../data/storyLore.js';
 import { getArchetypeById, getTodayUtcKey, getIsoWeekKey, getWeeklyBounties, ensureWeeklyBountiesState } from '../data/endgame.js';
+import { hasVesperNews } from '../data/bossDialogues.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
 
@@ -175,6 +176,7 @@ export function renderMapView({
   onOpenDailyDeal,
   onOpenWeeklyBounties,
   onOpenArchetypes,
+  onOpenVesper,
 }) {
   const clearedSet = new Set(profile.clearedDungeonIds || []);
   const defeatedBossSet = new Set(profile.bossesDefeated || []);
@@ -300,6 +302,21 @@ export function renderMapView({
   const layerCh2 = buildChapterLayer(2, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked });
   const layerCh1 = buildChapterLayer(1, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked });
 
+  const vesperHasNews = hasVesperNews(profile);
+  const vesperBtnHtml = `
+    <button
+      type="button"
+      class="map-vesper-btn ${vesperHasNews ? 'has-news' : ''}"
+      data-action="open-vesper"
+      aria-label="Speak with Vesper the Scribe"
+      title="Speak with Vesper the Scribe"
+    >
+      ${vesperHasNews ? '<span class="vesper-speech-bubble" aria-hidden="true">!</span>' : ''}
+      <span class="map-vesper-ico">${iconSvg('book', 'inline-ico')}</span>
+      <span class="map-vesper-lbl">Vesper</span>
+    </button>
+  `;
+
   container.innerHTML = `
     <div class="map-banner">
       <div class="map-stats">
@@ -323,6 +340,7 @@ export function renderMapView({
         ${layerCh2}
         ${layerCh1}
       </div>
+      ${vesperBtnHtml}
       ${resumeBtnHtml}
     </div>
 
@@ -467,5 +485,10 @@ export function renderMapView({
   const archBtn = container.querySelector('[data-action="open-archetypes"]');
   if (archBtn && onOpenArchetypes) {
     archBtn.addEventListener('click', () => onOpenArchetypes());
+  }
+
+  const vesperBtn = container.querySelector('[data-action="open-vesper"]');
+  if (vesperBtn && onOpenVesper) {
+    vesperBtn.addEventListener('click', () => onOpenVesper());
   }
 }

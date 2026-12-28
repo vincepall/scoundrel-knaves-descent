@@ -5737,6 +5737,275 @@ body[data-deck="borderless-canvas"] .play-card {
   color: #2c1d10;
 }
 
+.journal-top-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.journal-top-actions > button {
+  flex: 1;
+}
+
+.is-pinned-btn {
+  border-color: rgba(126, 227, 168, 0.55) !important;
+  color: #a6f2c4 !important;
+}
+
+/* Map Vesper Crossroads Lantern Button + Milestone Speech Bubble */
+.map-vesper-btn {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(234, 185, 92, 0.55);
+  background: linear-gradient(180deg, rgba(36, 25, 22, 0.94), rgba(16, 11, 16, 0.96));
+  color: #f6e3be;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 234, 180, 0.24);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.16s ease, filter 0.16s ease;
+}
+
+.map-vesper-btn:hover {
+  border-color: #f5ca69;
+  filter: brightness(1.12);
+}
+
+.map-vesper-btn:active {
+  transform: scale(0.96);
+}
+
+.map-vesper-ico {
+  color: #f3c969;
+  display: inline-flex;
+}
+
+.vesper-speech-bubble {
+  position: absolute;
+  top: -7px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px 9px 9px 2px;
+  background: linear-gradient(180deg, #ffdf84, #d4962c);
+  color: #1b1008;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+  border: 1px solid #fff3c4;
+}
+
+/* Bestiary Boss Final Words Collapsible Panel (Never Squishes Hero Art) */
+.codex-final-words {
+  width: 100%;
+  margin-top: 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(212, 168, 92, 0.34);
+  background: rgba(16, 12, 18, 0.88);
+  overflow: hidden;
+  text-align: left;
+}
+
+.codex-fw-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #f3d79e;
+  letter-spacing: 0.04em;
+}
+
+.codex-fw-summary::-webkit-details-marker {
+  display: none;
+}
+
+.codex-fw-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.codex-fw-caret {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #bfa16a;
+}
+
+.codex-final-words[open] .codex-fw-caret {
+  opacity: 0.7;
+}
+
+.codex-fw-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 12px 12px;
+  border-top: 1px solid rgba(212, 168, 92, 0.16);
+}
+
+.codex-fw-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.codex-fw-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.codex-fw-item.is-locked {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #8f8270;
+  font-style: italic;
+}
+
+.codex-fw-num {
+  font-weight: 800;
+  color: #b5945c;
+}
+
+.codex-fw-player {
+  align-self: flex-start;
+  max-width: 94%;
+  padding: 4px 8px;
+  border-left: 2.5px solid #eab95c;
+  background: rgba(234, 185, 92, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.codex-fw-boss {
+  align-self: flex-end;
+  max-width: 94%;
+  padding: 4px 8px;
+  border-right: 2.5px solid #c9465c;
+  background: rgba(201, 70, 92, 0.08);
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.codex-fw-speaker {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #d9b879;
+}
+
+.codex-fw-boss .codex-fw-speaker {
+  color: #e67d8f;
+}
+
+.codex-fw-line {
+  font-size: 12px;
+  line-height: 1.38;
+  font-style: italic;
+  color: #efe2ca;
+}
+
+/* Pinned Journals Archive List */
+.pinned-journals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pinned-journal-card {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.pinned-journal-open {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(212, 168, 92, 0.32);
+  background: linear-gradient(180deg, rgba(28, 21, 32, 0.94), rgba(14, 10, 18, 0.96));
+  color: #f4e6cc;
+  cursor: pointer;
+}
+
+.pinned-j-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.pinned-j-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.pinned-j-badge.is-won {
+  background: rgba(63, 212, 146, 0.16);
+  color: #7ee3a8;
+  border: 1px solid rgba(63, 212, 146, 0.35);
+}
+
+.pinned-j-badge.is-lost {
+  background: rgba(232, 62, 87, 0.16);
+  color: #ff95a6;
+  border: 1px solid rgba(232, 62, 87, 0.35);
+}
+
+.pinned-j-meta {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #b7a892;
+}
+
+.icon-danger-btn {
+  width: 36px;
+  border-radius: 9px;
+  border: 1px solid rgba(232, 74, 98, 0.35);
+  background: rgba(60, 16, 26, 0.65);
+  color: #ff9aab;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
 .journal-entry {
   display: flex;
   align-items: baseline;

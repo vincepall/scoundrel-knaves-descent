@@ -27,7 +27,7 @@ import {
   evaluateWeeklyBounties,
 } from './data/endgame.js';
 import { playStoryCinematic, playBossEntranceCinematic, playBossDefeatCinematic } from './ui/cinematic.js';
-import { getBossDialogue, resolveDialogue } from './data/bossDialogues.js';
+import { getBossDialogue, resolveDialogue, getVesperMilestoneId } from './data/bossDialogues.js';
 import {
   createNewRun,
   generateRandomSeed,
@@ -70,6 +70,7 @@ import {
   stopBackgroundMusic,
   suspendAudio,
   setMusicBiome,
+  setBossMusicTension,
   SOUNDTRACKS,
   getSoundtrackById,
   triggerHaptic,
@@ -112,6 +113,7 @@ import {
   renderCareerStatsModal,
   renderBackupModal,
   renderVesperModal,
+  renderPinnedJournalsModal,
 } from './ui/modals.js';
 import { esc } from './ui/domUtils.js';
 
@@ -228,6 +230,7 @@ function setView(viewName) {
     setMusicBiome(appState.musicOverride || getCurrentDefaultMusicTrack());
   } else {
     appState.musicOverride = null;
+    setBossMusicTension(false);
     setMusicBiome('crypt');
   }
   renderCurrentView();
@@ -311,6 +314,7 @@ function renderCurrentView() {
       onOpenDailyDeal: () => openDailyDealModal(),
       onOpenWeeklyBounties: () => openWeeklyBountiesModal(),
       onOpenArchetypes: () => openArchetypesModal(),
+      onOpenVesper: () => openVesperModal(false),
     });
   } else if (appState.activeRun) {
     renderGameTable();
@@ -423,6 +427,7 @@ function renderGameTable() {
 
   const activeBossPassive = getActiveRoomBossPassive(run);
   const bossInRoom = (run.room || []).find((c) => c && c.isBoss);
+  setBossMusicTension(Boolean(bossInRoom && run.status === 'playing'));
   if (dom.gameView) {
     if (bossInRoom) {
       const d = getDungeonById(run.dungeonId);
@@ -960,6 +965,19 @@ function triggerBossDefeatCinematic(bossCard, run, onDone) {
     bossName: bossCard.bossName || 'Dungeon Boss',
     defeatReply,
   });
+  if (bossCard.bossId) {
+    if (!appState.profile.bossFinalWords || typeof appState.profile.bossFinalWords !== 'object') {
+      appState.profile.bossFinalWords = {};
+    }
+    const heard = Array.isArray(appState.profile.bossFinalWords[bossCard.bossId])
+      ? appState.profile.bossFinalWords[bossCard.bossId]
+      : [];
+    if (!heard.includes(idx)) {
+      heard.push(idx);
+      appState.profile.bossFinalWords[bossCard.bossId] = heard;
+      saveProfile(appState.profile);
+    }
+  }
   saveLastPlayed(run);
 
   fx.setOverlayPaused(true);
@@ -2330,12 +2348,51 @@ function openWeaponChainModal(run) {
   });
 }
 
+function getJournalPinId(runState) {
+  return runState?.pinId || `${runState?.dungeonId || 'run'}:${runState?.startedAt || runState?.seed || '0'}`;
+}
+
 function openDungeonJournalModal(runState, onBack = null) {
-  openModal('journal', 'Dungeon Journal', () => {
+  const pinId = getJournalPinId(runState);
+  const render = () => {
+    const pinnedList = Array.isArray(appState.profile.pinnedJournals) ? appState.profile.pinnedJournals : [];
+    const isPinned = pinnedList.some((p) => p.id === pinId);
     renderDungeonJournalModal({
       bodyEl: dom.modalBody,
       runState,
       playerName: appState.profile.playerName || '',
+      isPinned,
+      onTogglePin: () => {
+        if (!Array.isArray(appState.profile.pinnedJournals)) appState.profile.pinnedJournals = [];
+        const existingIdx = appState.profile.pinnedJournals.findIndex((p) => p.id === pinId);
+        if (existingIdx >= 0) {
+          appState.profile.pinnedJournals.splice(existingIdx, 1);
+          saveProfile(appState.profile);
+          showToast('Removed Chronicle from Vesper’s Ledger');
+        } else {
+          if (appState.profile.pinnedJournals.length >= 10) {
+            showToast('Ledger full (10/10) — unpin an older Chronicle first');
+            return;
+          }
+          appState.profile.pinnedJournals.unshift({
+            id: pinId,
+            pinId,
+            savedAt: Date.now(),
+            dungeonId: runState.dungeonId,
+            dungeonName: runState.dungeonName,
+            seed: runState.seed,
+            status: runState.status,
+            score: runState.score || 0,
+            roomNumber: runState.roomNumber || 1,
+            journal: Array.isArray(runState.journal) ? runState.journal.slice(0, 240) : [],
+            roomHands: runState.roomHands ? { ...runState.roomHands } : {},
+          });
+          saveProfile(appState.profile);
+          playSfx('unlock', appState.profile.soundEnabled);
+          showToast('Pinned Chronicle to Vesper’s Ledger!');
+        }
+        render();
+      },
       onBack,
       onShareJournal: async (text) => {
         if (navigator.share) {
@@ -2358,7 +2415,30 @@ function openDungeonJournalModal(runState, onBack = null) {
         }
       },
     });
-  });
+  };
+  openModal('journal', 'Dungeon Journal', render);
+}
+
+function openPinnedJournalsModal(onBackToVesper = null) {
+  const render = () => {
+    renderPinnedJournalsModal({
+      bodyEl: dom.modalBody,
+      pinnedJournals: appState.profile.pinnedJournals || [],
+      onBack: onBackToVesper,
+      onOpenJournal: (pinId) => {
+        const entry = (appState.profile.pinnedJournals || []).find((p) => p.id === pinId);
+        if (!entry) return;
+        openDungeonJournalModal(entry, () => openPinnedJournalsModal(onBackToVesper));
+      },
+      onDeletePinned: (pinId) => {
+        appState.profile.pinnedJournals = (appState.profile.pinnedJournals || []).filter((p) => p.id !== pinId);
+        saveProfile(appState.profile);
+        showToast('Removed Chronicle from Ledger');
+        render();
+      },
+    });
+  };
+  openModal('pinned-journals', 'Vesper’s Pinned Chronicles', render);
 }
 
 function openDeckBreakdownModal(run) {
@@ -2770,12 +2850,24 @@ function openNewGameConfirmModal() {
   });
 }
 
-function openVesperModal(isFirstGreeting = false) {
-  openModal('vesper', isFirstGreeting ? 'Vesper, Keeper of the Ledger' : 'Vesper’s Ledger & Quest', () => {
+function openVesperModal(isFirstGreeting = false, startWithNameEditor = false) {
+  appState.vesperVisitCount = (appState.vesperVisitCount || 0) + 1;
+  const visitSeed = appState.vesperVisitCount;
+  const milestoneId = getVesperMilestoneId(appState.profile);
+  if (appState.profile.vesperSeenStage !== milestoneId) {
+    appState.profile.vesperSeenStage = milestoneId;
+    saveProfile(appState.profile);
+    if (appState.view === 'map') renderCurrentView();
+  }
+  let showNameEditor = Boolean(startWithNameEditor);
+  const render = () => {
     renderVesperModal({
       bodyEl: dom.modalBody,
       profile: appState.profile,
+      lastRun: appState.activeRun || loadLastPlayed(),
+      visitSeed,
       isFirstGreeting,
+      showNameEditor,
       onStartTutorial: (name) => {
         appState.profile.playerName = name;
         appState.profile.vesperGreeted = true;
@@ -2793,9 +2885,30 @@ function openVesperModal(isFirstGreeting = false) {
           appState.selectedDungeonId = 'whispering-crypt';
         }
         saveProfile(appState.profile);
+        if (showNameEditor && !isFirstGreeting) {
+          showNameEditor = false;
+          showToast(name ? `Ledger updated to ${name}!` : 'Remaining nameless as Knave.');
+          render();
+          return;
+        }
         closeModal();
         if (isFirstGreeting) renderCurrentView();
         showToast(name ? `Inked in the Ledger as ${name}!` : 'Remaining nameless as Knave.');
+      },
+      onOpenPinnedJournals: () => {
+        openPinnedJournalsModal(() => openVesperModal(false, false));
+      },
+      onOpenCodex: () => {
+        closeModal();
+        openCodexModal();
+      },
+      onOpenStory: () => {
+        closeModal();
+        openStoryModal();
+      },
+      onToggleNameEditor: (flag) => {
+        showNameEditor = Boolean(flag);
+        render();
       },
       onClose: () => {
         appState.profile.vesperGreeted = true;
@@ -2806,7 +2919,8 @@ function openVesperModal(isFirstGreeting = false) {
         closeModal();
       },
     });
-  });
+  };
+  openModal('vesper', isFirstGreeting ? 'Vesper, Keeper of the Ledger' : 'Vesper’s Ledger & Quest', render);
 }
 
 function openStoryModal() {

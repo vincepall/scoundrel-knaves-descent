@@ -35,6 +35,7 @@ import {
 import {
   RANDOM_KNAVE_NAMES,
   getVesperQuestStage,
+  getVesperDynamicSpeech,
 } from '../data/bossDialogues.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
@@ -1068,7 +1069,15 @@ export function renderResultModal({
   });
 }
 
-export function renderDungeonJournalModal({ bodyEl, runState, playerName = '', onBack, onShareJournal }) {
+export function renderDungeonJournalModal({
+  bodyEl,
+  runState,
+  playerName = '',
+  isPinned = false,
+  onTogglePin = null,
+  onBack,
+  onShareJournal,
+}) {
   const entries = Array.isArray(runState?.journal) ? runState.journal : [];
   const roomHands = runState?.roomHands && typeof runState.roomHands === 'object' ? runState.roomHands : {};
   const grouped = new Map();
@@ -1144,18 +1153,21 @@ export function renderDungeonJournalModal({ bodyEl, runState, playerName = '', o
       ? `Fallen on Encounter ${runState.roomNumber} · ${runState.score.toLocaleString()} pts`
       : `In Progress · Encounter ${runState.roomNumber}`;
 
-  const topActionsHtml = onBack
-    ? `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:2px;">
-         <button type="button" class="metal-btn" data-action="journal-back">
-           ${iconSvg('undo', 'btn-ico')} Summary
-         </button>
-         <button type="button" class="primary-btn" data-action="journal-share">
-           ${iconSvg('share', 'btn-ico')} Share Chronicle
-         </button>
-       </div>`
-    : `<button type="button" class="primary-btn" data-action="journal-share" style="width:100%; margin-bottom:2px;">
-         ${iconSvg('share', 'btn-ico')} Share Chronicle
-       </button>`;
+  const pinBtnHtml = onTogglePin
+    ? `<button type="button" class="metal-btn ${isPinned ? 'is-pinned-btn' : ''}" data-action="journal-pin">
+         ${iconSvg(isPinned ? 'check' : 'book', 'btn-ico')} ${isPinned ? 'Pinned' : 'Pin to Ledger'}
+       </button>`
+    : '';
+
+  const topActionsHtml = `
+    <div class="journal-top-actions">
+      ${onBack ? `<button type="button" class="metal-btn" data-action="journal-back">${iconSvg('undo', 'btn-ico')} Back</button>` : ''}
+      ${pinBtnHtml}
+      <button type="button" class="primary-btn" data-action="journal-share">
+        ${iconSvg('share', 'btn-ico')} Share
+      </button>
+    </div>
+  `;
 
   bodyEl.innerHTML = `
     ${topActionsHtml}
@@ -1172,6 +1184,10 @@ export function renderDungeonJournalModal({ bodyEl, runState, playerName = '', o
   const backBtn = bodyEl.querySelector('[data-action="journal-back"]');
   if (backBtn && onBack) {
     backBtn.addEventListener('click', onBack);
+  }
+  const pinBtn = bodyEl.querySelector('[data-action="journal-pin"]');
+  if (pinBtn && onTogglePin) {
+    pinBtn.addEventListener('click', () => onTogglePin());
   }
   const shareBtn = bodyEl.querySelector('[data-action="journal-share"]');
   if (shareBtn && onShareJournal) {
@@ -1428,9 +1444,16 @@ export function renderBackupModal({ bodyEl, backupCode, onCopyCode, onImportCode
 export function renderVesperModal({
   bodyEl,
   profile,
+  lastRun = null,
+  visitSeed = 0,
   isFirstGreeting = false,
+  showNameEditor = false,
   onSaveName,
   onStartTutorial,
+  onOpenPinnedJournals,
+  onOpenCodex,
+  onOpenStory,
+  onToggleNameEditor,
   onClose,
 }) {
   const stage = getVesperQuestStage(profile);
@@ -1438,6 +1461,126 @@ export function renderVesperModal({
   const speakerLabel = currentName || 'Knave';
   const offerTutorial =
     isFirstGreeting && !profile?.tutorialCompleted && (profile?.dungeonsCleared || 0) === 0;
+  const pinnedCount = Array.isArray(profile?.pinnedJournals) ? profile.pinnedJournals.length : 0;
+  const showInput = isFirstGreeting || showNameEditor;
+  const speechText = offerTutorial
+    ? 'Another wakes at the Crossroads with a wax seal warm in their palm… Before you brave the vaults, let me guide your hand in the Proving Grounds—or descend straight into the Whispering Crypt to begin reclaiming the Five Seals. First, tell me your name before the ink dries.'
+    : isFirstGreeting
+    ? 'Another wakes in the Whispering Crypt with a wax seal warm in their palm… The Sovereign Deck tries to strip every delver of who they were. Tell me your name before the ink dries, so the Ledger remembers.'
+    : getVesperDynamicSpeech(profile, lastRun, visitSeed);
+
+  const nameBlockHtml = showInput
+    ? `
+      <div class="vesper-name-block">
+        <label class="vesper-label" for="vesper-name-input">Your Name in the Sovereign Ledger</label>
+        <div class="vesper-input-row">
+          <input
+            type="text"
+            id="vesper-name-input"
+            class="vesper-name-input"
+            maxlength="20"
+            placeholder="Enter your Knave name..."
+            value="${esc(currentName)}"
+            autocomplete="off"
+          />
+          <button type="button" class="metal-btn vesper-roll-btn" data-vesper="roll" title="Random Name">
+            ${iconSvg('dice', 'btn-ico')}
+          </button>
+        </div>
+        <div class="vesper-name-hint">Used in Boss Dialogues, Vesper’s Chronicles, and your Dungeon Journal.</div>
+      </div>
+    `
+    : '';
+
+  let choicesHtml = '';
+  if (offerTutorial) {
+    choicesHtml = `
+      <button type="button" class="boss-dialogue-choice" data-vesper="tutorial">
+        <span class="boss-choice-num">1.</span>
+        <span class="boss-choice-body">
+          <span class="boss-choice-speaker" data-vesper-speaker>${esc(speakerLabel)}:</span>
+          <span class="boss-choice-text">“Ink my name, Vesper—and show me the Proving Grounds first.”</span>
+        </span>
+      </button>
+      <button type="button" class="boss-dialogue-choice" data-vesper="save">
+        <span class="boss-choice-num">2.</span>
+        <span class="boss-choice-body">
+          <span class="boss-choice-speaker" data-vesper-speaker>${esc(speakerLabel)}:</span>
+          <span class="boss-choice-text">“I know how to hold a blade. Point me straight to the Whispering Crypt.”</span>
+        </span>
+      </button>
+      <button type="button" class="boss-dialogue-choice" data-vesper="skip">
+        <span class="boss-choice-num">3.</span>
+        <span class="boss-choice-body">
+          <span class="boss-choice-speaker">Knave:</span>
+          <span class="boss-choice-text">“Keep your ink, old man—a scoundrel works better nameless.”</span>
+        </span>
+      </button>
+    `;
+  } else if (isFirstGreeting || showNameEditor) {
+    choicesHtml = `
+      <button type="button" class="boss-dialogue-choice" data-vesper="save">
+        <span class="boss-choice-num">1.</span>
+        <span class="boss-choice-body">
+          <span class="boss-choice-speaker" data-vesper-speaker>${esc(speakerLabel)}:</span>
+          <span class="boss-choice-text">“${
+            isFirstGreeting
+              ? 'Ink my name in the Ledger, Vesper. I’ll reclaim the Five Seals.'
+              : 'That’s the name—ink it cleanly in the Ledger.'
+          }”</span>
+        </span>
+      </button>
+      <button type="button" class="boss-dialogue-choice" data-vesper="${showNameEditor ? 'cancel-rename' : 'skip'}">
+        <span class="boss-choice-num">2.</span>
+        <span class="boss-choice-body">
+          <span class="boss-choice-speaker">${isFirstGreeting ? 'Knave:' : `${esc(speakerLabel)}:`}</span>
+          <span class="boss-choice-text">“${
+            isFirstGreeting
+              ? 'Keep your ink, old man—a scoundrel works better nameless.'
+              : 'Never mind—leave my name as it stands.'
+          }”</span>
+        </span>
+      </button>
+    `;
+  } else {
+    choicesHtml = `
+      <button type="button" class="boss-dialogue-choice" data-vesper="pinned-journals">
+        <span class="boss-choice-num">1.</span>
+        <span class="boss-choice-body">
+          <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
+          <span class="boss-choice-text">“Show me our Pinned Chronicles (${pinnedCount}/10).”</span>
+        </span>
+      </button>
+      <button type="button" class="boss-dialogue-choice" data-vesper="codex">
+        <span class="boss-choice-num">2.</span>
+        <span class="boss-choice-body">
+          <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
+          <span class="boss-choice-text">“Let me study the Bestiary &amp; Armory.”</span>
+        </span>
+      </button>
+      <button type="button" class="boss-dialogue-choice" data-vesper="story">
+        <span class="boss-choice-num">3.</span>
+        <span class="boss-choice-body">
+          <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
+          <span class="boss-choice-text">“Read me the Realm Chronicle &amp; Short Story.”</span>
+        </span>
+      </button>
+      <button type="button" class="boss-dialogue-choice" data-vesper="rename">
+        <span class="boss-choice-num">4.</span>
+        <span class="boss-choice-body">
+          <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
+          <span class="boss-choice-text">“Ink a new name for me in the Ledger.”</span>
+        </span>
+      </button>
+      <button type="button" class="boss-dialogue-choice" data-vesper="skip">
+        <span class="boss-choice-num">5.</span>
+        <span class="boss-choice-body">
+          <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
+          <span class="boss-choice-text">“I’m heading back into the vaults.”</span>
+        </span>
+      </button>
+    `;
+  }
 
   bodyEl.innerHTML = `
     <div class="vesper-modal">
@@ -1460,85 +1603,15 @@ export function renderVesperModal({
 
       <div class="boss-convo-speech">
         <div class="boss-convo-speaker">Vesper the Scribe</div>
-        <p class="boss-convo-line">
-          ${
-            offerTutorial
-              ? '“Another wakes at the Crossroads with a wax seal warm in their palm… Before you brave the vaults, let me guide your hand in the Proving Grounds—or descend straight into the Whispering Crypt to begin reclaiming the Five Seals. First, tell me your name before the ink dries.”'
-              : isFirstGreeting
-              ? '“Another wakes in the Whispering Crypt with a wax seal warm in their palm… The Sovereign Deck tries to strip every delver of who they were. Tell me your name before the ink dries, so the Ledger remembers.”'
-              : `“${esc(stage.speech)}”`
-          }
-        </p>
+        <p class="boss-convo-line">“${esc(speechText)}”</p>
       </div>
 
-      <div class="vesper-name-block">
-        <label class="vesper-label" for="vesper-name-input">Your Name in the Sovereign Ledger</label>
-        <div class="vesper-input-row">
-          <input
-            type="text"
-            id="vesper-name-input"
-            class="vesper-name-input"
-            maxlength="20"
-            placeholder="Enter your Knave name..."
-            value="${esc(currentName)}"
-            autocomplete="off"
-          />
-          <button type="button" class="metal-btn vesper-roll-btn" data-vesper="roll" title="Random Name">
-            ${iconSvg('dice', 'btn-ico')}
-          </button>
-        </div>
-        <div class="vesper-name-hint">Used in Boss Dialogues, Vesper’s Chronicles, and your Dungeon Journal.</div>
-      </div>
+      ${nameBlockHtml}
 
       <div class="boss-convo-divider" aria-hidden="true"><span>Your Reply</span></div>
 
       <div class="boss-cine-choices" role="group" aria-label="Reply to Vesper">
-        ${
-          offerTutorial
-            ? `<button type="button" class="boss-dialogue-choice" data-vesper="tutorial">
-                 <span class="boss-choice-num">1.</span>
-                 <span class="boss-choice-body">
-                   <span class="boss-choice-speaker" data-vesper-speaker>${esc(speakerLabel)}:</span>
-                   <span class="boss-choice-text">“Ink my name, Vesper—and show me the Proving Grounds first.”</span>
-                 </span>
-               </button>
-               <button type="button" class="boss-dialogue-choice" data-vesper="save">
-                 <span class="boss-choice-num">2.</span>
-                 <span class="boss-choice-body">
-                   <span class="boss-choice-speaker" data-vesper-speaker>${esc(speakerLabel)}:</span>
-                   <span class="boss-choice-text">“I know how to hold a blade. Point me straight to the Whispering Crypt.”</span>
-                 </span>
-               </button>
-               <button type="button" class="boss-dialogue-choice" data-vesper="skip">
-                 <span class="boss-choice-num">3.</span>
-                 <span class="boss-choice-body">
-                   <span class="boss-choice-speaker">Knave:</span>
-                   <span class="boss-choice-text">“Keep your ink, old man—a scoundrel works better nameless.”</span>
-                 </span>
-               </button>`
-            : `<button type="button" class="boss-dialogue-choice" data-vesper="save">
-                 <span class="boss-choice-num">1.</span>
-                 <span class="boss-choice-body">
-                   <span class="boss-choice-speaker" data-vesper-speaker>${esc(speakerLabel)}:</span>
-                   <span class="boss-choice-text">“${
-                     isFirstGreeting
-                       ? 'Ink my name in the Ledger, Vesper. I’ll reclaim the Five Seals.'
-                       : 'Keep that name in the Ledger—I’m heading back into the vaults.'
-                   }”</span>
-                 </span>
-               </button>
-               <button type="button" class="boss-dialogue-choice" data-vesper="skip">
-                 <span class="boss-choice-num">2.</span>
-                 <span class="boss-choice-body">
-                   <span class="boss-choice-speaker">${isFirstGreeting ? 'Knave:' : `${esc(speakerLabel)}:`}</span>
-                   <span class="boss-choice-text">“${
-                     isFirstGreeting
-                       ? 'Keep your ink, old man—a scoundrel works better nameless.'
-                       : 'Enough talk, Vesper. I’ll be back when the next Guardian falls.'
-                   }”</span>
-                 </span>
-               </button>`
-        }
+        ${choicesHtml}
       </div>
     </div>
   `;
@@ -1567,14 +1640,26 @@ export function renderVesperModal({
   });
 
   bodyEl.querySelector('[data-vesper="tutorial"]')?.addEventListener('click', () => {
-    const name = cleanName(input?.value || '');
-    if (onStartTutorial) onStartTutorial(name);
+    if (onStartTutorial) onStartTutorial(cleanName(input?.value || ''));
   });
-
   bodyEl.querySelector('[data-vesper="save"]')?.addEventListener('click', () => {
     if (onSaveName) onSaveName(cleanName(input?.value || ''));
   });
-
+  bodyEl.querySelector('[data-vesper="pinned-journals"]')?.addEventListener('click', () => {
+    if (onOpenPinnedJournals) onOpenPinnedJournals();
+  });
+  bodyEl.querySelector('[data-vesper="codex"]')?.addEventListener('click', () => {
+    if (onOpenCodex) onOpenCodex();
+  });
+  bodyEl.querySelector('[data-vesper="story"]')?.addEventListener('click', () => {
+    if (onOpenStory) onOpenStory();
+  });
+  bodyEl.querySelector('[data-vesper="rename"]')?.addEventListener('click', () => {
+    if (onToggleNameEditor) onToggleNameEditor(true);
+  });
+  bodyEl.querySelector('[data-vesper="cancel-rename"]')?.addEventListener('click', () => {
+    if (onToggleNameEditor) onToggleNameEditor(false);
+  });
   bodyEl.querySelector('[data-vesper="skip"]')?.addEventListener('click', () => {
     if (onClose) onClose();
   });
@@ -1584,6 +1669,61 @@ export function renderVesperModal({
       e.preventDefault();
       if (onSaveName) onSaveName(cleanName(input.value));
     }
+  });
+}
+
+export function renderPinnedJournalsModal({ bodyEl, pinnedJournals = [], onOpenJournal, onDeletePinned, onBack }) {
+  const list = Array.isArray(pinnedJournals) ? pinnedJournals : [];
+  const cardsHtml =
+    list.length > 0
+      ? list
+          .map(
+            (entry) => `
+              <div class="pinned-journal-card">
+                <button type="button" class="pinned-journal-open" data-open-pin="${esc(entry.id)}">
+                  <div class="pinned-j-top">
+                    <strong>${esc(entry.dungeonName || 'Dungeon Descent')}</strong>
+                    <span class="pinned-j-badge ${entry.status === 'won' ? 'is-won' : 'is-lost'}">
+                      ${entry.status === 'won' ? 'Victory' : 'Fallen'}
+                    </span>
+                  </div>
+                  <div class="pinned-j-meta">
+                    ${(entry.score || 0).toLocaleString()} pts · Enc ${entry.roomNumber || 1} · Seed ${esc(entry.seed || 'RANDOM')} · ${formatTime(entry.savedAt)}
+                  </div>
+                </button>
+                <button type="button" class="icon-danger-btn" data-del-pin="${esc(entry.id)}" title="Remove from Ledger" aria-label="Remove Chronicle">
+                  ${iconSvg('close', 'inline-ico')}
+                </button>
+              </div>
+            `
+          )
+          .join('')
+      : `<div class="rule-block" style="text-align:center;">
+           <h3>No Pinned Chronicles Yet</h3>
+           <p>Open any <strong>Dungeon Journal</strong> during or after a run and tap <strong>Pin to Ledger</strong> to preserve up to 10 favorite adventures here.</p>
+         </div>`;
+
+  bodyEl.innerHTML = `
+    ${
+      onBack
+        ? `<button type="button" class="metal-btn" data-pin-back style="width:100%; margin-bottom:8px;">
+             ${iconSvg('undo', 'btn-ico')} Back to Vesper
+           </button>`
+        : ''
+    }
+    <div class="codex-summary">
+      <span>Saved in Vesper’s Ledger</span>
+      <span class="codex-total">${list.length} / 10</span>
+    </div>
+    <div class="pinned-journals-list">${cardsHtml}</div>
+  `;
+
+  bodyEl.querySelector('[data-pin-back]')?.addEventListener('click', () => onBack && onBack());
+  bodyEl.querySelectorAll('[data-open-pin]').forEach((btn) => {
+    btn.addEventListener('click', () => onOpenJournal && onOpenJournal(btn.dataset.openPin));
+  });
+  bodyEl.querySelectorAll('[data-del-pin]').forEach((btn) => {
+    btn.addEventListener('click', () => onDeletePinned && onDeletePinned(btn.dataset.delPin));
   });
 }
 

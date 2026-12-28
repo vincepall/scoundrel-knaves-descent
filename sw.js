@@ -1,5 +1,5 @@
 // Offline-First Service Worker for Scroundrel (GitHub Pages subpath-safe)
-const CACHE_NAME = 'scroundrel-v139';
+const CACHE_NAME = 'scroundrel-v140';
 const ASSETS = [
   './',
   './index.html',
@@ -31,6 +31,236 @@ const ASSETS = [
   './src/ui/modals.js',
 ];
 
+const ART_ASSETS = [
+  './assets/art/bg-astral-void.webp',
+  './assets/art/bg-bloodmoon-cathedral.webp',
+  './assets/art/bg-emerald-overgrowth.webp',
+  './assets/art/bg-frozen-cavern.webp',
+  './assets/art/bg-molten-forge.webp',
+  './assets/art/bg-moonlit-courtyard.webp',
+  './assets/art/bg-sunken-abyss.webp',
+  './assets/art/bg-sunscorched-sands.webp',
+  './assets/art/bg-torchlit-vault.webp',
+  './assets/art/bg-velvet-tavern.webp',
+  './assets/art/biome-astral-m0.webp',
+  './assets/art/biome-astral-m1.webp',
+  './assets/art/biome-astral-m2.webp',
+  './assets/art/biome-astral-m3.webp',
+  './assets/art/biome-astral-w0.webp',
+  './assets/art/biome-astral-w1.webp',
+  './assets/art/biome-desert-m0.webp',
+  './assets/art/biome-desert-m1.webp',
+  './assets/art/biome-desert-m2.webp',
+  './assets/art/biome-desert-m3.webp',
+  './assets/art/biome-desert-w0.webp',
+  './assets/art/biome-desert-w1.webp',
+  './assets/art/biome-foundry-m0.webp',
+  './assets/art/biome-foundry-m1.webp',
+  './assets/art/biome-foundry-m2.webp',
+  './assets/art/biome-foundry-m3.webp',
+  './assets/art/biome-foundry-w0.webp',
+  './assets/art/biome-swamp-m0.webp',
+  './assets/art/biome-swamp-m1.webp',
+  './assets/art/biome-swamp-m2.webp',
+  './assets/art/biome-swamp-m3.webp',
+  './assets/art/biome-swamp-w0.webp',
+  './assets/art/biome-swamp-w1.webp',
+  './assets/art/biome-verdant-m0.webp',
+  './assets/art/biome-verdant-m1.webp',
+  './assets/art/biome-verdant-m2.webp',
+  './assets/art/biome-verdant-m3.webp',
+  './assets/art/biome-verdant-w0.webp',
+  './assets/art/boss-dealer.webp',
+  './assets/art/boss-malakor.webp',
+  './assets/art/boss-oathbreaker.webp',
+  './assets/art/boss-scoundrel.webp',
+  './assets/art/boss-seraph.webp',
+  './assets/art/boss-soulsmith.webp',
+  './assets/art/boss-warden.webp',
+  './assets/art/btn-gold.webp',
+  './assets/art/btn-iron.webp',
+  './assets/art/ch2-m0.webp',
+  './assets/art/ch2-m1.webp',
+  './assets/art/ch2-m2.webp',
+  './assets/art/ch2-m3.webp',
+  './assets/art/ch2-m4.webp',
+  './assets/art/ch2-m5.webp',
+  './assets/art/ch2-p0.webp',
+  './assets/art/ch2-p1.webp',
+  './assets/art/ch2-p2.webp',
+  './assets/art/ch2-w0.webp',
+  './assets/art/ch2-w1.webp',
+  './assets/art/ch2-w2.webp',
+  './assets/art/ch2-w3.webp',
+  './assets/art/deck-bloodmoon-gothic.webp',
+  './assets/art/deck-celestial-astrolabe.webp',
+  './assets/art/deck-druid-wilds.webp',
+  './assets/art/deck-emerald-deco.webp',
+  './assets/art/deck-frostbound-rune.webp',
+  './assets/art/deck-gilded-arcana.webp',
+  './assets/art/deck-infernal-abyss.webp',
+  './assets/art/deck-ivory-tarot.webp',
+  './assets/art/deck-obsidian-crown.webp',
+  './assets/art/deck-sunken-coral.webp',
+  './assets/art/deck-sunscorched-relic.webp',
+  './assets/art/deck-wrought-iron.webp',
+  './assets/art/defeat-banner.webp',
+  './assets/art/hud-bloodmoon-gothic.webp',
+  './assets/art/hud-celestial-astrolabe.webp',
+  './assets/art/hud-druid-wilds.webp',
+  './assets/art/hud-emerald-deco.webp',
+  './assets/art/hud-frostbound-rune.webp',
+  './assets/art/hud-gilded-arcana.webp',
+  './assets/art/hud-infernal-abyss.webp',
+  './assets/art/hud-ivory-tarot.webp',
+  './assets/art/hud-obsidian-crown.webp',
+  './assets/art/hud-wrought-iron.webp',
+  './assets/art/logo-crest.webp',
+  './assets/art/map-chapter2.webp',
+  './assets/art/map-realm.webp',
+  './assets/art/monster-10-0.webp',
+  './assets/art/monster-10-1.webp',
+  './assets/art/monster-11-0.webp',
+  './assets/art/monster-11-1.webp',
+  './assets/art/monster-12-0.webp',
+  './assets/art/monster-12-1.webp',
+  './assets/art/monster-13-0.webp',
+  './assets/art/monster-13-1.webp',
+  './assets/art/monster-14-0.webp',
+  './assets/art/monster-14-1.webp',
+  './assets/art/monster-2-0.webp',
+  './assets/art/monster-2-1.webp',
+  './assets/art/monster-2-2.webp',
+  './assets/art/monster-3-0.webp',
+  './assets/art/monster-3-1.webp',
+  './assets/art/monster-3-2.webp',
+  './assets/art/monster-4-0.webp',
+  './assets/art/monster-4-1.webp',
+  './assets/art/monster-4-2.webp',
+  './assets/art/monster-5-0.webp',
+  './assets/art/monster-5-1.webp',
+  './assets/art/monster-5-2.webp',
+  './assets/art/monster-6-0.webp',
+  './assets/art/monster-6-1.webp',
+  './assets/art/monster-7-0.webp',
+  './assets/art/monster-7-1.webp',
+  './assets/art/monster-8-0.webp',
+  './assets/art/monster-8-1.webp',
+  './assets/art/monster-9-0.webp',
+  './assets/art/monster-9-1.webp',
+  './assets/art/monster-high-x0.webp',
+  './assets/art/monster-high-x1.webp',
+  './assets/art/monster-high-x2-0.webp',
+  './assets/art/monster-high-x2-1.webp',
+  './assets/art/monster-high-x2-2.webp',
+  './assets/art/monster-high-x2-3.webp',
+  './assets/art/monster-high-x2.webp',
+  './assets/art/monster-high-x3.webp',
+  './assets/art/monster-low-x0.webp',
+  './assets/art/monster-low-x1.webp',
+  './assets/art/monster-low-x2.webp',
+  './assets/art/monster-low-x3.webp',
+  './assets/art/monster-mid-x0.webp',
+  './assets/art/monster-mid-x1.webp',
+  './assets/art/monster-mid-x2.webp',
+  './assets/art/monster-mid-x3.webp',
+  './assets/art/monster-mythic-n0.webp',
+  './assets/art/monster-mythic-n1.webp',
+  './assets/art/monster-mythic-n2.webp',
+  './assets/art/monster-mythic-n3.webp',
+  './assets/art/monster-rare-n0.webp',
+  './assets/art/monster-rare-n1.webp',
+  './assets/art/monster-rare-n2.webp',
+  './assets/art/monster-rare-n3.webp',
+  './assets/art/monster-rare-n4.webp',
+  './assets/art/monster-rare-n5.webp',
+  './assets/art/monster-rare-n6.webp',
+  './assets/art/monster-rare-n7.webp',
+  './assets/art/potion-0.webp',
+  './assets/art/potion-1.webp',
+  './assets/art/potion-2.webp',
+  './assets/art/potion-3.webp',
+  './assets/art/potion-4.webp',
+  './assets/art/potion-5.webp',
+  './assets/art/potion-6.webp',
+  './assets/art/potion-7.webp',
+  './assets/art/potion-8.webp',
+  './assets/art/potion-9.webp',
+  './assets/art/shrine-0.webp',
+  './assets/art/story-ch2-0.webp',
+  './assets/art/story-ch2-1.webp',
+  './assets/art/story-ch2-2.webp',
+  './assets/art/story-scene-0.webp',
+  './assets/art/story-scene-1.webp',
+  './assets/art/story-scene-2.webp',
+  './assets/art/story-scene-3.webp',
+  './assets/art/story-scene-4.webp',
+  './assets/art/victory-astral.webp',
+  './assets/art/victory-crypt.webp',
+  './assets/art/victory-desert.webp',
+  './assets/art/victory-foundry.webp',
+  './assets/art/victory-swamp.webp',
+  './assets/art/victory-throne.webp',
+  './assets/art/victory-tutorial.webp',
+  './assets/art/victory-verdant.webp',
+  './assets/art/weapon-10-0.webp',
+  './assets/art/weapon-10-1.webp',
+  './assets/art/weapon-2-0.webp',
+  './assets/art/weapon-2-1.webp',
+  './assets/art/weapon-2-2.webp',
+  './assets/art/weapon-3-0.webp',
+  './assets/art/weapon-3-1.webp',
+  './assets/art/weapon-3-2.webp',
+  './assets/art/weapon-4-0.webp',
+  './assets/art/weapon-4-1.webp',
+  './assets/art/weapon-4-2.webp',
+  './assets/art/weapon-5-0.webp',
+  './assets/art/weapon-5-1.webp',
+  './assets/art/weapon-5-2.webp',
+  './assets/art/weapon-6-0.webp',
+  './assets/art/weapon-6-1.webp',
+  './assets/art/weapon-7-0.webp',
+  './assets/art/weapon-7-1.webp',
+  './assets/art/weapon-8-0.webp',
+  './assets/art/weapon-8-1.webp',
+  './assets/art/weapon-9-0.webp',
+  './assets/art/weapon-9-1.webp',
+  './assets/art/weapon-high-x0.webp',
+  './assets/art/weapon-high-x1.webp',
+  './assets/art/weapon-high-x2.webp',
+  './assets/art/weapon-high-x3.webp',
+  './assets/art/weapon-low-x0.webp',
+  './assets/art/weapon-low-x1.webp',
+  './assets/art/weapon-low-x2.webp',
+  './assets/art/weapon-low-x3.webp',
+];
+
+async function precacheArtInBackground() {
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    const BATCH = 6;
+    for (let i = 0; i < ART_ASSETS.length; i += BATCH) {
+      const slice = ART_ASSETS.slice(i, i + BATCH);
+      await Promise.all(
+        slice.map(async (url) => {
+          try {
+            const hit = await cache.match(url);
+            if (hit) return;
+            const res = await fetch(url);
+            if (res && res.status === 200 && res.type === 'basic') {
+              await cache.put(url, res);
+            }
+          } catch {
+            // Skip quietly if offline or interrupted
+          }
+        })
+      );
+    }
+  } catch {
+    // Ignore cache storage errors
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
@@ -45,6 +275,9 @@ self.addEventListener('activate', (event) => {
         Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
       )
       .then(() => self.clients.claim())
+      .then(() => {
+        precacheArtInBackground();
+      })
   );
 });
 

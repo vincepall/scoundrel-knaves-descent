@@ -14,6 +14,9 @@ export function getDefaultProfile() {
     version: 1,
     playerName: '',
     vesperGreeted: false,
+    vesperSeenStage: '',
+    pinnedJournals: [],
+    bossFinalWords: {},
     dungeonsCleared: 0,
     clearedDungeonIds: [],
     bossesDefeated: [],
@@ -116,6 +119,12 @@ export function loadProfile() {
     lifetimeMonstersSlain: Number(stored.lifetimeMonstersSlain || 0),
     archetypeRuns:
       stored.archetypeRuns && typeof stored.archetypeRuns === 'object' ? stored.archetypeRuns : {},
+    pinnedJournals: Array.isArray(stored.pinnedJournals) ? stored.pinnedJournals : [],
+    bossFinalWords:
+      stored.bossFinalWords && typeof stored.bossFinalWords === 'object' && !Array.isArray(stored.bossFinalWords)
+        ? stored.bossFinalWords
+        : {},
+    vesperSeenStage: typeof stored.vesperSeenStage === 'string' ? stored.vesperSeenStage : '',
   };
 }
 

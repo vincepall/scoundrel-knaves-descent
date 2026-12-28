@@ -1206,6 +1206,19 @@ export function getSoundtrackById(id) {
   return SOUNDTRACKS.find((s) => s.id === id) || SOUNDTRACKS[0];
 }
 
+let bossTensionActive = false;
+
+export function setBossMusicTension(active) {
+  const next = Boolean(active);
+  if (bossTensionActive === next) return;
+  bossTensionActive = next;
+  if (musicState.playing) {
+    const curBiome = musicState.biome || 'crypt';
+    stopBackgroundMusic();
+    startBackgroundMusic(curBiome);
+  }
+}
+
 export function setMusicBiome(biome = 'crypt') {
   const mapped = biome === 'eclipse' ? 'citadel' : biome;
   const target = BIOME_SCORES[mapped] ? mapped : 'crypt';
@@ -1234,7 +1247,7 @@ export function startBackgroundMusic(biome = null) {
     master.connect(ctx.destination);
 
     const reverbInput = getHallReverb(ctx).input;
-    const stepMs = score.stepMs;
+    const stepMs = bossTensionActive ? Math.max(165, Math.round(score.stepMs * 0.78)) : score.stepMs;
     const barSec = (stepMs * 6) / 1000;
 
     const tick = () => {
@@ -1244,10 +1257,10 @@ export function startBackgroundMusic(biome = null) {
 
       if (stepInBar === 0) {
         triggerDeepBass(audioCtx, master, reverbInput, barData.bass, barSec);
-        if (barData.bodhran) {
+        if (barData.bodhran || bossTensionActive) {
           triggerBodhranTap(audioCtx, master, reverbInput, true);
         }
-        if (barData.anvil) {
+        if (barData.anvil || bossTensionActive) {
           triggerAnvilChime(audioCtx, master, reverbInput);
         }
         if (barData.celesta) {
@@ -1260,12 +1273,14 @@ export function startBackgroundMusic(biome = null) {
           triggerChoirSwell(audioCtx, master, reverbInput, barData.choir, barSec);
         }
       } else if (stepInBar === 3) {
-        if (barData.bodhran) {
+        if (barData.bodhran || bossTensionActive) {
           triggerBodhranTap(audioCtx, master, reverbInput, false);
         }
         if (barData.anvil) {
           triggerAnvilChime(audioCtx, master, reverbInput);
         }
+      } else if (bossTensionActive && (stepInBar === 2 || stepInBar === 5)) {
+        triggerBodhranTap(audioCtx, master, reverbInput, false);
       }
 
       const gFreq = barData.guitar[stepInBar];

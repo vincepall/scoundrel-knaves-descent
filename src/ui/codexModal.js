@@ -1,6 +1,7 @@
 // Bestiary & Armory Collector's Grimoire Modal
 import { CODEX_ENTRIES, getCodexRarity } from '../data/codexLore.js';
 import { getBossPassive, getMasteryTarget } from '../data/endgame.js';
+import { getBossDialogue, resolveDialogue } from '../data/bossDialogues.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
 
@@ -91,6 +92,51 @@ export function renderCodexModal({
     const bossPassiveHtml = bossPassive
       ? `<div class="boss-codex-passive">${iconSvg('crown', 'inline-ico')} <strong>${esc(bossPassive.name)}:</strong> ${esc(bossPassive.summary)}</div>`
       : '';
+    let finalWordsHtml = '';
+    if (selectedEntry.bossId) {
+      const dlg = getBossDialogue(selectedEntry.bossId, selectedEntry.name);
+      const heardArr = Array.isArray(profile?.bossFinalWords?.[selectedEntry.bossId])
+        ? profile.bossFinalWords[selectedEntry.bossId]
+        : [];
+      const heardSet = new Set(heardArr);
+      const totalChoices = dlg.choices.length;
+      const pName = (profile?.playerName || '').trim() || 'Knave';
+      const rowsHtml = dlg.choices
+        .map((choiceLine, idx) => {
+          if (!heardSet.has(idx)) {
+            return `
+              <div class="codex-fw-item is-locked">
+                <span class="codex-fw-num">${idx + 1}.</span>
+                <span class="codex-fw-locked-txt">??? — Undiscovered parley (choose reply #${idx + 1} in battle)</span>
+              </div>
+            `;
+          }
+          const pLine = resolveDialogue(choiceLine, pName);
+          const bLine = resolveDialogue(dlg.defeatReplies[idx] || '', pName);
+          return `
+            <div class="codex-fw-item">
+              <div class="codex-fw-player">
+                <span class="codex-fw-speaker">${esc(pName)}</span>
+                <span class="codex-fw-line">“${esc(pLine)}”</span>
+              </div>
+              <div class="codex-fw-boss">
+                <span class="codex-fw-speaker">${esc(selectedEntry.name)}</span>
+                <span class="codex-fw-line">“${esc(bLine)}”</span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+      finalWordsHtml = `
+        <details class="codex-final-words">
+          <summary class="codex-fw-summary">
+            <span class="codex-fw-title">${iconSvg('book', 'inline-ico')} Final Words (${heardSet.size}/${totalChoices})</span>
+            <span class="codex-fw-caret">Tap to expand ▾</span>
+          </summary>
+          <div class="codex-fw-list">${rowsHtml}</div>
+        </details>
+      `;
+    }
     const masteryPct =
       selectedEntry.category === 'monsters'
         ? Math.min(100, Math.round((kills / masteryTarget) * 100))
@@ -123,6 +169,7 @@ export function renderCodexModal({
           ${bossPassiveHtml}
           ${masteryBarHtml}
           <p class="codex-detail-lore">${esc(selectedEntry.lore)}</p>
+          ${finalWordsHtml}
         </div>
       </div>
     `;

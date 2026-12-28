@@ -198,6 +198,58 @@ export function getBossDialogue(bossId, bossName = 'Dungeon Boss', fallbackQuote
  * Former Court Scribe from the night the Sovereign Deck shattered; bound to the Crossroads brazier
  * outside the Whispering Crypt to ink each Knave's name into the Ledger before the Deck erases it.
  */
+export function getVesperMilestoneId(profile) {
+  const defeated = new Set(profile?.bossesDefeated || []);
+  const seals = ['pharaoh-khepri', 'drowned-warden', 'ignis-ironclad', 'briar-queen', 'star-eater'];
+  const sealsClaimed = seals.filter((id) => defeated.has(id)).length;
+  if (defeated.has('dealer-of-fates')) return 'ch2-done';
+  if (defeated.has('bell-toller-seraph') || defeated.has('vaelen-soulsmith')) return 'ch2-relic';
+  if (defeated.has('crimson-scoundrel')) return 'ch1-done';
+  if (sealsClaimed >= 5) return 'five-seals';
+  return 'intro';
+}
+
+export function hasVesperNews(profile) {
+  const cur = getVesperMilestoneId(profile);
+  return cur !== (profile?.vesperSeenStage || '');
+}
+
+const VESPER_IDLE_QUIPS = [
+  '“My quill is running dry from logging your close calls, {name}. Do try to drink a potion before 2 HP next time.”',
+  '“I’ve inked forty-four cards into this Ledger a hundred times over, {name}. Somehow the monsters still act surprised when you bring a good blade.”',
+  '“Fun fact from the old Court archives, {name}: the Crimson Scoundrel used to cheat at dice too, before he graduated to shattering realms.”',
+  '“Whenever you pin a Chronicle to my Ledger, {name}, I bind it in red thread. Future delvers deserve to read how you survived.”',
+  '“If a Boss asks you a dramatic question, {name}, do give them a memorable answer. I record their Final Words in the Bestiary.”',
+  '“A dull sword and a full pouch of hubris—the traditional diet of every great scoundrel, {name}.”',
+  '“The Unbound Rift hums louder at night, {name}. Even my inkwell ripples when the eastern winds blow.”',
+  '“Between us, {name}, the Guardians spend centuries rehearsing their opening monologues. Mocking them really throws off their rhythm.”',
+];
+
+export function getVesperDynamicSpeech(profile, lastRun = null, visitSeed = 0) {
+  const name = (profile?.playerName || '').trim() || 'Knave';
+  // If there is an unread major campaign milestone, always deliver the milestone speech!
+  if (hasVesperNews(profile)) {
+    return getVesperQuestStage(profile).speech;
+  }
+  // Otherwise react to the player's most recent completed run half the time, or share a witty scribe quip
+  if (lastRun && visitSeed % 2 === 0 && !lastRun.isTutorial) {
+    if (lastRun.status === 'won') {
+      if (lastRun.bossDefeated && lastRun.boss?.name) {
+        return `I just finished inking your victory over ${lastRun.boss.name} in ${lastRun.dungeonName}, ${name}. Clean brushwork—want to pin that Chronicle to the Ledger?`;
+      }
+      if ((lastRun.fleeCount || 0) === 0) {
+        return `You cleared ${lastRun.dungeonName} without fleeing a single doorway, ${name}. Either you’re fearless or you forgot where the exit was.`;
+      }
+      return `Another clean conquest in ${lastRun.dungeonName} (${(lastRun.score || 0).toLocaleString()} pts), ${name}. The Ledger grows heavier by the hour.`;
+    }
+    if (lastRun.status === 'lost') {
+      return `Tough break in ${lastRun.dungeonName} on Encounter ${lastRun.roomNumber || 1}, ${name}. I left a tiny scorch mark in the margin—dust off and deal again.`;
+    }
+  }
+  const idx = Math.abs(visitSeed + (profile?.dungeonsCleared || 0) + (profile?.gamesPlayed || 0)) % VESPER_IDLE_QUIPS.length;
+  return resolveDialogue(VESPER_IDLE_QUIPS[idx].replace(/^“|”$/g, ''), name);
+}
+
 export function getVesperQuestStage(profile) {
   const defeated = new Set(profile?.bossesDefeated || []);
   const seals = ['pharaoh-khepri', 'drowned-warden', 'ignis-ironclad', 'briar-queen', 'star-eater'];
