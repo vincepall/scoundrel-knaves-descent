@@ -155,27 +155,36 @@ export function playBossEntranceCinematic({
         <div class="cine-embers boss-cine-embers" aria-hidden="true">
           <span></span><span></span><span></span><span></span><span></span><span></span>
         </div>
+        <div class="boss-cine-art-overlay">
+          <div class="boss-cine-kicker">${iconSvg('crown', 'inline-ico')} ${esc(kicker)}</div>
+          <h2 class="boss-cine-name">${esc(bossName)}</h2>
+          <div class="boss-cine-title">${esc(bossTitle)}</div>
+        </div>
       </div>
-      <div class="boss-cine-content">
-        <div class="boss-cine-kicker">${iconSvg('crown', 'inline-ico')} ${esc(kicker)}</div>
-        <h2 class="boss-cine-name">${esc(bossName)}</h2>
-        <div class="boss-cine-title">${esc(bossTitle)}</div>
-        <p class="boss-cine-quote">“${esc(quote)}”</p>
-        ${
-          passive
-            ? `<div class="boss-cine-passive">
-                <div class="boss-cine-passive-head">${iconSvg('sparkle', 'inline-ico')} ${esc(passive.name)}</div>
-                <div class="boss-cine-passive-desc">${esc(passive.summary)}</div>
-              </div>`
-            : ''
-        }
+      ${
+        passive
+          ? `<div class="boss-cine-trait-bar" aria-label="Boss Signature Ability">
+              <div class="boss-cine-trait-tag">${iconSvg('swords', 'inline-ico')} BOSS TRAIT · ${esc(passive.name)}</div>
+              <div class="boss-cine-trait-desc">${esc(passive.summary)}</div>
+            </div>`
+          : ''
+      }
+      <div class="boss-cine-convo">
+        <div class="boss-convo-speech">
+          <div class="boss-convo-speaker">${esc(bossName)}</div>
+          <p class="boss-convo-line">“${esc(quote)}”</p>
+        </div>
+        <div class="boss-convo-divider" aria-hidden="true"><span>Your Reply</span></div>
         <div class="boss-cine-choices" role="group" aria-label="Choose your reply">
           ${choiceList
             .map(
               (line, idx) => `
               <button type="button" class="boss-dialogue-choice" data-boss-choice="${idx}">
-                <span class="boss-choice-speaker">${esc(speaker)}:</span>
-                <span class="boss-choice-text">“${esc(line)}”</span>
+                <span class="boss-choice-num">${idx + 1}.</span>
+                <span class="boss-choice-body">
+                  <span class="boss-choice-speaker">${esc(speaker)}:</span>
+                  <span class="boss-choice-text">“${esc(line)}”</span>
+                </span>
               </button>
             `
             )
@@ -262,17 +271,25 @@ export function playBossDefeatCinematic({
           style="background-image:url('${safeUrl}')"
         ></div>
         <div class="boss-cine-vignette" aria-hidden="true"></div>
+        <div class="boss-cine-art-overlay">
+          <div class="boss-cine-kicker">${iconSvg('trophy', 'inline-ico')} BOSS VANQUISHED</div>
+          <h2 class="boss-cine-name">${esc(bossName)}</h2>
+          <div class="boss-cine-title">${esc(bossTitle)}</div>
+        </div>
       </div>
-      <div class="boss-cine-content">
-        <div class="boss-cine-kicker">${iconSvg('trophy', 'inline-ico')} BOSS VANQUISHED</div>
-        <h2 class="boss-cine-name">${esc(bossName)}</h2>
-        <div class="boss-cine-title">${esc(bossTitle)}</div>
+      <div class="boss-cine-convo is-defeat-convo">
         ${
           chosenLine
-            ? `<div class="boss-cine-echo"><strong>${esc(speaker)}:</strong> “${esc(chosenLine)}”</div>`
+            ? `<div class="boss-convo-player-echo">
+                <div class="boss-convo-player-speaker">${esc(speaker)}</div>
+                <p class="boss-convo-player-line">“${esc(chosenLine)}”</p>
+              </div>`
             : ''
         }
-        <p class="boss-cine-quote is-final-words">“${esc(defeatReply)}”</p>
+        <div class="boss-convo-speech is-final-speech">
+          <div class="boss-convo-speaker">${esc(bossName)}</div>
+          <p class="boss-convo-line">“${esc(defeatReply)}”</p>
+        </div>
         <div class="boss-cine-actions">
           <button type="button" class="primary-btn boss-cine-btn" data-boss-cine="close">
             ${esc(continueLabel)}
