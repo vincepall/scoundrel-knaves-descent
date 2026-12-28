@@ -1864,7 +1864,7 @@ function renderPopupMenu() {
         return;
       }
       if (action === 'vesper') {
-        toggleMenu(false);
+        setMenuOpen(false);
         openVesperModal(false);
         return;
       }
