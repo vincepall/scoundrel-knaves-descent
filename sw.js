@@ -1,5 +1,5 @@
 // Offline-First Service Worker for Scroundrel (GitHub Pages subpath-safe)
-const CACHE_NAME = 'scroundrel-v126';
+const CACHE_NAME = 'scroundrel-v127';
 const ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const ASSETS = [
   './src/data/catalog.js',
   './src/data/codexLore.js',
   './src/data/storyLore.js',
+  './src/data/bossDialogues.js',
   './src/data/endgame.js',
   './src/game/engine.js',
   './src/game/storage.js',

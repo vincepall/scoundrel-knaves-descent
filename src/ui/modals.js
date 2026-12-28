@@ -32,6 +32,10 @@ import {
   getWeeklyBounties,
   ensureWeeklyBountiesState,
 } from '../data/endgame.js';
+import {
+  RANDOM_KNAVE_NAMES,
+  getVesperQuestStage,
+} from '../data/bossDialogues.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
 
@@ -1377,6 +1381,102 @@ export function renderBackupModal({ bodyEl, backupCode, onCopyCode, onImportCode
   bodyEl.querySelector('[data-action="import-backup"]').addEventListener('click', () => {
     const val = bodyEl.querySelector('#backup-import-area')?.value || '';
     if (onImportCode) onImportCode(val);
+  });
+}
+
+export function renderVesperModal({ bodyEl, profile, isFirstGreeting = false, onSaveName, onClose }) {
+  const stage = getVesperQuestStage(profile);
+  const currentName = (profile?.playerName || '').trim();
+
+  bodyEl.innerHTML = `
+    <div class="vesper-modal">
+      <div class="vesper-hero">
+        <div class="vesper-portrait" role="img" aria-label="Vesper, Keeper of the Ledger">
+          ${iconSvg('book', 'vesper-crest-ico')}
+        </div>
+        <div class="vesper-header-meta">
+          <span class="vesper-kicker">CROSSROADS KEEPER OF THE LEDGER</span>
+          <h3 class="vesper-name">Vesper the Scribe</h3>
+          <span class="vesper-role">Last Witness of the Shattered Deck</span>
+        </div>
+      </div>
+
+      <div class="vesper-speech-box">
+        <p class="vesper-speech">
+          ${
+            isFirstGreeting
+              ? '“Another wakes in the Whispering Crypt with a wax seal warm in their palm… The Sovereign Deck tries to strip every delver of who they were. Tell me your name before the ink dries, so the Ledger remembers.”'
+              : `“${esc(stage.speech)}”`
+          }
+        </p>
+      </div>
+
+      <div class="vesper-quest-card">
+        <div class="vesper-quest-kicker">${iconSvg('crown', 'inline-ico')} ${esc(stage.kicker)}</div>
+        <div class="vesper-quest-title">${esc(stage.goalTitle)}</div>
+        <div class="vesper-quest-obj">${esc(stage.objective)}</div>
+      </div>
+
+      <div class="vesper-name-block">
+        <label class="vesper-label" for="vesper-name-input">Your Name in the Sovereign Ledger</label>
+        <div class="vesper-input-row">
+          <input
+            type="text"
+            id="vesper-name-input"
+            class="vesper-name-input"
+            maxlength="20"
+            placeholder="Enter your Knave name..."
+            value="${esc(currentName)}"
+            autocomplete="off"
+          />
+          <button type="button" class="metal-btn vesper-roll-btn" data-vesper="roll" title="Random Name">
+            ${iconSvg('dice', 'btn-ico')}
+          </button>
+        </div>
+        <div class="vesper-name-hint">Used in Boss Dialogues, Vesper’s Chronicles, and your Dungeon Journal.</div>
+      </div>
+
+      <div class="vesper-actions">
+        <button type="button" class="primary-btn" data-vesper="save" style="width:100%;">
+          ${iconSvg('play', 'btn-ico')} ${isFirstGreeting ? 'Ink My Name & Begin' : 'Update Ledger Name'}
+        </button>
+        ${
+          isFirstGreeting
+            ? `<button type="button" class="metal-btn" data-vesper="skip" style="width:100%;">Remain Nameless (“Knave”)</button>`
+            : ''
+        }
+      </div>
+    </div>
+  `;
+
+  const input = bodyEl.querySelector('#vesper-name-input');
+  const submit = (raw) => {
+    const cleaned = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+    if (onSaveName) onSaveName(cleaned);
+  };
+
+  bodyEl.querySelector('[data-vesper="roll"]')?.addEventListener('click', () => {
+    const pool = RANDOM_KNAVE_NAMES.filter((n) => n.toLowerCase() !== (input?.value || '').trim().toLowerCase());
+    const pick = pool[Math.floor(Math.random() * pool.length)] || RANDOM_KNAVE_NAMES[0];
+    if (input) {
+      input.value = pick;
+      input.focus();
+    }
+  });
+
+  bodyEl.querySelector('[data-vesper="save"]')?.addEventListener('click', () => {
+    submit(input?.value || '');
+  });
+
+  bodyEl.querySelector('[data-vesper="skip"]')?.addEventListener('click', () => {
+    if (onClose) onClose();
+  });
+
+  input?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submit(input.value);
+    }
   });
 }
 

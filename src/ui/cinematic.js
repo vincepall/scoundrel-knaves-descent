@@ -105,20 +105,22 @@ export function playStoryCinematic({ scenes = INTRO_CINEMATIC_SCENES, finishLabe
 }
 
 /**
- * Dramatic full-screen letterbox Boss Entrance Cut-In Cinematic.
- * Reusable across all Campaign bosses, Endless Wave bosses, and Chapter 3 bosses.
+ * Interactive full-screen letterbox Boss Entrance Cut-In Cinematic (NO auto-close timer).
+ * Displays the boss's opening taunt, Signature Ability, and 2 clickable Knave dialogue responses.
  */
 export function playBossEntranceCinematic({
   bossName = 'Dungeon Boss',
   bossTitle = 'Dungeon Sovereign',
   quote = 'Your fate is sealed.',
+  choices = ['Step aside. I am taking this vault.', 'Deal your best hand.'],
+  playerName = 'Knave',
   artSrc = '',
   power = 14,
   wave = null,
   accent = '#d45064',
   passive = null,
   kickerLabel = null,
-  onFinish,
+  onChoose,
 } = {}) {
   const existing = document.getElementById('boss-cinematic-overlay');
   if (existing) existing.remove();
@@ -133,6 +135,10 @@ export function playBossEntranceCinematic({
 
   const kicker = kickerLabel || (wave ? `WAVE ${wave} BOSS · POWER ${power}` : `BOSS ENCOUNTER · POWER ${power}`);
   const safeUrl = String(artSrc || '').replaceAll('"', '%22').replaceAll("'", '%27');
+  const speaker = (playerName || '').trim() || 'Knave';
+  const choiceList = Array.isArray(choices) && choices.length >= 2
+    ? choices.slice(0, 2)
+    : ['Step aside. I am taking this vault.', 'Deal your best hand.'];
 
   overlay.innerHTML = `
     <div class="boss-cine-bar boss-cine-bar-top" aria-hidden="true"></div>
@@ -163,50 +169,140 @@ export function playBossEntranceCinematic({
               </div>`
             : ''
         }
-        <div class="boss-cine-actions">
-          <button type="button" class="primary-btn boss-cine-btn" data-boss-cine="close">
-            Face the Boss ›
-          </button>
-          <span class="boss-cine-hint">Tap anywhere to skip</span>
+        <div class="boss-cine-choices" role="group" aria-label="Choose your reply">
+          ${choiceList
+            .map(
+              (line, idx) => `
+              <button type="button" class="boss-dialogue-choice" data-boss-choice="${idx}">
+                <span class="boss-choice-speaker">${esc(speaker)}:</span>
+                <span class="boss-choice-text">“${esc(line)}”</span>
+              </button>
+            `
+            )
+            .join('')}
         </div>
       </div>
-      <div class="boss-cine-timer-bar" aria-hidden="true"><span></span></div>
     </div>
     <div class="boss-cine-bar boss-cine-bar-bottom" aria-hidden="true"></div>
   `;
 
   let closed = false;
-  let autoTimer = null;
-  const DURATION_MS = 4600;
 
+  const choose = (idx) => {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener('keydown', onKeyDown);
+    overlay.classList.remove('open');
+    overlay.classList.add('closing');
+    setTimeout(() => {
+      overlay.remove();
+      if (typeof onChoose === 'function') onChoose(idx);
+    }, 260);
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === '1' || e.key === 'Enter' || e.key === 'Escape') {
+      e.preventDefault();
+      choose(0);
+    } else if (e.key === '2') {
+      e.preventDefault();
+      choose(1);
+    }
+  };
+
+  document.addEventListener('keydown', onKeyDown);
+  overlay.querySelectorAll('[data-boss-choice]').forEach((btn) => {
+    btn.addEventListener('click', () => choose(Number(btn.dataset.bossChoice) || 0));
+  });
+
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => overlay.classList.add('open'));
+}
+
+/**
+ * Interactive Boss Defeat Callback Cut-In (NO auto-close timer).
+ * Directly answers the dialogue line the player chose when confronting the boss.
+ */
+export function playBossDefeatCinematic({
+  bossName = 'Dungeon Boss',
+  bossTitle = 'Vanquished',
+  playerName = 'Knave',
+  chosenLine = '',
+  defeatReply = 'Well fought…',
+  artSrc = '',
+  accent = '#eab95c',
+  continueLabel = 'Continue ›',
+  onFinish,
+} = {}) {
+  const existing = document.getElementById('boss-cinematic-overlay');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'boss-cinematic-overlay';
+  overlay.className = 'boss-cine-overlay is-defeat';
+  overlay.style.setProperty('--boss-accent', accent || '#eab95c');
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', `${bossName} Vanquished`);
+
+  const safeUrl = String(artSrc || '').replaceAll('"', '%22').replaceAll("'", '%27');
+  const speaker = (playerName || '').trim() || 'Knave';
+
+  overlay.innerHTML = `
+    <div class="boss-cine-bar boss-cine-bar-top" aria-hidden="true"></div>
+    <div class="boss-cine-stage">
+      <div class="boss-cine-art-wrap is-defeat-art">
+        <div
+          class="boss-cine-art"
+          role="img"
+          aria-label="${esc(bossName)}"
+          style="background-image:url('${safeUrl}')"
+        ></div>
+        <div class="boss-cine-vignette" aria-hidden="true"></div>
+      </div>
+      <div class="boss-cine-content">
+        <div class="boss-cine-kicker">${iconSvg('trophy', 'inline-ico')} BOSS VANQUISHED</div>
+        <h2 class="boss-cine-name">${esc(bossName)}</h2>
+        <div class="boss-cine-title">${esc(bossTitle)}</div>
+        ${
+          chosenLine
+            ? `<div class="boss-cine-echo"><strong>${esc(speaker)}:</strong> “${esc(chosenLine)}”</div>`
+            : ''
+        }
+        <p class="boss-cine-quote is-final-words">“${esc(defeatReply)}”</p>
+        <div class="boss-cine-actions">
+          <button type="button" class="primary-btn boss-cine-btn" data-boss-cine="close">
+            ${esc(continueLabel)}
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="boss-cine-bar boss-cine-bar-bottom" aria-hidden="true"></div>
+  `;
+
+  let closed = false;
   const close = () => {
     if (closed) return;
     closed = true;
-    clearTimeout(autoTimer);
     document.removeEventListener('keydown', onKeyDown);
     overlay.classList.remove('open');
     overlay.classList.add('closing');
     setTimeout(() => {
       overlay.remove();
       if (typeof onFinish === 'function') onFinish();
-    }, 280);
+    }, 260);
   };
 
   const onKeyDown = (e) => {
-    if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') {
+    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       close();
     }
   };
 
   document.addEventListener('keydown', onKeyDown);
-  overlay.addEventListener('click', close);
-  overlay.querySelector('[data-boss-cine="close"]')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    close();
-  });
+  overlay.querySelector('[data-boss-cine="close"]')?.addEventListener('click', close);
 
   document.body.appendChild(overlay);
   requestAnimationFrame(() => overlay.classList.add('open'));
-  autoTimer = setTimeout(close, DURATION_MS);
 }

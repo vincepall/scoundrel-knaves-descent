@@ -12,6 +12,8 @@ export const MAX_SAVE_SLOTS = 3;
 export function getDefaultProfile() {
   return {
     version: 1,
+    playerName: '',
+    vesperGreeted: false,
     dungeonsCleared: 0,
     clearedDungeonIds: [],
     bossesDefeated: [],

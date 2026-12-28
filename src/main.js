@@ -26,7 +26,8 @@ import {
   ensureWeeklyBountiesState,
   evaluateWeeklyBounties,
 } from './data/endgame.js';
-import { playStoryCinematic, playBossEntranceCinematic } from './ui/cinematic.js';
+import { playStoryCinematic, playBossEntranceCinematic, playBossDefeatCinematic } from './ui/cinematic.js';
+import { getBossDialogue, resolveDialogue } from './data/bossDialogues.js';
 import {
   createNewRun,
   generateRandomSeed,
@@ -108,6 +109,7 @@ import {
   renderContractsModal,
   renderCareerStatsModal,
   renderBackupModal,
+  renderVesperModal,
 } from './ui/modals.js';
 import { esc } from './ui/domUtils.js';
 
@@ -863,7 +865,7 @@ function triggerBossEntrance(bossCard, run) {
     ? DUNGEONS.find((d) => d.boss && d.boss.id === bossCard.bossId)
     : null;
   const currentDungeon = getDungeonById(run.dungeonId);
-  const quote =
+  const fallbackQuote =
     bossCard.bossQuote ||
     matchedDungeon?.boss?.quote ||
     run.boss?.quote ||
@@ -875,17 +877,29 @@ function triggerBossEntrance(bossCard, run) {
     'Dungeon Sovereign';
   const accent = matchedDungeon?.accent || currentDungeon?.accent || '#d45064';
   const passive = getActiveRoomBossPassive(run);
+  const playerName = (appState.profile.playerName || '').trim() || 'Knave';
+  const dialogue = getBossDialogue(bossCard.bossId, bossCard.bossName, fallbackQuote);
 
   if (appState.profile.bossCinematicsEnabled !== false) {
+    fx.setOverlayPaused(true);
     playBossEntranceCinematic({
       bossName: bossCard.bossName || 'Dungeon Boss',
       bossTitle: title,
-      quote,
+      quote: resolveDialogue(dialogue.intro, playerName),
+      choices: dialogue.choices.map((line) => resolveDialogue(line, playerName)),
+      playerName,
       artSrc,
       power: bossCard.value,
       wave: run.isEndless ? run.wave || 1 : null,
       accent,
       passive,
+      onChoose: (choiceIdx) => {
+        run.bossDialogueChoice = choiceIdx;
+        run.bossDialogueBossId = bossCard.bossId || null;
+        saveLastPlayed(run);
+        playSfx('card', appState.profile.soundEnabled);
+        if (!appState.openModal) fx.setOverlayPaused(false);
+      },
     });
     return;
   }
@@ -898,7 +912,7 @@ function triggerBossEntrance(bossCard, run) {
         <div class="boss-entrance-kicker">${iconSvg('crown', 'inline-ico')} BOSS ENCOUNTER</div>
         <div class="boss-entrance-name">${esc(bossCard.bossName || 'Dungeon Boss')}</div>
         <div class="boss-entrance-title">${esc(title)}</div>
-        <div class="boss-entrance-quote">“${esc(quote)}”</div>
+        <div class="boss-entrance-quote">“${esc(resolveDialogue(dialogue.intro, playerName))}”</div>
         ${
           passive
             ? `<div class="boss-entrance-passive">${iconSvg('sparkle', 'inline-ico')} <strong>${esc(passive.name)}:</strong> ${esc(passive.summary)}</div>`
@@ -912,6 +926,44 @@ function triggerBossEntrance(bossCard, run) {
   bossBannerTimer = setTimeout(() => {
     dom.bossEntrance.classList.remove('show');
   }, 3000);
+}
+
+function triggerBossDefeatCinematic(bossCard, run, onDone) {
+  const artSrc = getCardArtPath(bossCard);
+  const matchedDungeon = bossCard.bossId
+    ? DUNGEONS.find((d) => d.boss && d.boss.id === bossCard.bossId)
+    : null;
+  const currentDungeon = getDungeonById(run.dungeonId);
+  const title =
+    bossCard.bossTitle ||
+    matchedDungeon?.boss?.title ||
+    run.boss?.title ||
+    'Dungeon Sovereign';
+  const accent = matchedDungeon?.accent || currentDungeon?.accent || '#eab95c';
+  const playerName = (appState.profile.playerName || '').trim() || 'Knave';
+  const dialogue = getBossDialogue(bossCard.bossId, bossCard.bossName, bossCard.bossQuote);
+  const idx =
+    run.bossDialogueBossId === (bossCard.bossId || null) && typeof run.bossDialogueChoice === 'number'
+      ? run.bossDialogueChoice
+      : 0;
+  const chosenLine = resolveDialogue(dialogue.choices[idx] || dialogue.choices[0], playerName);
+  const defeatReply = resolveDialogue(dialogue.defeatReplies[idx] || dialogue.defeatReplies[0], playerName);
+
+  fx.setOverlayPaused(true);
+  playBossDefeatCinematic({
+    bossName: bossCard.bossName || 'Dungeon Boss',
+    bossTitle: title,
+    playerName,
+    chosenLine,
+    defeatReply,
+    artSrc,
+    accent,
+    continueLabel: run.status === 'won' ? 'Claim Victory ›' : 'Continue Descent ›',
+    onFinish: () => {
+      if (!appState.openModal) fx.setOverlayPaused(false);
+      if (typeof onDone === 'function') onDone();
+    },
+  });
 }
 
 function handleUndo() {
@@ -1122,6 +1174,20 @@ function executeCard(cardId, options) {
   }
 
   renderGameTable();
+
+  const bossSlainNow =
+    (ev?.type === 'combat-weapon' || ev?.type === 'combat-bare') &&
+    ev.isBoss &&
+    result.state.hp > 0;
+
+  if (bossSlainNow && appState.profile.bossCinematicsEnabled !== false) {
+    triggerBossDefeatCinematic(ev.card, result.state, () => {
+      if (result.state.status !== 'playing') {
+        handleRunFinished(result.state);
+      }
+    });
+    return;
+  }
 
   if (result.state.status !== 'playing') {
     handleRunFinished(result.state);
@@ -1573,6 +1639,11 @@ function renderPopupMenu() {
         <span>Bestiary &amp; Armory</span>
         <span class="menu-pill is-gold">${codexFoundCount}/${CODEX_ENTRIES.length}</span>
       </button>
+      <button type="button" class="popup-item" data-menu="vesper">
+        ${iconSvg('book', 'menu-ico')}
+        <span>Vesper’s Ledger (Quest)</span>
+        <span class="menu-pill is-gold">${esc((appState.profile.playerName || '').trim() || 'Set Name')}</span>
+      </button>
       <button type="button" class="popup-item" data-menu="story">
         ${iconSvg('crown', 'menu-ico')}
         <span>Story &amp; Lore</span>
@@ -1678,6 +1749,11 @@ function renderPopupMenu() {
         <span class="menu-pill ${appState.profile.batterySaver ? 'is-on' : ''}">${appState.profile.batterySaver ? 'On' : 'Off'}</span>
       </button>
       <div class="popup-divider"></div>
+      <button type="button" class="popup-item" data-menu="vesper">
+        ${iconSvg('book', 'menu-ico')}
+        <span>Knave Name</span>
+        <span class="menu-pill is-gold">${esc((appState.profile.playerName || '').trim() || 'Knave')}</span>
+      </button>
       <button type="button" class="popup-item" data-menu="backup">
         ${iconSvg('save', 'menu-ico')}
         <span>Backup &amp; Transfer</span>
@@ -1785,6 +1861,11 @@ function renderPopupMenu() {
       if (action === 'backup') {
         setMenuOpen(false);
         openBackupModal();
+        return;
+      }
+      if (action === 'vesper') {
+        toggleMenu(false);
+        openVesperModal(false);
         return;
       }
       if (action === 'story') {
@@ -2637,8 +2718,31 @@ function openNewGameConfirmModal() {
           try {
             window.localStorage.setItem('scroundrel_intro_seen_v1', '1');
           } catch {}
+          openVesperModal(true);
         },
       });
+    });
+  });
+}
+
+function openVesperModal(isFirstGreeting = false) {
+  openModal('vesper', isFirstGreeting ? 'Vesper, Keeper of the Ledger' : 'Vesper’s Ledger & Quest', () => {
+    renderVesperModal({
+      bodyEl: dom.modalBody,
+      profile: appState.profile,
+      isFirstGreeting,
+      onSaveName: (name) => {
+        appState.profile.playerName = name;
+        appState.profile.vesperGreeted = true;
+        saveProfile(appState.profile);
+        closeModal();
+        showToast(name ? `Inked in the Ledger as ${name}!` : 'Remaining nameless as Knave.');
+      },
+      onClose: () => {
+        appState.profile.vesperGreeted = true;
+        saveProfile(appState.profile);
+        closeModal();
+      },
     });
   });
 }
@@ -2751,7 +2855,8 @@ function wireAndroidBackButton() {
     // 1. Close fullscreen Intro / Chapter 2 / Boss Entrance Cinematic if playing
     const bossCine = document.getElementById('boss-cinematic-overlay');
     if (bossCine) {
-      bossCine.click();
+      const dismissBtn = bossCine.querySelector('[data-boss-cine="close"]') || bossCine.querySelector('[data-boss-choice="0"]');
+      dismissBtn?.click();
       pushGuard();
       return;
     }
@@ -2991,6 +3096,13 @@ function boot() {
   } else {
     appState.activeRun = last;
     setView('map');
+    if (!appState.profile.vesperGreeted && !(appState.profile.playerName || '').trim()) {
+      setTimeout(() => {
+        if (appState.view === 'map' && !appState.openModal) {
+          openVesperModal(true);
+        }
+      }, 360);
+    }
   }
 
   registerServiceWorker();
