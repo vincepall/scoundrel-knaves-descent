@@ -1371,7 +1371,7 @@ body {
   overflow: hidden;
   transform-style: preserve-3d;
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
-  animation: cardDeal 0.3s cubic-bezier(0.22, 1, 0.36, 1) both, cardBreathe 5.5s ease-in-out infinite;
+  animation: cardDeal 0.34s cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) both, cardBreathe 5.5s ease-in-out infinite;
 }
 
 .play-card:nth-child(2) {
@@ -2819,11 +2819,11 @@ body[data-deck="borderless-canvas"] .play-card {
 @keyframes cardDeal {
   from {
     opacity: 0;
-    transform: translateY(18px) scale(0.92) rotateX(-12deg);
+    transform: translate3d(0, -18px, 0) scale(0.93) rotate(-1.5deg);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1) rotateX(0deg);
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
   }
 }
 
@@ -6352,6 +6352,10 @@ body[data-deck="borderless-canvas"] .play-card {
 
 .hud-panel.pulse-heal .hp-bar-fill {
   animation: healBarGlow 0.55s ease-out;
+}
+
+.hud-panel.pulse-weapon .hud-weapon-box {
+  animation: healBarGlow 0.48s ease-out;
 }
 
 @keyframes carryoverSlide {

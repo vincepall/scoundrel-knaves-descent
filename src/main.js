@@ -641,10 +641,13 @@ function renderGameTable() {
       const pulseWep = isTutCard && coach.highlightAction === 'weapon';
       const pulseBare = isTutCard && coach.highlightAction === 'barehanded';
 
+      const dealDelayStyle = carryoverCls ? '' : `style="--deal-delay:${i * 55}ms"`;
+
       slotsHtml.push(`
         <div
           class="play-card type-monster ${rarityCardCls} ${carryoverCls}"
           data-card-id="${esc(card.id)}"
+          ${dealDelayStyle}
         >
           <div class="card-scene-wrap">
             ${getCardArtSvg(card)}
@@ -718,12 +721,14 @@ function renderGameTable() {
       }
 
       const carryoverCls = run.carryoverCardId === card.id ? 'is-carryover' : '';
+      const dealDelayStyle = carryoverCls ? '' : `style="--deal-delay:${i * 55}ms"`;
       slotsHtml.push(`
         <button
           type="button"
           class="play-card type-${card.type} ${isTutCard ? 'tutorial-pulse' : ''} ${carryoverCls}"
           data-card-id="${esc(card.id)}"
           data-mode="single"
+          ${dealDelayStyle}
           aria-label="${esc(cardName)} ${esc(displayRank)} ${esc(card.suit)}"
         >
           <div class="card-scene-wrap">
@@ -900,7 +905,7 @@ function updateSlideFleeState(fleeAllowed, run) {
 let bossBannerTimer = null;
 function triggerBossEntrance(bossCard, run) {
   playSfx('boss', appState.profile.soundEnabled);
-  triggerHaptic([40, 60, 80], appState.profile.hapticsEnabled);
+  triggerHaptic([45, 55, 75], appState.profile.hapticsEnabled);
   const artSrc = getCardArtPath(bossCard);
   const matchedDungeon = bossCard.bossId
     ? DUNGEONS.find((d) => d.boss && d.boss.id === bossCard.bossId)
@@ -1202,12 +1207,13 @@ function executeCard(cardId, options) {
     spawnFloatingCallout(x, y, 'REFORGED!', 'weapon');
   } else if (ev?.type === 'weapon') {
     playSfx('weapon', appState.profile.soundEnabled);
-    triggerHaptic(12, appState.profile.hapticsEnabled);
+    triggerHaptic(22, appState.profile.hapticsEnabled);
+    pulseWeapon();
     fx.spawnBurst(x, y, 'weapon');
     spawnFloatingCallout(x, y, `DEF/ATK ${ev.card.value}`, 'weapon');
   } else if (ev?.type === 'potion') {
     playSfx('potion', appState.profile.soundEnabled);
-    triggerHaptic(15, appState.profile.hapticsEnabled);
+    triggerHaptic(24, appState.profile.hapticsEnabled);
     fx.spawnBurst(x, y, 'potion');
     if (ev.deltaHp > 0) pulseHeal();
     spawnFloatingCallout(x, y, ev.deltaHp > 0 ? `+${ev.deltaHp} HP` : 'FULL HP', 'heal');
@@ -1224,7 +1230,7 @@ function executeCard(cardId, options) {
       pulseDamage(ev.damage >= 8 || ev.isBoss);
       spawnFloatingCallout(x, y, `-${ev.damage} HP${ptsTag}`, 'dmg');
     } else {
-      triggerHaptic(18, appState.profile.hapticsEnabled);
+      triggerHaptic(24, appState.profile.hapticsEnabled);
       spawnFloatingCallout(x, y, ev.vampHeal > 0 ? 'SLAIN · +1 HP!' : `SLAIN!${ptsTag}`, 'safe');
       if (ev.vampHeal > 0) pulseHeal();
     }
@@ -1327,8 +1333,9 @@ function bankPendingBestiaryKills(runState) {
 let heavyHitTimer = null;
 let hudShakeTimer = null;
 let hudHealTimer = null;
+let hudWeaponTimer = null;
 function pulseDamage(heavy = false) {
-  triggerHaptic(heavy ? [40, 35, 50] : [28, 30, 28], appState.profile.hapticsEnabled);
+  triggerHaptic(heavy ? [42, 35, 55] : [30, 28, 30], appState.profile.hapticsEnabled);
   dom.hudPanel.classList.remove('shake-hit');
   void dom.hudPanel.offsetWidth;
   dom.hudPanel.classList.add('shake-hit');
@@ -1355,6 +1362,16 @@ function pulseHeal() {
   hudHealTimer = setTimeout(() => {
     dom.hudPanel?.classList.remove('pulse-heal');
   }, 650);
+}
+
+function pulseWeapon() {
+  dom.hudPanel.classList.remove('pulse-weapon');
+  void dom.hudPanel.offsetWidth;
+  dom.hudPanel.classList.add('pulse-weapon');
+  clearTimeout(hudWeaponTimer);
+  hudWeaponTimer = setTimeout(() => {
+    dom.hudPanel?.classList.remove('pulse-weapon');
+  }, 520);
 }
 
 function animateCardsToDeck(onDone) {
@@ -1850,6 +1867,11 @@ function renderPopupMenu() {
         <span>Background Music</span>
         <span class="menu-pill ${musicOn ? 'is-on' : ''}">${musicOn ? 'On' : 'Off'}</span>
       </button>
+      <button type="button" class="popup-item popup-toggle" data-menu="haptics">
+        ${iconSvg('fist', 'menu-ico')}
+        <span>Haptic Rumble</span>
+        <span class="menu-pill ${appState.profile.hapticsEnabled !== false ? 'is-on' : ''}">${appState.profile.hapticsEnabled !== false ? 'On' : 'Off'}</span>
+      </button>
       <div class="popup-divider"></div>
       <button type="button" class="popup-item popup-toggle" data-menu="allow-undo">
         ${iconSvg('undo', 'menu-ico')}
@@ -2074,6 +2096,20 @@ function renderPopupMenu() {
         else stopBackgroundMusic();
         renderPopupMenu();
         showToast(appState.profile.musicEnabled ? 'Music On' : 'Music Muted');
+        return;
+      }
+      if (action === 'haptics') {
+        appState.profile.hapticsEnabled = appState.profile.hapticsEnabled === false;
+        saveProfile(appState.profile);
+        if (appState.profile.hapticsEnabled) {
+          triggerHaptic(32, true);
+        }
+        renderPopupMenu();
+        showToast(
+          appState.profile.hapticsEnabled
+            ? 'Haptic Rumble On (requires device vibration enabled)'
+            : 'Haptic Rumble Off'
+        );
         return;
       }
       if (action === 'quicksave') {

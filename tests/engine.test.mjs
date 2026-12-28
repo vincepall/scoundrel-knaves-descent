@@ -236,7 +236,12 @@ test('cosmetic and dungeon unlocks progress accurately', () => {
   assert.equal(CARD_DECKS.filter((d) => isUnlocked(d.unlock, fresh)).length, 3);
   assert.equal(BACKGROUNDS.filter((b) => isUnlocked(b.unlock, fresh)).length, 2);
   assert.equal(HUD_THEMES.filter((h) => isUnlocked(h.unlock, fresh)).length, 2);
-  assert.equal(DUNGEONS.filter((d) => isUnlocked(d.unlock, fresh)).length, 7);
+  // Fresh profile: Proving Grounds, Whispering Crypt, and The Unbound Rift are open (4 outer Seal vaults unlock after clearing Crypt)
+  assert.equal(DUNGEONS.filter((d) => isUnlocked(d.unlock, fresh)).length, 3);
+  assert.equal(
+    DUNGEONS.filter((d) => isUnlocked(d.unlock, { ...fresh, dungeonsCleared: 1 })).length,
+    7
+  );
 
   const veteran = {
     dungeonsCleared: 5,
