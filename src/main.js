@@ -1487,7 +1487,7 @@ function handleRunFinished(runState) {
   if (goldEarned > 0) {
     appState.profile.gold = (appState.profile.gold || 0) + goldEarned;
     if (runState.status === 'won') {
-      setTimeout(() => showToast(`+${goldEarned} Gold added to Vesper’s Vault!`), 650);
+      setTimeout(() => showToast(`+${goldEarned} Gold earned for Vesper’s Shop!`), 650);
     }
   }
   const newContracts = evaluateContracts(appState.profile, runState, dungeonObj);
@@ -1500,7 +1500,7 @@ function handleRunFinished(runState) {
   const defeatProgressLines = [];
   if (runState.status !== 'won' && !dungeonObj?.isTutorial) {
     if (goldEarned > 0) {
-      defeatProgressLines.push(`+${goldEarned} Gold earned for Vesper’s Vault (${(appState.profile.gold || 0).toLocaleString()} Gold total)`);
+      defeatProgressLines.push(`+${goldEarned} Gold earned for Vesper’s Shop (${(appState.profile.gold || 0).toLocaleString()} Gold total)`);
     }
     for (const prog of weeklyResult.progressed || []) {
       defeatProgressLines.push(`Weekly Bounty — ${prog.bounty.name}: ${prog.current}/${prog.target}`);
@@ -3039,7 +3039,7 @@ function openBoonVaultModal(onBackToVesper = null) {
         appState.profile.unlockedBoons.push(boon.id);
         saveProfile(appState.profile);
         playSfx('unlock', appState.profile.soundEnabled);
-        showToast(`Unlocked Shrine Boon: ${boon.name}!`);
+        showToast(`Unlocked Shrine Buff: ${boon.name}!`);
         render();
       },
       onBuyUpgrade: (upId) => {
@@ -3069,7 +3069,7 @@ function openBoonVaultModal(onBackToVesper = null) {
       },
     });
   };
-  openModal('boon-vault', 'Vesper’s Gold Vault', render);
+  openModal('boon-vault', 'Vesper’s Shop', render);
 }
 
 function openStoryModal() {

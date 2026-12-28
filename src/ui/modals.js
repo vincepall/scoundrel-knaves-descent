@@ -1600,26 +1600,48 @@ export function renderVesperModal({
       </button>
     `;
   } else {
+    const shopLines = [
+      `Show me what you have for sale (${goldBalance.toLocaleString()} Gold).`,
+      `Got any wares for a weary scoundrel? (${goldBalance.toLocaleString()} Gold)`,
+      `Let’s see what’s in your satchel today (${goldBalance.toLocaleString()} Gold).`,
+      `I’ve got coin to burn—open the shop (${goldBalance.toLocaleString()} Gold).`,
+    ];
+    const journalLines = [
+      `Show me our Pinned Chronicles (${pinnedCount}/10).`,
+      `Let me read back our Pinned Chronicles (${pinnedCount}/10).`,
+      `Pull out the red-thread Chronicles (${pinnedCount}/10).`,
+    ];
+    const codexLines = [
+      'Let me study the Bestiary & Armory.',
+      'Open the Bestiary—I want to check the monsters.',
+      'Show me what we’ve catalogued in the Bestiary.',
+    ];
+    const farewellLines = [
+      'I’m heading back into the vaults.',
+      'Keep the ink warm—I’ve got dungeons to clear.',
+      'Back to the cards. Watch the crossroads, Vesper.',
+    ];
+    const vIdx = Math.abs(Number(visitSeed || 0));
     choicesHtml = `
       <button type="button" class="boss-dialogue-choice" data-vesper="boon-vault">
         <span class="boss-choice-num">1.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
-          <span class="boss-choice-text">“Open the Gold Vault &amp; Provisions (${goldBalance.toLocaleString()} Gold).”</span>
+          <span class="boss-choice-text">“${esc(shopLines[vIdx % shopLines.length])}”</span>
         </span>
       </button>
       <button type="button" class="boss-dialogue-choice" data-vesper="pinned-journals">
         <span class="boss-choice-num">2.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
-          <span class="boss-choice-text">“Show me our Pinned Chronicles (${pinnedCount}/10).”</span>
+          <span class="boss-choice-text">“${esc(journalLines[vIdx % journalLines.length])}”</span>
         </span>
       </button>
       <button type="button" class="boss-dialogue-choice" data-vesper="codex">
         <span class="boss-choice-num">3.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
-          <span class="boss-choice-text">“Let me study the Bestiary &amp; Armory.”</span>
+          <span class="boss-choice-text">“${esc(codexLines[vIdx % codexLines.length])}”</span>
         </span>
       </button>
       <button type="button" class="boss-dialogue-choice" data-vesper="story">
@@ -1640,7 +1662,7 @@ export function renderVesperModal({
         <span class="boss-choice-num">6.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
-          <span class="boss-choice-text">“I’m heading back into the vaults.”</span>
+          <span class="boss-choice-text">“${esc(farewellLines[vIdx % farewellLines.length])}”</span>
         </span>
       </button>
     `;
@@ -1881,17 +1903,18 @@ export function renderBoonVaultModal({
         : ''
     }
     <div class="codex-summary">
-      <span>Your Treasury</span>
+      <span>Your Gold</span>
       <span class="codex-total">${gold.toLocaleString()} Gold</span>
     </div>
     <p class="vault-intro-note">
-      Every monster slain (even on Defeat) drops Gold. Stock up on next-run Provisions, unlock rare Sanctuary Boons, or tithe to Vesper’s Gilded Treasury. (Purist &amp; Daily Deals stay pure.)
+      Every monster slain (even on Defeat) drops Gold. Buy Next-Run Provisions, unlock new Shrine Buffs into your dungeon pool, or tithe for prestige. (Purist &amp; Daily Deals stay pure.)
     </p>
     <div class="vault-section-title">Next-Run Provisions (Consumed on Descent)</div>
     <div class="shrine-boon-list">${provisionRowsHtml}</div>
-    <div class="vault-section-title" style="margin-top:8px;">Tactical Ledger Conveniences</div>
+    <div class="vault-section-title" style="margin-top:8px;">Sanctuary Shrine Upgrades</div>
     <div class="shrine-boon-list">${upgradeRowsHtml}</div>
-    <div class="vault-section-title" style="margin-top:8px;">Sanctuary Shrine Boons (${SHRINE_BOONS.filter((b) => b.starter || unlockedSet.has(b.id)).length}/${SHRINE_BOONS.length} in pool)</div>
+    <div class="vault-section-title" style="margin-top:8px;">Sanctuary Shrine Buff Unlocks (${SHRINE_BOONS.filter((b) => b.starter || unlockedSet.has(b.id)).length}/${SHRINE_BOONS.length} in pool)</div>
+    <p class="vault-intro-note">Unlocks add these buffs permanently to the choices offered at Sanctuary Shrines inside dungeons.</p>
     <div class="shrine-boon-list">${boonRowsHtml}</div>
     <div class="vault-section-title" style="margin-top:8px;">Gilded Treasury (Prestige Rank)</div>
     <div class="vault-item-card">
