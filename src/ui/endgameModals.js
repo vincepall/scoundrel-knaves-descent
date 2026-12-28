@@ -1,5 +1,5 @@
 // Endgame Modals: Daily Deal + Calendar, Weekly Bounties, Knave Archetypes, Mastery Contracts & Career Stats
-import { getDungeonById } from '../data/catalog.js';
+import { DUNGEONS, getDungeonById } from '../data/catalog.js';
 import { CODEX_ENTRIES, getCodexRarity } from '../data/codexLore.js';
 import {
   ARCHETYPES,
@@ -156,16 +156,52 @@ export function renderWeeklyBountiesModal({ bodyEl, profile }) {
   `;
 }
 
-export function renderArchetypesModal({ bodyEl, profile, onSelectArchetype }) {
+export function renderArchetypesModal({ bodyEl, profile, selectedDungeonId = null, onSelectArchetype }) {
   const currentId = profile.selectedArchetype || 'scoundrel';
+  const selectedDungeon = selectedDungeonId ? getDungeonById(selectedDungeonId) : null;
+  const isTrackableDungeon = Boolean(selectedDungeon && !selectedDungeon.isTutorial && !selectedDungeon.isEndless);
+  const clearMap = profile.dungeonArchetypeClears && typeof profile.dungeonArchetypeClears === 'object'
+    ? profile.dungeonArchetypeClears
+    : {};
+  const dungeonClearedBy = isTrackableDungeon && Array.isArray(clearMap[selectedDungeon.id])
+    ? clearMap[selectedDungeon.id]
+    : [];
+  const campaignDungeons = DUNGEONS.filter((d) => !d.isTutorial && !d.isEndless);
+  const totalCampaign = campaignDungeons.length;
+
   const puristNote = profile.puristMode
     ? `<div class="music-muted-banner" role="status"><div class="music-muted-text">${iconSvg('shield', 'inline-ico')}<span>Purist Mode is active — class abilities are disabled until you switch back to Adventure Mode.</span></div></div>`
+    : '';
+
+  const dungeonBanner = isTrackableDungeon
+    ? `<div class="arch-dungeon-banner">
+         <div class="arch-dungeon-banner-left">
+           ${iconSvg(selectedDungeon.icon || 'crown', 'inline-ico')}
+           <span><strong>${esc(selectedDungeon.name)}</strong></span>
+         </div>
+         <span class="arch-dungeon-count">${dungeonClearedBy.length}/${ARCHETYPES.length} Classes Cleared</span>
+       </div>`
     : '';
 
   const listHtml = ARCHETYPES.map((arch) => {
     const unlocked = isArchetypeUnlocked(arch, profile);
     const selected = arch.id === currentId;
-    const won = (profile.archetypesWon || []).includes(arch.id);
+    const clearedThis = isTrackableDungeon && dungeonClearedBy.includes(arch.id);
+    const totalClearedByArch = campaignDungeons.filter(
+      (d) => Array.isArray(clearMap[d.id]) && clearMap[d.id].includes(arch.id)
+    ).length;
+
+    const clearBadge = isTrackableDungeon
+      ? `<div class="arch-clear-row">
+           <span class="arch-clear-tag ${clearedThis ? 'is-cleared' : ''}">
+             ${clearedThis ? `✓ Cleared ${esc(selectedDungeon.name)}` : `Not cleared: ${esc(selectedDungeon.name)}`}
+           </span>
+           <span class="arch-clear-tally">${totalClearedByArch}/${totalCampaign} Dungeons</span>
+         </div>`
+      : `<div class="arch-clear-row">
+           <span class="arch-clear-tally">${totalClearedByArch}/${totalCampaign} Campaign Dungeons Cleared</span>
+         </div>`;
+
     return `
       <button
         type="button"
@@ -177,12 +213,13 @@ export function renderArchetypesModal({ bodyEl, profile, onSelectArchetype }) {
         <div class="arch-body">
           <div class="arch-head">
             <strong>${esc(arch.name)}</strong>
-            <span class="arch-title">${esc(arch.title)}${won ? ' · ✓ Won' : ''}</span>
+            <span class="arch-title">${esc(arch.title)}</span>
           </div>
           ${
             unlocked
               ? `<div class="arch-pro">+ ${esc(arch.upside)}</div>
-                 <div class="arch-con">− ${esc(arch.downside)}</div>`
+                 <div class="arch-con">− ${esc(arch.downside)}</div>
+                 ${clearBadge}`
               : `<div class="arch-lock-txt">Unlock: ${esc(arch.unlock.label)}</div>`
           }
         </div>
@@ -195,6 +232,7 @@ export function renderArchetypesModal({ bodyEl, profile, onSelectArchetype }) {
 
   bodyEl.innerHTML = `
     ${puristNote}
+    ${dungeonBanner}
     <div class="arch-list">${listHtml}</div>
   `;
 

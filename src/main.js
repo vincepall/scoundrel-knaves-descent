@@ -1343,6 +1343,21 @@ function handleRunFinished(runState) {
         if (!appState.profile.archetypesWon.includes(runState.archetypeId)) {
           appState.profile.archetypesWon.push(runState.archetypeId);
         }
+        if (runState.dungeonId && !runState.isEndless) {
+          if (
+            !appState.profile.dungeonArchetypeClears ||
+            typeof appState.profile.dungeonArchetypeClears !== 'object'
+          ) {
+            appState.profile.dungeonArchetypeClears = {};
+          }
+          const list = Array.isArray(appState.profile.dungeonArchetypeClears[runState.dungeonId])
+            ? appState.profile.dungeonArchetypeClears[runState.dungeonId]
+            : [];
+          if (!list.includes(runState.archetypeId)) {
+            list.push(runState.archetypeId);
+          }
+          appState.profile.dungeonArchetypeClears[runState.dungeonId] = list;
+        }
       }
       if (runState.isDailyDeal && runState.dailyDateKey) {
         const shieldRes = recordDailyDealWin(appState.profile, runState.dailyDateKey, runState.score);
@@ -2495,6 +2510,7 @@ function openArchetypesModal() {
     renderArchetypesModal({
       bodyEl: dom.modalBody,
       profile: appState.profile,
+      selectedDungeonId: appState.selectedDungeonId,
       onSelectArchetype: (archId) => {
         appState.profile.selectedArchetype = archId;
         saveProfile(appState.profile);

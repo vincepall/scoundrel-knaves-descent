@@ -38,6 +38,7 @@ export function getDefaultProfile() {
     endlessLeaderboard: [],
     selectedArchetype: 'scoundrel',
     archetypesWon: [],
+    dungeonArchetypeClears: {},
     completedContracts: [],
     dailyDealsCompleted: [],
     dailyBestScores: {},
@@ -100,6 +101,12 @@ export function loadProfile() {
     endlessLeaderboard: Array.isArray(stored.endlessLeaderboard) ? stored.endlessLeaderboard : [],
     selectedArchetype: typeof stored.selectedArchetype === 'string' ? stored.selectedArchetype : 'scoundrel',
     archetypesWon: Array.isArray(stored.archetypesWon) ? stored.archetypesWon : [],
+    dungeonArchetypeClears:
+      stored.dungeonArchetypeClears &&
+      typeof stored.dungeonArchetypeClears === 'object' &&
+      !Array.isArray(stored.dungeonArchetypeClears)
+        ? stored.dungeonArchetypeClears
+        : {},
     completedContracts: Array.isArray(stored.completedContracts) ? stored.completedContracts : [],
     dailyDealsCompleted: Array.isArray(stored.dailyDealsCompleted) ? stored.dailyDealsCompleted : [],
     dailyBestScores:
