@@ -577,6 +577,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     fleeCount: 0,
     wastedPotions: 0,
     potionsDrankCount: 0,
+    potionHpHealed: 0,
     weaponsEquipped: 0,
     shrinesUsed: 0,
     weaponChain: 0,
@@ -865,6 +866,7 @@ export function resolveCard(state, cardId, options = {}) {
       deltaHp = next.hp - prevHp;
       next.potionsUsedThisRoom = usedSoFar + 1;
       next.potionsDrankCount = (next.potionsDrankCount || 0) + 1;
+      next.potionHpHealed = (next.potionHpHealed || 0) + Math.max(0, deltaHp);
       next.potionUsedThisRoom = next.potionsUsedThisRoom >= maxPotions;
       next.lastEvent = {
         type: 'potion',

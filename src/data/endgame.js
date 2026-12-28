@@ -288,12 +288,12 @@ export const MASTERY_CONTRACTS = [
   { id: 'c-no-flee', tier: 'adventurer', name: 'Stand Your Ground', desc: 'Win any Adventurer (or higher) dungeon without fleeing once.', reward: 'Frostbound Rune Deck' },
   { id: 'c-brink', tier: 'adventurer', name: 'On the Brink', desc: 'Win any dungeon with 3 HP or less remaining.', reward: 'Infernal Abyss HUD' },
   { id: 'c-giant-slayer', tier: 'adventurer', name: 'Giant Slayer', desc: 'Slay a Boss using a weapon of ATK 6 or lower.', reward: 'Sunscorched Relic Deck' },
-  { id: 'c-swift-delver', tier: 'adventurer', name: 'Swift Delver', desc: 'Win any Campaign dungeon in 14 encounters or fewer.' },
+  { id: 'c-swift-delver', tier: 'adventurer', name: 'Swift Delver', desc: 'Win any Campaign dungeon in 16 encounters or fewer.' },
   { id: 'c-steel-reserve', tier: 'adventurer', name: 'Steel Reserve', desc: 'Win a dungeon while holding a fresh weapon (MAX: ANY).' },
   { id: 'c-win-alchemist', tier: 'adventurer', name: "Alchemist's Apprentice", desc: 'Win any dungeon as The Alchemist.' },
   { id: 'c-win-brawler', tier: 'adventurer', name: "Brawler's Debut", desc: 'Win any dungeon as The Brawler.' },
   { id: 'c-two-masks', tier: 'adventurer', name: 'Face of Two Masks', desc: 'Win dungeons using 2 different Knave Archetypes.', reward: 'Sunscorched Sandstone Table' },
-  { id: 'c-potion-hoarder', tier: 'adventurer', name: 'Potion Hoarder', desc: 'Win an Adventurer (or higher) dungeon drinking 2 or fewer potions.' },
+  { id: 'c-potion-hoarder', tier: 'adventurer', name: 'Potion Hoarder', desc: 'Win an Adventurer (or higher) dungeon healing 15 HP or less from Potions.' },
   { id: 'c-high-roller', tier: 'adventurer', name: 'High Roller', desc: 'Score 2,500+ points in any Campaign dungeon.' },
   { id: 'c-codex-75', tier: 'adventurer', name: 'Bestiary Scholar', desc: 'Discover 75 entries in the Bestiary & Armory.' },
 
@@ -418,9 +418,9 @@ export function evaluateContracts(profile, runState, dungeon) {
       if (diffNum >= 2 && (runState.fleeCount || 0) === 0) grant('c-no-flee');
       if (runState.hp <= 3) grant('c-brink');
       if (runState.bossKilledWithWeaponAtk && runState.bossKilledWithWeaponAtk <= 6) grant('c-giant-slayer');
-      if (!runState.isEndless && (runState.roomNumber || 99) <= 14) grant('c-swift-delver');
+      if (!runState.isEndless && (runState.roomNumber || 99) <= 16) grant('c-swift-delver');
       if (runState.weapon && (!runState.weapon.slain || runState.weapon.slain.length === 0)) grant('c-steel-reserve');
-      if (diffNum >= 2 && (runState.potionsDrankCount || 0) <= 2) grant('c-potion-hoarder');
+      if (diffNum >= 2 && (runState.potionHpHealed || 0) <= 15) grant('c-potion-hoarder');
       if (!runState.isEndless && (runState.score || 0) >= 2500) grant('c-high-roller');
       if (!runState.isEndless && (runState.score || 0) >= 4000) grant('c-overkill');
       if (diffNum >= 3 && runState.hardcoreRun) grant('c-iron-hardcore');
@@ -493,7 +493,7 @@ export const WEEKLY_BOUNTY_SLOTS = {
     { id: 'wb-healthy-14', name: 'Unscathed', desc: 'Win any dungeon with 14+ HP remaining.', target: 1, unit: 'win' },
     { id: 'wb-no-flee', name: 'Hold the Line', desc: 'Win any dungeon without fleeing once.', target: 1, unit: 'win' },
     { id: 'wb-clean-win', name: 'Pure Alchemy', desc: 'Win any dungeon without wasting a 2nd potion.', target: 1, unit: 'win' },
-    { id: 'wb-swift-14', name: 'Speed Delver', desc: 'Win any Campaign dungeon in 14 encounters or fewer.', target: 1, unit: 'win' },
+    { id: 'wb-swift-14', name: 'Speed Delver', desc: 'Win any Campaign dungeon in 16 encounters or fewer.', target: 1, unit: 'win' },
     { id: 'wb-fresh-finish', name: 'Keen Edge', desc: 'Win any dungeon while holding a fresh weapon (MAX: ANY).', target: 1, unit: 'win' },
     { id: 'wb-score-2500', name: 'High Stakes', desc: 'Score 2,500+ points in a single run.', target: 1, unit: 'run' },
     { id: 'wb-brink-win', name: 'Edge of Death', desc: 'Win any dungeon with 5 HP or less remaining.', target: 1, unit: 'win' },
@@ -554,7 +554,7 @@ export function evaluateWeeklyBounties(profile, runState, dungeon, weekKey = get
       else if (b.id === 'wb-healthy-14' && won && (runState.hp || 0) >= 14) delta = 1;
       else if (b.id === 'wb-no-flee' && won && (runState.fleeCount || 0) === 0) delta = 1;
       else if (b.id === 'wb-clean-win' && won && (runState.wastedPotions || 0) === 0) delta = 1;
-      else if (b.id === 'wb-swift-14' && won && !runState.isEndless && (runState.roomNumber || 99) <= 14) delta = 1;
+      else if (b.id === 'wb-swift-14' && won && !runState.isEndless && (runState.roomNumber || 99) <= 16) delta = 1;
       else if (b.id === 'wb-fresh-finish' && won && runState.weapon && (runState.weapon.slain || []).length === 0) delta = 1;
       else if (b.id === 'wb-score-2500' && (runState.score || 0) >= 2500) delta = 1;
       else if (b.id === 'wb-brink-win' && won && (runState.hp || 99) <= 5) delta = 1;
