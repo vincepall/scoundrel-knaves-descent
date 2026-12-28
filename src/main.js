@@ -85,6 +85,7 @@ import {
   SOUNDTRACKS,
   getSoundtrackById,
   triggerHaptic,
+  isHapticsSupported,
 } from './game/audio.js';
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
@@ -1870,7 +1871,9 @@ function renderPopupMenu() {
       <button type="button" class="popup-item popup-toggle" data-menu="haptics">
         ${iconSvg('fist', 'menu-ico')}
         <span>Haptic Rumble</span>
-        <span class="menu-pill ${appState.profile.hapticsEnabled !== false ? 'is-on' : ''}">${appState.profile.hapticsEnabled !== false ? 'On' : 'Off'}</span>
+        <span class="menu-pill ${isHapticsSupported() && appState.profile.hapticsEnabled !== false ? 'is-on' : ''}">${
+          !isHapticsSupported() ? 'Unsupported' : appState.profile.hapticsEnabled !== false ? 'On' : 'Off'
+        }</span>
       </button>
       <div class="popup-divider"></div>
       <button type="button" class="popup-item popup-toggle" data-menu="allow-undo">
@@ -2099,16 +2102,23 @@ function renderPopupMenu() {
         return;
       }
       if (action === 'haptics') {
+        if (!isHapticsSupported()) {
+          showToast('Haptic Rumble is not supported by this browser/device.');
+          return;
+        }
         appState.profile.hapticsEnabled = appState.profile.hapticsEnabled === false;
         saveProfile(appState.profile);
+        let pulsed = false;
         if (appState.profile.hapticsEnabled) {
-          triggerHaptic(32, true);
+          pulsed = triggerHaptic(32, true);
         }
         renderPopupMenu();
         showToast(
-          appState.profile.hapticsEnabled
-            ? 'Haptic Rumble On (requires device vibration enabled)'
-            : 'Haptic Rumble Off'
+          !appState.profile.hapticsEnabled
+            ? 'Haptic Rumble Off'
+            : pulsed
+            ? 'Haptic Rumble On (check phone vibration settings if you felt nothing)'
+            : 'Haptic Rumble enabled, but your browser blocked vibration.'
         );
         return;
       }

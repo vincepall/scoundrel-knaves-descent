@@ -1348,13 +1348,18 @@ export function suspendAudio() {
   }
 }
 
+export function isHapticsSupported() {
+  return Boolean(typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function');
+}
+
 export function triggerHaptic(pattern, enabled = true) {
-  if (!enabled) return;
+  if (!enabled) return false;
   try {
-    if (navigator && typeof navigator.vibrate === 'function') {
-      navigator.vibrate(pattern);
+    if (isHapticsSupported()) {
+      return Boolean(navigator.vibrate(pattern));
     }
   } catch {
     // Ignore unsupported devices
   }
+  return false;
 }
