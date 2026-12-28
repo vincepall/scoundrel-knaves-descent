@@ -37,7 +37,13 @@ import {
   getVesperQuestStage,
   getVesperDynamicSpeech,
 } from '../data/bossDialogues.js';
-import { SHRINE_BOONS, VAULT_UPGRADES } from '../data/boons.js';
+import {
+  SHRINE_BOONS,
+  VAULT_UPGRADES,
+  RUN_PROVISIONS,
+  PATRON_TITHE_COST,
+  getPatronRank,
+} from '../data/boons.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
 
@@ -697,7 +703,7 @@ export function renderShrineModal({
   bodyEl,
   runState,
   boonOffers = [],
-  canReroll = false,
+  rerollsLeft = 0,
   onChoose,
   onRerollBoons,
 }) {
@@ -713,9 +719,9 @@ export function renderShrineModal({
           <div class="shrine-boon-head">
             <span>${iconSvg('sparkle', 'inline-ico')} Or Claim a Run Boon</span>
             ${
-              canReroll
+              rerollsLeft > 0
                 ? `<button type="button" class="shrine-reroll-btn" data-shrine-reroll>
-                     ${iconSvg('dice', 'inline-ico')} Reroll (1)
+                     ${iconSvg('dice', 'inline-ico')} Reroll (${rerollsLeft})
                    </button>`
                 : ''
             }
@@ -1512,7 +1518,7 @@ export function renderVesperModal({
   const offerTutorial =
     isFirstGreeting && !profile?.tutorialCompleted && (profile?.dungeonsCleared || 0) === 0;
   const pinnedCount = Array.isArray(profile?.pinnedJournals) ? profile.pinnedJournals.length : 0;
-  const inkBalance = Math.max(0, Number(profile?.ashenInk || 0));
+  const goldBalance = Math.max(0, Number(profile?.gold || 0));
   const showInput = isFirstGreeting || showNameEditor;
   const speechText = offerTutorial
     ? 'Another wakes at the Crossroads with a wax seal warm in their palm… Before you brave the vaults, let me guide your hand in the Proving Grounds—or descend straight into the Whispering Crypt to begin reclaiming the Five Seals. First, tell me your name before the ink dries.'
@@ -1599,7 +1605,7 @@ export function renderVesperModal({
         <span class="boss-choice-num">1.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
-          <span class="boss-choice-text">“Open the Ashen Ink Boon Vault (${inkBalance} Ink).”</span>
+          <span class="boss-choice-text">“Open the Gold Vault &amp; Provisions (${goldBalance.toLocaleString()} Gold).”</span>
         </span>
       </button>
       <button type="button" class="boss-dialogue-choice" data-vesper="pinned-journals">
@@ -1788,14 +1794,45 @@ export function renderPinnedJournalsModal({ bodyEl, pinnedJournals = [], onOpenJ
   });
 }
 
-export function renderBoonVaultModal({ bodyEl, profile, onBuyBoon, onBuyUpgrade, onBack }) {
-  const ink = Math.max(0, Number(profile?.ashenInk || 0));
+export function renderBoonVaultModal({
+  bodyEl,
+  profile,
+  onBuyBoon,
+  onBuyUpgrade,
+  onBuyProvision,
+  onBuyTithe,
+  onBack,
+}) {
+  const gold = Math.max(0, Number(profile?.gold || 0));
   const unlockedSet = new Set(Array.isArray(profile?.unlockedBoons) ? profile.unlockedBoons : []);
   const upgradeSet = new Set(Array.isArray(profile?.vaultUpgrades) ? profile.vaultUpgrades : []);
+  const provSet = new Set(Array.isArray(profile?.queuedProvisions) ? profile.queuedProvisions : []);
+  const patron = getPatronRank(profile?.patronTithes || 0);
+
+  const provisionRowsHtml = RUN_PROVISIONS.map((p) => {
+    const queued = provSet.has(p.id);
+    const canAfford = gold >= p.cost;
+    return `
+      <div class="vault-item-card ${queued ? 'is-owned' : ''}">
+        <span class="shrine-boon-ico">${iconSvg(p.icon || 'sparkle', 'btn-ico')}</span>
+        <div class="shrine-boon-body">
+          <strong>${esc(p.name)}</strong>
+          <small>${esc(p.desc)}</small>
+        </div>
+        ${
+          queued
+            ? `<span class="cosmetic-status status-equipped">Ready</span>`
+            : `<button type="button" class="metal-btn vault-buy-btn" data-buy-prov="${esc(p.id)}" ${canAfford ? '' : 'disabled'}>
+                 ${p.cost} G
+               </button>`
+        }
+      </div>
+    `;
+  }).join('');
 
   const boonRowsHtml = SHRINE_BOONS.map((b) => {
     const owned = b.starter || unlockedSet.has(b.id);
-    const canAfford = ink >= b.cost;
+    const canAfford = gold >= b.cost;
     return `
       <div class="vault-item-card ${owned ? 'is-owned' : ''}">
         <span class="shrine-boon-ico">${iconSvg(b.icon || 'sparkle', 'btn-ico')}</span>
@@ -1807,7 +1844,7 @@ export function renderBoonVaultModal({ bodyEl, profile, onBuyBoon, onBuyUpgrade,
           owned
             ? `<span class="cosmetic-status status-equipped">${b.starter ? 'Starter' : 'In Pool'}</span>`
             : `<button type="button" class="metal-btn vault-buy-btn" data-buy-boon="${esc(b.id)}" ${canAfford ? '' : 'disabled'}>
-                 ${b.cost} Ink
+                 ${b.cost} G
                </button>`
         }
       </div>
@@ -1816,7 +1853,7 @@ export function renderBoonVaultModal({ bodyEl, profile, onBuyBoon, onBuyUpgrade,
 
   const upgradeRowsHtml = VAULT_UPGRADES.map((u) => {
     const owned = upgradeSet.has(u.id);
-    const canAfford = ink >= u.cost;
+    const canAfford = gold >= u.cost;
     return `
       <div class="vault-item-card ${owned ? 'is-owned' : ''}">
         <span class="shrine-boon-ico">${iconSvg(u.icon || 'dice', 'btn-ico')}</span>
@@ -1828,7 +1865,7 @@ export function renderBoonVaultModal({ bodyEl, profile, onBuyBoon, onBuyUpgrade,
           owned
             ? `<span class="cosmetic-status status-equipped">Active</span>`
             : `<button type="button" class="metal-btn vault-buy-btn" data-buy-upgrade="${esc(u.id)}" ${canAfford ? '' : 'disabled'}>
-                 ${u.cost} Ink
+                 ${u.cost} G
                </button>`
         }
       </div>
@@ -1844,24 +1881,43 @@ export function renderBoonVaultModal({ bodyEl, profile, onBuyBoon, onBuyUpgrade,
         : ''
     }
     <div class="codex-summary">
-      <span>Ashen Ink Balance</span>
-      <span class="codex-total">${ink.toLocaleString()} Ink</span>
+      <span>Your Treasury</span>
+      <span class="codex-total">${gold.toLocaleString()} Gold</span>
     </div>
     <p class="vault-intro-note">
-      Every monster slain (even on Defeat) yields Ashen Ink. Unlock new Boons into your Sanctuary Shrine pool for Campaign &amp; Unbound Rift runs (Purist &amp; Daily Deals remain pure).
+      Every monster slain (even on Defeat) drops Gold. Stock up on next-run Provisions, unlock rare Sanctuary Boons, or tithe to Vesper’s Gilded Treasury. (Purist &amp; Daily Deals stay pure.)
     </p>
-    <div class="vault-section-title">Tactical Ledger Conveniences</div>
+    <div class="vault-section-title">Next-Run Provisions (Consumed on Descent)</div>
+    <div class="shrine-boon-list">${provisionRowsHtml}</div>
+    <div class="vault-section-title" style="margin-top:8px;">Tactical Ledger Conveniences</div>
     <div class="shrine-boon-list">${upgradeRowsHtml}</div>
     <div class="vault-section-title" style="margin-top:8px;">Sanctuary Shrine Boons (${SHRINE_BOONS.filter((b) => b.starter || unlockedSet.has(b.id)).length}/${SHRINE_BOONS.length} in pool)</div>
     <div class="shrine-boon-list">${boonRowsHtml}</div>
+    <div class="vault-section-title" style="margin-top:8px;">Gilded Treasury (Prestige Rank)</div>
+    <div class="vault-item-card">
+      <span class="shrine-boon-ico">${iconSvg('crown', 'btn-ico')}</span>
+      <div class="shrine-boon-body">
+        <strong>${esc(patron.title)} (Rank ${patron.level})</strong>
+        <small>Donate excess Gold to Vesper’s Ledger for eternal prestige in Knave’s Record.</small>
+      </div>
+      <button type="button" class="metal-btn vault-buy-btn" data-buy-tithe ${gold >= PATRON_TITHE_COST ? '' : 'disabled'}>
+        ${PATRON_TITHE_COST} G
+      </button>
+    </div>
   `;
 
   bodyEl.querySelector('[data-vault-back]')?.addEventListener('click', () => onBack && onBack());
+  bodyEl.querySelectorAll('[data-buy-prov]').forEach((btn) => {
+    btn.addEventListener('click', () => !btn.disabled && onBuyProvision && onBuyProvision(btn.dataset.buyProv));
+  });
   bodyEl.querySelectorAll('[data-buy-boon]').forEach((btn) => {
     btn.addEventListener('click', () => !btn.disabled && onBuyBoon && onBuyBoon(btn.dataset.buyBoon));
   });
   bodyEl.querySelectorAll('[data-buy-upgrade]').forEach((btn) => {
     btn.addEventListener('click', () => !btn.disabled && onBuyUpgrade && onBuyUpgrade(btn.dataset.buyUpgrade));
+  });
+  bodyEl.querySelector('[data-buy-tithe]')?.addEventListener('click', (e) => {
+    if (!e.currentTarget.disabled && onBuyTithe) onBuyTithe();
   });
 }
 

@@ -31,9 +31,12 @@ import { getBossDialogue, resolveDialogue, getVesperMilestoneId } from './data/b
 import {
   SHRINE_BOONS,
   VAULT_UPGRADES,
+  RUN_PROVISIONS,
+  PATRON_TITHE_COST,
+  getPatronRank,
   getBoonById,
   getUnlockedBoonIds,
-  calculateAshenInkReward,
+  calculateGoldReward,
 } from './data/boons.js';
 import {
   createNewRun,
@@ -336,6 +339,11 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
   appState.undoSnapshot = null;
   appState.musicOverride = null; // Every dungeon always starts with its default soundtrack!
   const chosenSeed = extraOptions.dailyDeal?.seed || seedInput || appState.pendingSeed || generateRandomSeed();
+  const isPureOrDaily = Boolean(extraOptions.dailyDeal || appState.profile.puristMode || dungeonId === 'tutorial-grounds');
+  const queuedProvs =
+    !isPureOrDaily && Array.isArray(appState.profile.queuedProvisions)
+      ? [...appState.profile.queuedProvisions]
+      : [];
   appState.activeRun = createNewRun(dungeonId, chosenSeed, {
     puristMode: !extraOptions.dailyDeal && Boolean(appState.profile.puristMode),
     endlessDifficulty: appState.endlessDifficulty,
@@ -346,7 +354,11 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
     boonPool: getUnlockedBoonIds(appState.profile),
     boonChoicesCount: (appState.profile.vaultUpgrades || []).includes('vault-3-choices') ? 3 : 2,
     boonRerollAvailable: (appState.profile.vaultUpgrades || []).includes('vault-reroll'),
+    provisions: queuedProvs,
   });
+  if (queuedProvs.length > 0) {
+    appState.profile.queuedProvisions = [];
+  }
   appState.pendingSeed = generateRandomSeed(); // Fresh seed ready for next visit to Map
   appState.profile.gamesPlayed = (appState.profile.gamesPlayed || 0) + 1;
   if (!appState.profile.archetypeRuns || typeof appState.profile.archetypeRuns !== 'object') {
@@ -1119,14 +1131,17 @@ function handleCardTap(cardId, mode = 'weapon') {
     playSfx('unlock', appState.profile.soundEnabled);
     const renderShrine = () => {
       const boonOffers = getShrineBoonOffers(run, run.boonRerollCount || 0);
+      const rerollsLeft = Number(run.boonRerollsLeft ?? (run.boonRerollAvailable ? 1 : 0));
       renderShrineModal({
         bodyEl: dom.modalBody,
         runState: run,
         boonOffers,
-        canReroll: Boolean(run.boonRerollAvailable && boonOffers.length > 0),
+        rerollsLeft: boonOffers.length > 0 ? rerollsLeft : 0,
         onRerollBoons: () => {
-          if (!run.boonRerollAvailable) return;
-          run.boonRerollAvailable = false;
+          const left = Number(run.boonRerollsLeft ?? (run.boonRerollAvailable ? 1 : 0));
+          if (left <= 0) return;
+          run.boonRerollsLeft = left - 1;
+          run.boonRerollAvailable = run.boonRerollsLeft > 0;
           run.boonRerollCount = (run.boonRerollCount || 0) + 1;
           saveLastPlayed(run);
           playSfx('card', appState.profile.soundEnabled);
@@ -1465,11 +1480,11 @@ function handleRunFinished(runState) {
   appState.profile.lifetimeMonstersSlain =
     (appState.profile.lifetimeMonstersSlain || 0) + (runState.monstersSlain || 0);
   const dungeonObj = getDungeonById(runState.dungeonId);
-  const inkEarned = calculateAshenInkReward(runState);
-  if (inkEarned > 0) {
-    appState.profile.ashenInk = (appState.profile.ashenInk || 0) + inkEarned;
+  const goldEarned = calculateGoldReward(runState);
+  if (goldEarned > 0) {
+    appState.profile.gold = (appState.profile.gold || 0) + goldEarned;
     if (runState.status === 'won') {
-      setTimeout(() => showToast(`+${inkEarned} Ashen Ink added to Vesper’s Boon Vault!`), 650);
+      setTimeout(() => showToast(`+${goldEarned} Gold added to Vesper’s Vault!`), 650);
     }
   }
   const newContracts = evaluateContracts(appState.profile, runState, dungeonObj);
@@ -1481,8 +1496,8 @@ function handleRunFinished(runState) {
   // Build encouraging "Progress Saved" lines for Defeat modal
   const defeatProgressLines = [];
   if (runState.status !== 'won' && !dungeonObj?.isTutorial) {
-    if (inkEarned > 0) {
-      defeatProgressLines.push(`+${inkEarned} Ashen Ink earned for Vesper’s Boon Vault (${appState.profile.ashenInk} total)`);
+    if (goldEarned > 0) {
+      defeatProgressLines.push(`+${goldEarned} Gold earned for Vesper’s Vault (${(appState.profile.gold || 0).toLocaleString()} Gold total)`);
     }
     for (const prog of weeklyResult.progressed || []) {
       defeatProgressLines.push(`Weekly Bounty — ${prog.bounty.name}: ${prog.current}/${prog.target}`);
@@ -2996,14 +3011,28 @@ function openBoonVaultModal(onBackToVesper = null) {
       bodyEl: dom.modalBody,
       profile: appState.profile,
       onBack: onBackToVesper,
+      onBuyProvision: (provId) => {
+        const prov = RUN_PROVISIONS.find((p) => p.id === provId);
+        if (!prov) return;
+        const gold = Math.max(0, Number(appState.profile.gold || 0));
+        if (gold < prov.cost) return;
+        if (!Array.isArray(appState.profile.queuedProvisions)) appState.profile.queuedProvisions = [];
+        if (appState.profile.queuedProvisions.includes(prov.id)) return;
+        appState.profile.gold = gold - prov.cost;
+        appState.profile.queuedProvisions.push(prov.id);
+        saveProfile(appState.profile);
+        playSfx('unlock', appState.profile.soundEnabled);
+        showToast(`${prov.name} packed for your next descent!`);
+        render();
+      },
       onBuyBoon: (boonId) => {
         const boon = SHRINE_BOONS.find((b) => b.id === boonId);
         if (!boon) return;
-        const ink = Math.max(0, Number(appState.profile.ashenInk || 0));
-        if (ink < boon.cost) return;
+        const gold = Math.max(0, Number(appState.profile.gold || 0));
+        if (gold < boon.cost) return;
         if (!Array.isArray(appState.profile.unlockedBoons)) appState.profile.unlockedBoons = [];
         if (appState.profile.unlockedBoons.includes(boon.id)) return;
-        appState.profile.ashenInk = ink - boon.cost;
+        appState.profile.gold = gold - boon.cost;
         appState.profile.unlockedBoons.push(boon.id);
         saveProfile(appState.profile);
         playSfx('unlock', appState.profile.soundEnabled);
@@ -3013,20 +3042,31 @@ function openBoonVaultModal(onBackToVesper = null) {
       onBuyUpgrade: (upId) => {
         const up = VAULT_UPGRADES.find((u) => u.id === upId);
         if (!up) return;
-        const ink = Math.max(0, Number(appState.profile.ashenInk || 0));
-        if (ink < up.cost) return;
+        const gold = Math.max(0, Number(appState.profile.gold || 0));
+        if (gold < up.cost) return;
         if (!Array.isArray(appState.profile.vaultUpgrades)) appState.profile.vaultUpgrades = [];
         if (appState.profile.vaultUpgrades.includes(up.id)) return;
-        appState.profile.ashenInk = ink - up.cost;
+        appState.profile.gold = gold - up.cost;
         appState.profile.vaultUpgrades.push(up.id);
         saveProfile(appState.profile);
         playSfx('unlock', appState.profile.soundEnabled);
         showToast(`Unlocked ${up.name}!`);
         render();
       },
+      onBuyTithe: () => {
+        const gold = Math.max(0, Number(appState.profile.gold || 0));
+        if (gold < PATRON_TITHE_COST) return;
+        appState.profile.gold = gold - PATRON_TITHE_COST;
+        appState.profile.patronTithes = (appState.profile.patronTithes || 0) + 1;
+        saveProfile(appState.profile);
+        playSfx('unlock', appState.profile.soundEnabled);
+        const rank = getPatronRank(appState.profile.patronTithes);
+        showToast(`Tithed ${PATRON_TITHE_COST} Gold · ${rank.title} (Rank ${rank.level})!`);
+        render();
+      },
     });
   };
-  openModal('boon-vault', 'Ashen Ink Boon Vault', render);
+  openModal('boon-vault', 'Vesper’s Gold Vault', render);
 }
 
 function openStoryModal() {

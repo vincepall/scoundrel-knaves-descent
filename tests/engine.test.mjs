@@ -19,7 +19,7 @@ import {
   getShrineBoonOffers,
   MAX_HP,
 } from '../src/game/engine.js';
-import { SHRINE_BOONS, VAULT_UPGRADES, calculateAshenInkReward } from '../src/data/boons.js';
+import { SHRINE_BOONS, VAULT_UPGRADES, RUN_PROVISIONS, calculateGoldReward } from '../src/data/boons.js';
 import {
   DAILY_MODIFIERS,
   BOSS_PASSIVES,
@@ -508,9 +508,10 @@ test('daily deal overrides purist mode for global fairness and all assets/IDs ar
   );
   assertUnique(SHRINE_BOONS, 'SHRINE_BOONS');
   assertUnique(VAULT_UPGRADES, 'VAULT_UPGRADES');
+  assertUnique(RUN_PROVISIONS, 'RUN_PROVISIONS');
 });
 
-test('shrine boons, ashen ink rewards, and purist exclusion work accurately', () => {
+test('shrine boons, gold provisions, rewards, and purist exclusion work accurately', () => {
   const run = createNewRun('whispering-crypt', 'BOONTEST', {
     boonPool: SHRINE_BOONS.map((b) => b.id),
     boonChoicesCount: 3,
@@ -573,7 +574,14 @@ test('shrine boons, ashen ink rewards, and purist exclusion work accurately', ()
   assert.equal(survived.state.gritUsed, true);
   assert.equal(survived.state.status, 'playing');
 
-  // Ashen Ink rewards both Victory and Defeat
-  assert.equal(calculateAshenInkReward({ monstersSlain: 10, bossesSlainInRun: 0, bossDefeated: false, status: 'lost' }), 20);
-  assert.equal(calculateAshenInkReward({ monstersSlain: 20, bossesSlainInRun: 0, bossDefeated: true, status: 'won' }), 58);
+  // Gold rewards both Victory and Defeat + single-run Provisions apply cleanly outside Purist
+  assert.equal(calculateGoldReward({ monstersSlain: 10, bossesSlainInRun: 0, bossDefeated: false, status: 'lost' }), 20);
+  assert.equal(calculateGoldReward({ monstersSlain: 20, bossesSlainInRun: 0, bossDefeated: true, status: 'won' }), 67);
+  const provRun = createNewRun('whispering-crypt', 'PROV1', {
+    provisions: ['prov-tonic', 'prov-whetstone', 'prov-coin'],
+    boonRerollAvailable: true,
+  });
+  assert.equal(provRun.maxHp, 26); // 24 + 2 Tonic
+  assert.equal(provRun.weapon.card.value, 5); // 4 + 1 Whetstone
+  assert.equal(provRun.boonRerollsLeft, 2); // 1 Scribe's Reroll + 1 Fortune's Coin
 });

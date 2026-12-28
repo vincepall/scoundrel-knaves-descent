@@ -2,6 +2,7 @@
 import { DUNGEONS, getDungeonById } from '../data/catalog.js';
 import { CODEX_ENTRIES, getCodexRarity } from '../data/codexLore.js';
 import { STORY_SEALS } from '../data/storyLore.js';
+import { getPatronRank } from '../data/boons.js';
 import {
   ARCHETYPES,
   isArchetypeUnlocked,
@@ -392,6 +393,8 @@ export function renderCareerStatsModal({ bodyEl, profile }) {
       <div class="career-stat-box"><strong>${(profile.dailyDealsCompleted || []).length}</strong><span>Dailies Cleared</span></div>
       <div class="career-stat-box"><strong>${profile.weeklyCrowns || 0}</strong><span>Weekly Crowns</span></div>
       <div class="career-stat-box"><strong>${(profile.archetypesWon || []).length} / ${ARCHETYPES.length}</strong><span>Classes Won</span></div>
+      <div class="career-stat-box"><strong>${(profile.gold || 0).toLocaleString()} G</strong><span>Gold Treasury</span></div>
+      <div class="career-stat-box"><strong>${esc(getPatronRank(profile.patronTithes || 0).title)}</strong><span>Patron Rank ${profile.patronTithes || 0}</span></div>
       <div class="career-stat-box"><strong>${esc(favArch.name.replace(/^The /, ''))}</strong><span>Favorite Class</span></div>
     </div>
   `;

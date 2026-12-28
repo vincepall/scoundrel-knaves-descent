@@ -436,7 +436,15 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       ? options.dailyDeal.archetypeId || 'scoundrel'
       : options.archetypeId || 'scoundrel';
 
-  const bonusHp = relics?.bonusMaxHp || 0;
+  const provList =
+    !puristMode && !options.dailyDeal && !dungeon.isTutorial && Array.isArray(options.provisions)
+      ? options.provisions
+      : [];
+  const provHpBonus = provList.includes('prov-tonic') ? 2 : 0;
+  const provAtkBonus = provList.includes('prov-whetstone') ? 1 : 0;
+  const provRerolls = provList.includes('prov-coin') ? 1 : 0;
+
+  const bonusHp = (relics?.bonusMaxHp || 0) + provHpBonus;
   const archHpDelta = archetypeId === 'alchemist' ? -2 : archetypeId === 'gambler' ? -4 : 0;
   const dailyHpDelta = dailyMod?.maxHpDelta || 0;
   const baseMaxHp =
@@ -509,7 +517,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       : endlessPreset
       ? endlessPreset.starterWeaponAtk
       : dungeon.starterWeaponAtk || 0;
-  const bonusStarterAtk = relics?.bonusStarterAtk || 0;
+  const bonusStarterAtk = (relics?.bonusStarterAtk || 0) + provAtkBonus;
   const starterAtk =
     puristMode || archetypeId === 'brawler'
       ? 0
@@ -558,8 +566,10 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       ? [...options.boonPool]
       : getStarterBoonIds(),
     boonChoicesCount: !puristMode && !options.dailyDeal && options.boonChoicesCount === 3 ? 3 : 2,
-    boonRerollAvailable: Boolean(!puristMode && !options.dailyDeal && options.boonRerollAvailable),
+    boonRerollsLeft:
+      (!puristMode && !options.dailyDeal && options.boonRerollAvailable ? 1 : 0) + provRerolls,
     boonRerollCount: 0,
+    activeProvisions: provList,
     shadowstepUsed: false,
     gritUsed: false,
     isDailyDeal: Boolean(options.dailyDeal),

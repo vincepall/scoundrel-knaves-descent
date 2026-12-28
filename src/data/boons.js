@@ -1,4 +1,4 @@
-// Roguelite Shrine Boons & Vesper's Ashen Ink Boon Vault (Tightly Balanced, Variety-First)
+// Roguelite Shrine Boons, Gold Economy, Single-Run Provisions & Patron Treasury
 
 export const SHRINE_BOONS = [
   // 4 Starter Boons (available in Shrine pool from Run 1)
@@ -35,29 +35,29 @@ export const SHRINE_BOONS = [
     desc: 'Barehanded strikes take −2 less damage.',
   },
 
-  // 6 Unlockable Boons in Vesper's Ashen Ink Vault
-  {
-    id: 'boon-honed-floor',
-    name: 'Honed Floor',
-    icon: 'shield',
-    starter: false,
-    cost: 40,
-    desc: 'Equipped weapons never degrade below MAX 4.',
-  },
+  // 6 Unlockable Boons — tiered by power (Utility -> Survival -> Game-Changers)
   {
     id: 'boon-gilded-combo',
     name: 'Gilded Tempo',
     icon: 'trophy',
     starter: false,
-    cost: 45,
+    cost: 80,
     desc: 'Weapon Combo Chains grant +50% bonus points.',
+  },
+  {
+    id: 'boon-honed-floor',
+    name: 'Honed Floor',
+    icon: 'shield',
+    starter: false,
+    cost: 120,
+    desc: 'Equipped weapons never degrade below MAX 4.',
   },
   {
     id: 'boon-sovereign-chalice',
     name: 'Sovereign Chalice',
     icon: 'heart',
     starter: false,
-    cost: 50,
+    cost: 180,
     desc: 'Every Health Potion heals +2 extra HP.',
   },
   {
@@ -65,7 +65,7 @@ export const SHRINE_BOONS = [
     name: 'Boss-Bane Seal',
     icon: 'crown',
     starter: false,
-    cost: 55,
+    cost: 220,
     desc: 'Dungeon & Wave Bosses have −2 Power.',
   },
   {
@@ -73,7 +73,7 @@ export const SHRINE_BOONS = [
     name: 'Shadowstep Cloak',
     icon: 'flee',
     starter: false,
-    cost: 60,
+    cost: 280,
     desc: 'Once per run, you may Flee twice in a row.',
   },
   {
@@ -81,28 +81,64 @@ export const SHRINE_BOONS = [
     name: 'Scoundrel’s Grit',
     icon: 'flame',
     starter: false,
-    cost: 70,
+    cost: 350,
     desc: 'Once per run, survive a lethal blow at 1 HP.',
   },
 ];
 
-// Tactical Vault Conveniences (Variety & Agency — zero flat stat bloat)
+// Permanent Tactical Ledger Conveniences (Variety & Agency — zero stat bloat)
 export const VAULT_UPGRADES = [
   {
     id: 'vault-3-choices',
     name: 'Scribe’s Choice',
     icon: 'cards',
-    cost: 80,
+    cost: 250,
     desc: 'Sanctuary Shrines offer 3 Boon choices instead of 2.',
   },
   {
     id: 'vault-reroll',
     name: 'Scribe’s Reroll',
     icon: 'dice',
-    cost: 100,
+    cost: 320,
     desc: 'Reroll a Shrine’s Boon choices once per run.',
   },
 ];
+
+// Repeatable Single-Run Provisions (consumed on next Campaign / Endless run; disabled in Purist & Daily)
+export const RUN_PROVISIONS = [
+  {
+    id: 'prov-whetstone',
+    name: 'Whetstone Draught',
+    icon: 'sword',
+    cost: 60,
+    desc: 'Next run: +1 Starter Blade ATK (forges an ATK 2 blade if unarmed).',
+  },
+  {
+    id: 'prov-tonic',
+    name: 'Traveler’s Tonic',
+    icon: 'heart',
+    cost: 75,
+    desc: 'Next run: +2 Max HP for that descent.',
+  },
+  {
+    id: 'prov-coin',
+    name: 'Fortune’s Coin',
+    icon: 'dice',
+    cost: 90,
+    desc: 'Next run: +1 extra Shrine Boon Reroll.',
+  },
+];
+
+export const PATRON_TITHE_COST = 150;
+
+export function getPatronRank(titheCount = 0) {
+  const n = Math.max(0, Number(titheCount || 0));
+  if (n >= 20) return { title: 'Sovereign Arch-Patron', level: n };
+  if (n >= 10) return { title: 'Gilded Benefactor', level: n };
+  if (n >= 5) return { title: 'Keeper’s Patron', level: n };
+  if (n >= 1) return { title: 'Coin-Bearer', level: n };
+  return { title: 'Wanderer', level: 0 };
+}
 
 export function getBoonById(id) {
   return SHRINE_BOONS.find((b) => b.id === id) || null;
@@ -118,12 +154,12 @@ export function getStarterBoonIds() {
 }
 
 /**
- * Calculates Ashen Ink earned at the end of a run (even on Defeat!).
+ * Calculates Gold earned at the end of a run (even on Defeat!).
  */
-export function calculateAshenInkReward(runState) {
+export function calculateGoldReward(runState) {
   if (!runState || runState.isTutorial) return 0;
   const slain = Math.max(0, runState.monstersSlain || 0);
   const bosses = (runState.bossesSlainInRun || 0) + (!runState.isEndless && runState.bossDefeated ? 1 : 0);
-  const winBonus = runState.status === 'won' ? 10 : 0;
-  return slain * 2 + bosses * 8 + winBonus;
+  const winBonus = runState.status === 'won' ? 15 : 0;
+  return slain * 2 + bosses * 12 + winBonus;
 }
