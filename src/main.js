@@ -1234,6 +1234,7 @@ function bankPendingBestiaryKills(runState) {
   return { count, newlyGilded };
 }
 
+let heavyHitTimer = null;
 function pulseDamage(heavy = false) {
   triggerHaptic(heavy ? [40, 35, 50] : [28, 30, 28], appState.profile.hapticsEnabled);
   dom.hudPanel.classList.remove('shake-hit');
@@ -1243,6 +1244,10 @@ function pulseDamage(heavy = false) {
     dom.gameView.classList.remove('heavy-hit-flash');
     void dom.gameView.offsetWidth;
     dom.gameView.classList.add('heavy-hit-flash');
+    clearTimeout(heavyHitTimer);
+    heavyHitTimer = setTimeout(() => {
+      dom.gameView?.classList.remove('heavy-hit-flash');
+    }, 380);
   }
 }
 

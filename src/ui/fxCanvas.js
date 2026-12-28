@@ -7,6 +7,10 @@ const BG_PARTICLE_STYLES = {
   'sunken-abyss': { colors: ['#45e6dd', '#1ca8b8', '#9cf7f2'], count: 36, rise: -0.35, sway: 0.6, glow: true },
   'molten-forge': { colors: ['#ff6a1a', '#ffaa2b', '#ff3b1f'], count: 48, rise: -0.85, sway: 0.5, glow: true },
   'astral-void': { colors: ['#b99cff', '#70b7ff', '#ffe28a'], count: 44, rise: -0.08, sway: 0.2, glow: true },
+  'sunscorched-sands': { colors: ['#f2c265', '#d99a38', '#ffe6a8'], count: 32, rise: -0.22, sway: 0.55, glow: true },
+  'bloodmoon-cathedral': { colors: ['#e84a68', '#ff8599', '#a61c38'], count: 34, rise: -0.3, sway: 0.35, glow: true },
+  'frozen-cavern': { colors: ['#9be2ff', '#5cb8ff', '#e3f7ff'], count: 34, rise: 0.16, sway: 0.65, glow: true },
+  'emerald-overgrowth': { colors: ['#5fd188', '#a8f0c0', '#38a169'], count: 32, rise: -0.18, sway: 0.5, glow: true },
 };
 
 export class ScroundrelFX {
