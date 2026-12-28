@@ -7712,3 +7712,51 @@ body.battery-saver .boss-cine-overlay {
     padding: 8px 11px;
   }
 }
+
+/* Sanctuary Shrine Live Status Strip (HP / DEF-ATK / MAX) */
+.shrine-status-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.shrine-stat-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 6px;
+  border-radius: 9px;
+  border: 1px solid rgba(234, 185, 92, 0.34);
+  background: linear-gradient(180deg, rgba(30, 22, 36, 0.94), rgba(14, 10, 20, 0.98));
+  box-shadow: inset 0 1px 0 rgba(255, 232, 168, 0.14);
+}
+
+.shrine-stat-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #bfb09a;
+}
+
+.shrine-stat-lbl .inline-ico {
+  width: 11px;
+  height: 11px;
+  color: #eab95c;
+}
+
+.shrine-stat-val {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff3da;
+  font-variant-numeric: tabular-nums;
+}
+
+.shrine-stat-val.is-low {
+  color: #fda4af;
+}

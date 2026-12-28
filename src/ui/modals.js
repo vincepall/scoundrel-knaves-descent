@@ -9,7 +9,7 @@ import {
   isSoundtrackUnlocked,
   getSoundtrackUnlockText,
 } from '../data/catalog.js';
-import { getCardsRemainingCount } from '../game/engine.js';
+import { getCardsRemainingCount, getWeaponMaxTarget } from '../game/engine.js';
 import { SOUNDTRACKS, getSoundtrackById } from '../game/audio.js';
 import { getCardFlavorName } from './cardArt.js';
 import { CODEX_ENTRIES, getCodexRarity } from '../data/codexLore.js';
@@ -711,6 +711,15 @@ export function renderShrineModal({
   const nextAtk = hasWeapon ? Math.min(10, runState.weapon.card.value + 2) : 6;
   const weaponTitle = hasWeapon ? getCardFlavorName(runState.weapon.card) : 'Sanctuary Blade';
   const healAmt = Math.max(0, runState.maxHp - runState.hp);
+  const curBaseAtk = hasWeapon ? (runState.weapon.card.baseValue ?? runState.weapon.card.value) : 0;
+  const curAtkMod = hasWeapon ? runState.weapon.card.value - curBaseAtk : 0;
+  const maxTarget = hasWeapon ? getWeaponMaxTarget(runState.weapon, runState.archetypeId, runState) : null;
+  const maxLabel = !hasWeapon ? '—' : maxTarget === Infinity ? 'ANY' : maxTarget >= 2 ? `≤${maxTarget}` : '0';
+  const shieldVal = Math.max(0, Number(runState.overhealShield || 0));
+  const hpDisplay = `${runState.hp}${shieldVal > 0 ? `+${shieldVal}` : ''} / ${runState.maxHp}`;
+  const atkDisplay = hasWeapon
+    ? `${curBaseAtk}${curAtkMod > 0 ? ` +${curAtkMod}` : curAtkMod < 0 ? ` ${curAtkMod}` : ''}`
+    : 'Unarmed';
 
   const boonsHtml =
     Array.isArray(boonOffers) && boonOffers.length > 0
@@ -746,6 +755,21 @@ export function renderShrineModal({
       : '';
 
   bodyEl.innerHTML = `
+    <div class="shrine-status-strip" aria-label="Current Knave Status">
+      <div class="shrine-stat-cell">
+        <span class="shrine-stat-lbl">${iconSvg('heart', 'inline-ico')} Health</span>
+        <strong class="shrine-stat-val ${runState.hp <= Math.ceil(runState.maxHp * 0.4) ? 'is-low' : ''}">${esc(hpDisplay)}</strong>
+      </div>
+      <div class="shrine-stat-cell">
+        <span class="shrine-stat-lbl">${iconSvg('sword', 'inline-ico')} DEF/ATK</span>
+        <strong class="shrine-stat-val">${esc(atkDisplay)}</strong>
+      </div>
+      <div class="shrine-stat-cell">
+        <span class="shrine-stat-lbl">MAX</span>
+        <strong class="shrine-stat-val ${maxTarget !== null && maxTarget <= 4 ? 'is-low' : ''}">${esc(maxLabel)}</strong>
+      </div>
+    </div>
+
     <div class="defeat-banner-wrap" style="border-color: rgba(234, 185, 92, 0.55);">
       <img class="defeat-banner-img" src="./assets/art/shrine-0.webp" alt="Ancient Sanctuary Shrine" />
       <div class="defeat-banner-overlay">
