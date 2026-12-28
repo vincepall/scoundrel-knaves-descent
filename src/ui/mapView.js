@@ -283,9 +283,11 @@ export function renderMapView({
 
   if (!profile.puristMode && !selected.isTutorial) {
     chips.unshift(`
-      <button type="button" class="detail-chip is-gold" data-action="open-archetypes" title="Choose Knave Archetype">
+      <button type="button" class="detail-chip is-arch-picker" data-action="open-archetypes" title="Switch Knave Class">
         ${iconSvg(activeArch.icon, 'inline-ico')}
-        <span>${esc(activeArch.name.replace(/^The /, ''))}</span>
+        <span class="arch-picker-kicker">Class:</span>
+        <span class="arch-picker-name">${esc(activeArch.name.replace(/^The /, ''))}</span>
+        <span class="arch-picker-caret" aria-hidden="true">▾</span>
       </button>
     `);
   }
