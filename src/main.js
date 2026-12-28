@@ -2437,6 +2437,7 @@ function closeModal() {
   dom.modalBackdrop.classList.remove('open');
   dom.modalBackdrop.classList.remove('is-centered');
   dom.modalBody.classList.remove('is-pinned-layout');
+  dom.modalBody.classList.remove('has-scroll-fade');
   syncFxPause();
 }
 

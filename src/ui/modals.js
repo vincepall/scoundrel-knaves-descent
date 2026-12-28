@@ -1127,32 +1127,24 @@ export function renderResultModal({
     });
   }
 
-  // Show a clear scroll cue if the Result modal overflows vertically
+  // Subtle bottom fade-out mask whenever the Result modal has more content below
   if (typeof bodyEl._resultScrollCleanup === 'function') {
     bodyEl._resultScrollCleanup();
     bodyEl._resultScrollCleanup = null;
   }
+  bodyEl.classList.remove('has-scroll-fade');
   requestAnimationFrame(() => {
-    if (bodyEl.scrollHeight <= bodyEl.clientHeight + 20) return;
-    const cue = document.createElement('button');
-    cue.type = 'button';
-    cue.className = 'result-scroll-cue';
-    cue.textContent = '↓ Scroll for more';
-    cue.addEventListener('click', () => {
-      bodyEl.scrollTo({ top: bodyEl.scrollHeight, behavior: 'smooth' });
-    });
-    bodyEl.appendChild(cue);
-    const syncCue = () => {
-      if (!cue.isConnected) {
-        bodyEl.removeEventListener('scroll', syncCue);
-        return;
-      }
-      const nearBottom = bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 24;
-      cue.classList.toggle('is-hidden', nearBottom);
+    if (bodyEl.scrollHeight <= bodyEl.clientHeight + 16) return;
+    const syncFade = () => {
+      const nearBottom = bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 20;
+      bodyEl.classList.toggle('has-scroll-fade', !nearBottom);
     };
-    bodyEl.addEventListener('scroll', syncCue, { passive: true });
-    bodyEl._resultScrollCleanup = () => bodyEl.removeEventListener('scroll', syncCue);
-    syncCue();
+    bodyEl.addEventListener('scroll', syncFade, { passive: true });
+    bodyEl._resultScrollCleanup = () => {
+      bodyEl.removeEventListener('scroll', syncFade);
+      bodyEl.classList.remove('has-scroll-fade');
+    };
+    syncFade();
   });
 }
 

@@ -656,7 +656,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     lastEvent: {
       type: 'start',
       text: starterWeapon
-        ? `Entered ${dungeon.name} with a Starter Blade (ATK ${starterAtk}).`
+        ? `Entered ${dungeon.name} (Blade ${starterWeapon.card.baseValue ?? starterAtk}).`
         : `Entered ${dungeon.name}. Draw your fate.`,
     },
     journal: [
