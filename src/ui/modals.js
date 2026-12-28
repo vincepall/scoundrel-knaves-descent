@@ -44,6 +44,7 @@ import {
   PATRON_TITHE_COST,
   getPatronRank,
 } from '../data/boons.js';
+import { isShopUnlocked } from '../data/skills.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
 
@@ -572,15 +573,13 @@ export function renderRulesModal(bodyEl) {
     },
     {
       tab: 'progress',
-      title: '5 Knave Archetypes (Classes)',
-      keywords: 'class archetype scoundrel alchemist brawler runesmith gambler reforge sight',
+      title: 'Knave Leveling & Progressive Unlocks',
+      keywords: 'xp level leveling skill points unlock vesper shop daily bounties',
       html: `
         <ul>
-          <li><strong>The Scoundrel:</strong> Pure balanced rules with no penalties.</li>
-          <li><strong>The Alchemist:</strong> Drink 2 Potions per encounter; Potions heal −2 HP (min 1) &amp; −2 Max HP.</li>
-          <li><strong>The Brawler:</strong> Barehanded blocks 3 dmg; starts Unarmed &amp; weapon MAX drops 2× faster.</li>
-          <li><strong>The Runesmith:</strong> 1× Reforge per run (resets weapon MAX to ANY); Cannot Flee.</li>
-          <li><strong>The Gambler:</strong> Deck Sight reveals the next 2 cards (+15% Score); starts with −4 Max HP.</li>
+          <li><strong>Earn XP Every Run:</strong> Every slain monster grants XP equal to its value (Bosses 2×, Victory +25 XP), even on Defeat.</li>
+          <li><strong>System Unlocks:</strong> <strong>Lv. 2</strong> unlocks Vesper’s Shop · <strong>Lv. 3</strong> unlocks the Skill Tree &amp; Slot 1 · <strong>Lv. 4</strong> unlocks Daily Deals &amp; Weekly Bounties · <strong>Lv. 6 &amp; 11</strong> unlock Active Skill Slots 2 &amp; 3 for multiclassing.</li>
+          <li><strong>Trade-Off Skill Tree:</strong> Tap your <strong>Knave Portrait</strong> (or <strong>Skills</strong> on the Map) to spend Skill Points across <strong>Path of Iron</strong>, <strong>Path of Vials</strong>, and <strong>Path of Guile</strong>. Every skill pairs a strong perk with a real drawback, locks when you enter a dungeon, and auto-disables in Purist Mode &amp; Daily Deals.</li>
         </ul>
       `,
     },
@@ -795,6 +794,9 @@ export function renderResultModal({
   bodyEl,
   runState,
   goldEarned = 0,
+  xpEarned = 0,
+  leveledUpTo = null,
+  xpProgress = null,
   newUnlocks,
   newContracts = [],
   weeklyResult = null,
@@ -929,6 +931,19 @@ export function renderResultModal({
           : ''
       }
     </div>
+    ${
+      xpEarned > 0 && xpProgress
+        ? `<div class="result-xp-strip ${leveledUpTo ? 'is-levelup' : ''}">
+             <div class="result-xp-top">
+               <span>${leveledUpTo ? `<strong>Level Up! Lv. ${leveledUpTo}</strong>` : `Knave Lv. ${xpProgress.level}`}</span>
+               <span class="result-xp-gain">+${Number(xpEarned).toLocaleString()} XP</span>
+             </div>
+             <div class="knave-xp-track">
+               <div class="knave-xp-fill" style="width:${xpProgress.pct}%"></div>
+             </div>
+           </div>`
+        : ''
+    }
     <div class="result-seed-strip">
       <span>Seed: <strong>${esc(seed)}</strong></span>
       <div style="display:flex; align-items:center; gap:6px;">
@@ -1635,15 +1650,26 @@ export function renderVesperModal({
       'Back to the cards. Watch the crossroads, Vesper.',
     ];
     const vIdx = Math.abs(Number(visitSeed || 0));
+    const shopOpen = isShopUnlocked(profile);
     choicesHtml = `
-      <button type="button" class="boss-dialogue-choice" data-vesper="boon-vault">
-        <span class="boss-choice-num">1.</span>
-        <span class="boss-choice-body">
-          <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
-          <span class="vesper-choice-tag">[Shop]</span>
-          <span class="boss-choice-text">“${esc(shopLines[vIdx % shopLines.length])}”</span>
-        </span>
-      </button>
+      ${
+        shopOpen
+          ? `<button type="button" class="boss-dialogue-choice" data-vesper="boon-vault">
+               <span class="boss-choice-num">1.</span>
+               <span class="boss-choice-body">
+                 <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
+                 <span class="vesper-choice-tag">[Shop]</span>
+                 <span class="boss-choice-text">“${esc(shopLines[vIdx % shopLines.length])}”</span>
+               </span>
+             </button>`
+          : `<button type="button" class="boss-dialogue-choice" disabled style="opacity:0.55;">
+               <span class="boss-choice-num">1.</span>
+               <span class="boss-choice-body">
+                 <span class="vesper-choice-tag">[Shop]</span>
+                 <span class="boss-choice-text">Unlocks at Level 2 (clear your first vault).</span>
+               </span>
+             </button>`
+      }
       <button type="button" class="boss-dialogue-choice" data-vesper="pinned-journals">
         <span class="boss-choice-num">2.</span>
         <span class="boss-choice-body">

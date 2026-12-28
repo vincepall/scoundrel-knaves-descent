@@ -9,7 +9,14 @@ import {
   getActiveLoreRelics,
 } from '../data/catalog.js';
 import { STORY_SEALS, CHAPTER2_RELICS } from '../data/storyLore.js';
-import { getArchetypeById, getTodayUtcKey, getIsoWeekKey, getWeeklyBounties, ensureWeeklyBountiesState } from '../data/endgame.js';
+import { getTodayUtcKey, getIsoWeekKey, getWeeklyBounties } from '../data/endgame.js';
+import {
+  getKnavePortrait,
+  getLevelProgress,
+  getUnspentSkillPoints,
+  isSkillsUnlocked,
+  isDailyUnlocked,
+} from '../data/skills.js';
 import { hasVesperNews } from '../data/bossDialogues.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
@@ -195,15 +202,24 @@ export function renderMapView({
   const wbDoneSet = new Set(profile.weeklyBounties?.weekKey === wbWeek ? profile.weeklyBounties.completed || [] : []);
   const wbDoneCount = wbList.filter((b) => wbDoneSet.has(b.id)).length;
   const wbAllDone = wbDoneCount >= 3;
-  const activeArch = getArchetypeById(profile.selectedArchetype);
-  const dailyBtnHtml = `<button type="button" class="metal-btn map-daily-btn ${todayDone ? 'is-done' : ''}" data-action="open-daily" title="Universal Daily Deal">${iconSvg(
-    todayDone ? 'check' : 'sun',
-    'inline-ico'
-  )}<span>Daily</span></button>`;
-  const weeklyBtnHtml = `<button type="button" class="metal-btn map-weekly-btn ${wbAllDone ? 'is-done' : ''}" data-action="open-weekly" title="Weekly Bounties (${wbDoneCount}/3)">${iconSvg(
-    wbAllDone ? 'check' : 'flame',
-    'inline-ico'
-  )}<span>${wbDoneCount}/3</span></button>`;
+  const lvProg = getLevelProgress(profile.xp || 0);
+  const unspentSp = getUnspentSkillPoints(profile);
+  const portrait = getKnavePortrait(profile.selectedPortrait);
+  const dailyUnlocked = isDailyUnlocked(profile);
+  const skillsUnlocked = isSkillsUnlocked(profile);
+  const equippedSkillCount = (Array.isArray(profile.equippedSkills) ? profile.equippedSkills : []).slice(0, lvProg.maxActiveSlots).length;
+  const dailyBtnHtml = dailyUnlocked
+    ? `<button type="button" class="metal-btn map-daily-btn ${todayDone ? 'is-done' : ''}" data-action="open-daily" title="Universal Daily Deal">${iconSvg(
+        todayDone ? 'check' : 'sun',
+        'inline-ico'
+      )}<span>Daily</span></button>`
+    : '';
+  const weeklyBtnHtml = dailyUnlocked
+    ? `<button type="button" class="metal-btn map-weekly-btn ${wbAllDone ? 'is-done' : ''}" data-action="open-weekly" title="Weekly Bounties (${wbDoneCount}/3)">${iconSvg(
+        wbAllDone ? 'check' : 'flame',
+        'inline-ico'
+      )}<span>${wbDoneCount}/3</span></button>`
+    : '';
 
   const resumeBtnHtml =
     activeRun && activeRun.status === 'playing'
@@ -283,12 +299,13 @@ export function renderMapView({
     );
   }
 
-  if (!profile.puristMode && !selected.isTutorial) {
+  if (!profile.puristMode && !selected.isTutorial && skillsUnlocked) {
     chips.unshift(`
-      <button type="button" class="detail-chip is-arch-picker" data-action="open-archetypes" title="Switch Knave Class">
-        ${iconSvg(activeArch.icon, 'inline-ico')}
-        <span class="arch-picker-kicker">Class:</span>
-        <span class="arch-picker-name">${esc(activeArch.name.replace(/^The /, ''))}</span>
+      <button type="button" class="detail-chip is-arch-picker" data-action="open-skills" title="Equip Knave Skills">
+        ${iconSvg('sparkle', 'inline-ico')}
+        <span class="arch-picker-kicker">Skills:</span>
+        <span class="arch-picker-name">${equippedSkillCount}/${lvProg.maxActiveSlots}</span>
+        ${unspentSp > 0 ? `<span class="skill-sp-dot" title="${unspentSp} Unspent Skill Point${unspentSp > 1 ? 's' : ''}">${unspentSp}</span>` : ''}
         <span class="arch-picker-caret" aria-hidden="true">▾</span>
       </button>
     `);
@@ -331,7 +348,11 @@ export function renderMapView({
       <div style="display:flex; align-items:center; gap:5px;">
         ${dailyBtnHtml}
         ${weeklyBtnHtml}
-        <button type="button" class="metal-btn map-menu-btn" data-action="open-menu" aria-label="Open Menu">${iconSvg('menu', 'fab-ico')}</button>
+        <button type="button" class="portrait-menu-btn map-menu-btn ${unspentSp > 0 ? 'has-sp' : ''}" data-action="open-menu" aria-label="Open Knave Menu (Level ${lvProg.level})" title="Knave Menu · Lv. ${lvProg.level}">
+          <img class="portrait-menu-img" src="${esc(portrait.src)}" alt="" />
+          <span class="portrait-lv-badge">${lvProg.level}</span>
+          ${unspentSp > 0 ? `<span class="portrait-sp-pip" aria-hidden="true"></span>` : ''}
+        </button>
       </div>
     </div>
 
@@ -482,9 +503,9 @@ export function renderMapView({
     weeklyBtn.addEventListener('click', () => onOpenWeeklyBounties());
   }
 
-  const archBtn = container.querySelector('[data-action="open-archetypes"]');
-  if (archBtn && onOpenArchetypes) {
-    archBtn.addEventListener('click', () => onOpenArchetypes());
+  const skillsBtn = container.querySelector('[data-action="open-skills"]');
+  if (skillsBtn && onOpenArchetypes) {
+    skillsBtn.addEventListener('click', () => onOpenArchetypes());
   }
 
   const vesperBtn = container.querySelector('[data-action="open-vesper"]');

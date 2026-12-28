@@ -21,6 +21,16 @@ import {
 } from '../src/game/engine.js';
 import { SHRINE_BOONS, VAULT_UPGRADES, RUN_PROVISIONS, calculateGoldReward } from '../src/data/boons.js';
 import {
+  SKILLS,
+  getLevelProgress,
+  getXpToNextLevel,
+  canUnlockSkill,
+  isShopUnlocked,
+  isSkillsUnlocked,
+  isDailyUnlocked,
+  calculateRunXp,
+} from '../src/data/skills.js';
+import {
   DAILY_MODIFIERS,
   BOSS_PASSIVES,
   MASTERY_CONTRACTS,
@@ -589,4 +599,64 @@ test('shrine boons, gold provisions, rewards, and purist exclusion work accurate
   assert.equal(provRun.maxHp, 26); // 24 + 2 Tonic
   assert.equal(provRun.weapon.card.value, 5); // 4 + 1 Whetstone
   assert.equal(provRun.boonRerollsLeft, 2); // 1 Scribe's Reroll + 1 Fortune's Coin
+});
+
+test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree work accurately', () => {
+  // XP ramp softens after Lv. 11 (+110 up to Lv 11, +55 after Lv 11)
+  assert.equal(getXpToNextLevel(1), 200);
+  assert.equal(getXpToNextLevel(11), 1300);
+  assert.equal(getXpToNextLevel(12), 1355);
+
+  // Progressive disclosure unlocks at Lv 2 (Shop), Lv 3 (Skills + Slot 1), Lv 4 (Daily), Lv 6 (Slot 2), Lv 11 (Slot 3)
+  assert.equal(isShopUnlocked({ xp: 0, dungeonsCleared: 0, gold: 0 }), false);
+  assert.equal(isShopUnlocked({ xp: 200, dungeonsCleared: 0, gold: 0 }), true);
+  assert.equal(isSkillsUnlocked({ xp: 200 }), false);
+  assert.equal(isSkillsUnlocked({ xp: 510 }), true);
+  assert.equal(getLevelProgress(510).maxActiveSlots, 1);
+  assert.equal(getLevelProgress(2100).maxActiveSlots, 2);
+  assert.equal(getLevelProgress(6950).maxActiveSlots, 3);
+  assert.equal(isDailyUnlocked({ xp: 510, dungeonsCleared: 1 }), false);
+  assert.equal(isDailyUnlocked({ xp: 930, dungeonsCleared: 1 }), true);
+
+  // Skill prerequisites & Skill Point cost checks
+  assert.equal(SKILLS.length, 12);
+  const lv3Profile = { xp: 510, unlockedSkills: [] };
+  assert.equal(canUnlockSkill('heavy-hand', lv3Profile).ok, true);
+  assert.equal(canUnlockSkill('iron-knuckles', lv3Profile).ok, false); // Requires heavy-hand
+
+  // Multiclass skill effects: Heavy Hand + Bloodforged Edge + Cutpurse
+  const skRun = createNewRun('whispering-crypt', 'SKILL1', {
+    activeSkills: ['heavy-hand', 'bloodforged-edge', 'cutpurse'],
+  });
+  assert.equal(skRun.maxHp, 22); // 24 - 2 (Cutpurse)
+  assert.equal(skRun.weapon.card.value, 6); // 4 starter + 2 (Bloodforged Edge)
+  const m10 = { id: 'm10', suit: 'spades', value: 10, rank: '10', type: 'monster' };
+  // Heavy Hand gives +2 vs Monsters >= 10 -> 6 + 2 = 8 weapon atk -> 10 - 8 = 2 dmg
+  assert.equal(previewMonsterDamage(skRun, m10, true), 2);
+  // Heavy Hand degrades weapon MAX 1 extra lower (slaying 10 -> MAX 8 instead of 9)
+  const heavyWorn = { card: { value: 6 }, slain: [{ value: 10 }] };
+  assert.equal(getWeaponMaxTarget(heavyWorn, 'scoundrel', skRun), 8);
+
+  // Iron Knuckles disables weapon equipping (discards for +1 HP) & blocks 3 barehanded
+  const bRun = createNewRun('whispering-crypt', 'BRAWL1', { activeSkills: ['iron-knuckles'] });
+  assert.equal(bRun.weapon, null);
+  bRun.hp = 18;
+  bRun.room = [{ id: 'w7', suit: 'diamonds', value: 7, rank: '7', type: 'weapon' }, null, null, null];
+  const shattered = resolveCard(bRun, 'w7');
+  assert.equal(shattered.state.weapon, null);
+  assert.equal(shattered.state.hp, 19);
+
+  // Purist Mode disables all skills cleanly
+  const pureRun = createNewRun('whispering-crypt', 'PURE1', {
+    puristMode: true,
+    activeSkills: ['cutpurse', 'bloodforged-edge'],
+  });
+  assert.deepEqual(pureRun.activeSkills, []);
+  assert.equal(pureRun.maxHp, 20);
+
+  // Cutpurse boosts both Gold (+35%) and XP (+25%)
+  const xpNormal = calculateRunXp({ runXpFromMonsters: 200, status: 'won', activeSkills: [] });
+  const xpCutpurse = calculateRunXp({ runXpFromMonsters: 200, status: 'won', activeSkills: ['cutpurse'] });
+  assert.equal(xpNormal, 225);
+  assert.equal(xpCutpurse, Math.round(225 * 1.25));
 });

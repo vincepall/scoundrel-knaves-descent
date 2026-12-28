@@ -18,6 +18,10 @@ export function getDefaultProfile() {
     pinnedJournals: [],
     bossFinalWords: {},
     gold: 0,
+    xp: 0,
+    unlockedSkills: [],
+    equippedSkills: [],
+    selectedPortrait: 'crimson-knave',
     unlockedBoons: [],
     vaultUpgrades: [],
     queuedProvisions: [],
@@ -96,9 +100,18 @@ export function loadProfile() {
   const defaults = getDefaultProfile();
   const stored = safeReadJson(STORAGE_KEYS.PROFILE, null);
   if (!stored) return defaults;
+  // Retroactive XP migration for existing veterans so they start at a fair level
+  const hasStoredXp = typeof stored.xp === 'number' && Number.isFinite(stored.xp);
+  const migratedXp = hasStoredXp
+    ? Math.max(0, Math.floor(stored.xp))
+    : Math.max(0, (stored.lifetimeMonstersSlain || 0) * 8 + (stored.dungeonsCleared || 0) * 40);
   return {
     ...defaults,
     ...stored,
+    xp: migratedXp,
+    unlockedSkills: Array.isArray(stored.unlockedSkills) ? stored.unlockedSkills : [],
+    equippedSkills: Array.isArray(stored.equippedSkills) ? stored.equippedSkills : [],
+    selectedPortrait: typeof stored.selectedPortrait === 'string' ? stored.selectedPortrait : 'crimson-knave',
     clearedDungeonIds: Array.isArray(stored.clearedDungeonIds) ? stored.clearedDungeonIds : [],
     bossesDefeated: Array.isArray(stored.bossesDefeated) ? stored.bossesDefeated : [],
     discoveredArt: Array.isArray(stored.discoveredArt) ? stored.discoveredArt : [],

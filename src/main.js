@@ -39,6 +39,18 @@ import {
   calculateGoldReward,
 } from './data/boons.js';
 import {
+  getKnavePortrait,
+  getLevelProgress,
+  getUnspentSkillPoints,
+  canUnlockSkill,
+  getSkillById,
+  calculateRunXp,
+  isShopUnlocked,
+  isSkillsUnlocked,
+  isDailyUnlocked,
+} from './data/skills.js';
+import { renderSkillTreeModal } from './ui/skillsModal.js';
+import {
   createNewRun,
   generateRandomSeed,
   getTutorialCoach,
@@ -339,7 +351,7 @@ function renderCurrentView() {
       onOpenEndlessBoard: () => openEndlessBoardModal(),
       onOpenDailyDeal: () => openDailyDealModal(),
       onOpenWeeklyBounties: () => openWeeklyBountiesModal(),
-      onOpenArchetypes: () => openArchetypesModal(),
+      onOpenArchetypes: () => openSkillTreeModal(),
       onOpenVesper: () => openVesperModal(false),
     });
   } else if (appState.activeRun) {
@@ -354,18 +366,28 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
   appState.musicOverride = null; // Every dungeon always starts with its default soundtrack!
   const chosenSeed = extraOptions.dailyDeal?.seed || seedInput || appState.pendingSeed || generateRandomSeed();
   const isPureOrDaily = Boolean(extraOptions.dailyDeal || appState.profile.puristMode || dungeonId === 'tutorial-grounds');
-  const activeArchId = appState.profile.selectedArchetype || 'scoundrel';
+  const lvProg = getLevelProgress(appState.profile.xp || 0);
+  const unlockedSkillSet = new Set(Array.isArray(appState.profile.unlockedSkills) ? appState.profile.unlockedSkills : []);
+  const activeSkills =
+    !isPureOrDaily && lvProg.maxActiveSlots > 0
+      ? (Array.isArray(appState.profile.equippedSkills) ? appState.profile.equippedSkills : [])
+          .filter((id) => unlockedSkillSet.has(id))
+          .slice(0, lvProg.maxActiveSlots)
+      : [];
   const allQueued =
     !isPureOrDaily && Array.isArray(appState.profile.queuedProvisions)
       ? [...appState.profile.queuedProvisions]
       : [];
-  // Don't waste Whetstone Draught on Brawler (who always starts Unarmed) — keep it queued!
-  const queuedProvs = allQueued.filter((id) => !(id === 'prov-whetstone' && activeArchId === 'brawler'));
+  // Don't waste Whetstone Draught on Iron Knuckles (who cannot equip weapons) — keep it queued!
+  const queuedProvs = allQueued.filter(
+    (id) => !(id === 'prov-whetstone' && activeSkills.includes('iron-knuckles'))
+  );
   appState.activeRun = createNewRun(dungeonId, chosenSeed, {
     puristMode: !extraOptions.dailyDeal && Boolean(appState.profile.puristMode),
     endlessDifficulty: appState.endlessDifficulty,
     relics: getActiveLoreRelics(appState.profile),
-    archetypeId: activeArchId,
+    archetypeId: 'scoundrel',
+    activeSkills,
     hardcoreRun: appState.profile.allowUndo === false,
     dailyDeal: extraOptions.dailyDeal || null,
     boonPool: getUnlockedBoonIds(appState.profile),
@@ -1522,6 +1544,17 @@ function handleRunFinished(runState) {
   if (goldEarned > 0) {
     appState.profile.gold = (appState.profile.gold || 0) + goldEarned;
   }
+  const beforeLvProg = getLevelProgress(appState.profile.xp || 0);
+  const xpEarned = calculateRunXp(runState);
+  if (xpEarned > 0) {
+    appState.profile.xp = (appState.profile.xp || 0) + xpEarned;
+  }
+  const afterLvProg = getLevelProgress(appState.profile.xp || 0);
+  const leveledUpTo = afterLvProg.level > beforeLvProg.level ? afterLvProg.level : null;
+  if (leveledUpTo) {
+    setTimeout(() => playSfx('unlock', appState.profile.soundEnabled), 420);
+  }
+  updateDockPortraitButton();
   const newContracts = evaluateContracts(appState.profile, runState, dungeonObj);
   const weeklyResult = evaluateWeeklyBounties(appState.profile, runState, dungeonObj);
   if (newContracts.length > 0 || weeklyResult.newlyCompleted.length > 0) {
@@ -1581,6 +1614,9 @@ function handleRunFinished(runState) {
           bodyEl: dom.modalBody,
           runState,
           goldEarned,
+          xpEarned,
+          leveledUpTo,
+          xpProgress: afterLvProg,
           newUnlocks,
           newContracts,
           weeklyResult,
@@ -1747,16 +1783,20 @@ function renderPopupMenu() {
         ${iconSvg('map', 'menu-ico')}
         <span>Dungeon Map</span>
       </button>
-      <button type="button" class="popup-item" data-menu="daily">
-        ${iconSvg('sun', 'menu-ico')}
-        <span>Daily Deal</span>
-        <span class="menu-pill is-gold">${appState.profile.dailyStreak ? `Streak ${appState.profile.dailyStreak}` : 'Today'}</span>
-      </button>
-      <button type="button" class="popup-item" data-menu="bounties">
-        ${iconSvg('flame', 'menu-ico')}
-        <span>Weekly Bounties</span>
-        <span class="menu-pill is-gold">${wbDone}/3</span>
-      </button>
+      ${
+        isDailyUnlocked(appState.profile)
+          ? `<button type="button" class="popup-item" data-menu="daily">
+               ${iconSvg('sun', 'menu-ico')}
+               <span>Daily Deal</span>
+               <span class="menu-pill is-gold">${appState.profile.dailyStreak ? `Streak ${appState.profile.dailyStreak}` : 'Today'}</span>
+             </button>
+             <button type="button" class="popup-item" data-menu="bounties">
+               ${iconSvg('flame', 'menu-ico')}
+               <span>Weekly Bounties</span>
+               <span class="menu-pill is-gold">${wbDone}/3</span>
+             </button>`
+          : ''
+      }
       ${
         appState.activeRun?.seed
           ? `<button type="button" class="popup-item" data-menu="journal">
@@ -1791,7 +1831,17 @@ function renderPopupMenu() {
       </button>
     `;
   } else if (tab === 'progress') {
+    const lvProgMenu = getLevelProgress(appState.profile.xp || 0);
+    const unspentMenuSp = getUnspentSkillPoints(appState.profile);
+    const skillsReady = isSkillsUnlocked(appState.profile);
     bodyHtml = `
+      <button type="button" class="popup-item" data-menu="skills">
+        ${iconSvg('sparkle', 'menu-ico')}
+        <span>${skillsReady ? 'Knave Skill Tree' : 'Knave Profile &amp; Skills'}</span>
+        <span class="menu-pill ${unspentMenuSp > 0 ? 'is-on' : 'is-gold'}">${
+          unspentMenuSp > 0 ? `${unspentMenuSp} SP Ready` : skillsReady ? `Lv. ${lvProgMenu.level}` : 'Unlocks Lv. 3'
+        }</span>
+      </button>
       <button type="button" class="popup-item" data-menu="contracts">
         ${iconSvg('trophy', 'menu-ico')}
         <span>Mastery Contracts</span>
@@ -1931,16 +1981,32 @@ function renderPopupMenu() {
     `;
   }
 
+  const headerLvProg = getLevelProgress(appState.profile.xp || 0);
+  const headerPortrait = getKnavePortrait(appState.profile.selectedPortrait);
+  const headerKnaveName = (appState.profile.playerName || '').trim() || 'Knave';
+  const headerGold = Math.max(0, Number(appState.profile.gold || 0));
+
   dom.popupMenu.innerHTML = `
-    <div class="popup-header">
-      <div class="brand-row">
-        <img class="brand-crest-img" src="./assets/art/logo-crest.webp" alt="" />
-        <div class="brand-titles">
-          <span class="brand-title">Scoundrel</span>
-          <span class="brand-subtitle">Knave's Descent</span>
+    <div class="popup-header popup-char-header">
+      <button type="button" class="popup-char-id" data-menu="skills" title="Open Knave Skill Tree &amp; Portrait">
+        <img class="popup-char-avatar" src="${esc(headerPortrait.src)}" alt="" />
+        <div class="popup-char-meta">
+          <div class="popup-char-name-row">
+            <span class="popup-char-name">${esc(headerKnaveName)}</span>
+            <span class="popup-char-lv">Lv. ${headerLvProg.level}</span>
+          </div>
+          <div class="popup-char-xp-track">
+            <div class="popup-char-xp-fill" style="width:${headerLvProg.pct}%"></div>
+          </div>
         </div>
+      </button>
+      <div class="popup-header-right">
+        <span class="modal-header-gold popup-header-gold" title="Your Gold">
+          ${iconSvg('crown', 'inline-ico')}
+          <span>${headerGold.toLocaleString()} G</span>
+        </span>
+        <button type="button" class="close-btn" data-menu="close" aria-label="Close Menu">${iconSvg('close', 'btn-ico')}</button>
       </div>
-      <button type="button" class="close-btn" data-menu="close" aria-label="Close Menu">${iconSvg('close', 'btn-ico')}</button>
     </div>
     <div class="popup-tabs-wrap">
       <div class="seg-tabs">${menuTabsHtml}</div>
@@ -2016,6 +2082,11 @@ function renderPopupMenu() {
       if (action === 'bounties') {
         setMenuOpen(false);
         openWeeklyBountiesModal();
+        return;
+      }
+      if (action === 'skills') {
+        setMenuOpen(false);
+        openSkillTreeModal();
         return;
       }
       if (action === 'contracts') {
@@ -2170,10 +2241,30 @@ function renderPopupMenu() {
   });
 }
 
+function updateDockPortraitButton() {
+  if (!dom.btnMenuToggle) return;
+  if (appState.menuOpen) {
+    dom.btnMenuToggle.classList.remove('portrait-menu-btn', 'has-sp');
+    dom.btnMenuToggle.innerHTML = iconSvg('close', 'fab-ico');
+    return;
+  }
+  const prog = getLevelProgress(appState.profile.xp || 0);
+  const unspentSp = getUnspentSkillPoints(appState.profile);
+  const portrait = getKnavePortrait(appState.profile.selectedPortrait);
+  dom.btnMenuToggle.classList.add('portrait-menu-btn');
+  dom.btnMenuToggle.classList.toggle('has-sp', unspentSp > 0);
+  dom.btnMenuToggle.setAttribute('aria-label', `Open Knave Menu (Level ${prog.level})`);
+  dom.btnMenuToggle.innerHTML = `
+    <img class="portrait-menu-img" src="${esc(portrait.src)}" alt="" />
+    <span class="portrait-lv-badge">${prog.level}</span>
+    ${unspentSp > 0 ? '<span class="portrait-sp-pip" aria-hidden="true"></span>' : ''}
+  `;
+}
+
 function setMenuOpen(open) {
   appState.menuOpen = open;
   dom.btnMenuToggle.setAttribute('aria-expanded', String(open));
-  dom.btnMenuToggle.innerHTML = iconSvg(open ? 'close' : 'menu', 'fab-ico');
+  updateDockPortraitButton();
   if (open) {
     renderPopupMenu();
     dom.popupBackdrop.classList.add('open');
@@ -2184,7 +2275,7 @@ function setMenuOpen(open) {
 }
 
 // ---------------- Modal Management ----------------
-const EXPANDED_MODAL_IDS = new Set(['customize', 'codex', 'contracts', 'rules', 'story', 'archetypes', 'journal']);
+const EXPANDED_MODAL_IDS = new Set(['customize', 'codex', 'contracts', 'rules', 'story', 'archetypes', 'journal', 'skills']);
 
 function openModal(id, title, renderFn) {
   appState.openModal = id;
@@ -2760,6 +2851,73 @@ function openDailyDealModal() {
   });
 }
 
+function openSkillTreeModal(initialTab = 'iron') {
+  let activeTab = initialTab;
+  const render = () => {
+    renderSkillTreeModal({
+      bodyEl: dom.modalBody,
+      profile: appState.profile,
+      activeTab,
+      onSelectTab: (tab) => {
+        activeTab = tab;
+        playSfx('card', appState.profile.soundEnabled);
+        render();
+      },
+      onUnlockSkill: (skillId) => {
+        const check = canUnlockSkill(skillId, appState.profile);
+        if (!check.ok) {
+          showToast(check.reason);
+          return;
+        }
+        const sk = getSkillById(skillId);
+        if (!Array.isArray(appState.profile.unlockedSkills)) appState.profile.unlockedSkills = [];
+        appState.profile.unlockedSkills.push(skillId);
+        // Auto-equip if a slot is open!
+        const prog = getLevelProgress(appState.profile.xp || 0);
+        if (!Array.isArray(appState.profile.equippedSkills)) appState.profile.equippedSkills = [];
+        if (appState.profile.equippedSkills.length < prog.maxActiveSlots) {
+          appState.profile.equippedSkills.push(skillId);
+        }
+        saveProfile(appState.profile);
+        updateDockPortraitButton();
+        renderCurrentView();
+        playSfx('unlock', appState.profile.soundEnabled);
+        showToast(`Unlocked ${sk?.name || 'Skill'}!`);
+        render();
+      },
+      onToggleEquipSkill: (skillId) => {
+        const prog = getLevelProgress(appState.profile.xp || 0);
+        if (!Array.isArray(appState.profile.equippedSkills)) appState.profile.equippedSkills = [];
+        const idx = appState.profile.equippedSkills.indexOf(skillId);
+        if (idx >= 0) {
+          appState.profile.equippedSkills.splice(idx, 1);
+          playSfx('card', appState.profile.soundEnabled);
+        } else {
+          if (appState.profile.equippedSkills.length >= prog.maxActiveSlots) {
+            showToast(`All ${prog.maxActiveSlots} skill slot${prog.maxActiveSlots > 1 ? 's' : ''} full — tap one above to swap.`);
+            return;
+          }
+          appState.profile.equippedSkills.push(skillId);
+          playSfx('unlock', appState.profile.soundEnabled);
+        }
+        saveProfile(appState.profile);
+        renderCurrentView();
+        render();
+      },
+      onSelectPortrait: (portraitId) => {
+        appState.profile.selectedPortrait = portraitId;
+        saveProfile(appState.profile);
+        updateDockPortraitButton();
+        renderCurrentView();
+        playSfx('card', appState.profile.soundEnabled);
+        showToast('Knave portrait updated!');
+        render();
+      },
+    });
+  };
+  openModal('skills', 'Knave Skills & Portrait', render);
+}
+
 function openArchetypesModal() {
   const render = () => {
     renderArchetypesModal({
@@ -3333,7 +3491,7 @@ function wireEvents() {
   window.addEventListener('resize', syncViewportHeight, { passive: true });
   window.visualViewport?.addEventListener('resize', syncViewportHeight, { passive: true });
   window.addEventListener('orientationchange', () => setTimeout(syncViewportHeight, 120), { passive: true });
-  dom.btnMenuToggle.innerHTML = iconSvg('menu', 'fab-ico');
+  updateDockPortraitButton();
   dom.modalClose.innerHTML = iconSvg('close', 'btn-ico');
   if (dom.btnTableUndo) {
     dom.btnTableUndo.innerHTML = iconSvg('undo', 'btn-ico');

@@ -161,5 +161,13 @@ export function calculateGoldReward(runState) {
   const slain = Math.max(0, runState.monstersSlain || 0);
   const bosses = (runState.bossesSlainInRun || 0) + (!runState.isEndless && runState.bossDefeated ? 1 : 0);
   const winBonus = runState.status === 'won' ? 15 : 0;
-  return slain * 2 + bosses * 12 + winBonus;
+  let base = slain * 2 + bosses * 12 + winBonus;
+  const skills =
+    !runState.puristMode && !runState.isDailyDeal && Array.isArray(runState.activeSkills)
+      ? runState.activeSkills
+      : [];
+  let mult = 1;
+  if (skills.includes('cutpurse')) mult += 0.35;
+  if (skills.includes('high-roller') && runState.status === 'won') mult += 0.5;
+  return Math.round(base * mult);
 }

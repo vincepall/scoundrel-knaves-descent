@@ -444,8 +444,18 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
   const provAtkBonus = provList.includes('prov-whetstone') ? 1 : 0;
   const provRerolls = provList.includes('prov-coin') ? 1 : 0;
 
+  const activeSkills =
+    !puristMode && !options.dailyDeal && !dungeon.isTutorial && Array.isArray(options.activeSkills)
+      ? [...new Set(options.activeSkills)].slice(0, 3)
+      : [];
+  const hasInitSkill = (id) => activeSkills.includes(id);
+
   const bonusHp = (relics?.bonusMaxHp || 0) + provHpBonus;
   const archHpDelta = archetypeId === 'alchemist' ? -2 : archetypeId === 'gambler' ? -4 : 0;
+  const skillHpDelta =
+    (hasInitSkill('runesmith-reforge') ? -2 : 0) +
+    (hasInitSkill('crimson-alchemist') ? -3 : 0) +
+    (hasInitSkill('cutpurse') ? -2 : 0);
   const dailyHpDelta = dailyMod?.maxHpDelta || 0;
   const baseMaxHp =
     typeof dailyMod?.overrideMaxHp === 'number'
@@ -455,7 +465,8 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       : endlessPreset
       ? endlessPreset.maxHp
       : dungeon.maxHp || MAX_HP;
-  const runMaxHp = Math.max(10, baseMaxHp + bonusHp + archHpDelta + dailyHpDelta);
+  const runMaxHp = Math.max(10, baseMaxHp + bonusHp + archHpDelta + skillHpDelta + dailyHpDelta);
+  const startHp = hasInitSkill('high-roller') ? Math.max(6, runMaxHp - 4) : runMaxHp;
 
   const endlessWave1 = dungeon.isEndless ? getEndlessWaveConfig(1) : null;
   const runBoss = dungeon.isEndless ? endlessWave1.boss : dungeon.boss;
@@ -519,12 +530,12 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       : dungeon.starterWeaponAtk || 0;
   const bonusStarterAtk = (relics?.bonusStarterAtk || 0) + provAtkBonus;
   const starterAtk =
-    puristMode || archetypeId === 'brawler'
+    puristMode || archetypeId === 'brawler' || hasInitSkill('iron-knuckles')
       ? 0
       : baseStarterAtk > 0
-      ? baseStarterAtk + bonusStarterAtk
+      ? baseStarterAtk + bonusStarterAtk + (hasInitSkill('bloodforged-edge') ? 2 : 0)
       : bonusStarterAtk > 0
-      ? 2
+      ? 2 + (hasInitSkill('bloodforged-edge') ? 2 : 0)
       : 0;
   const starterWeapon =
     starterAtk > 0
@@ -556,6 +567,12 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     seed,
     puristMode,
     archetypeId,
+    activeSkills,
+    overhealShield: 0,
+    barehandedThisRoom: 0,
+    lastDoubleFleeRoom: -99,
+    runXpFromMonsters: 0,
+    isChapter2: Boolean(dungeon.chapter === 2),
     reforgeUsed: false,
     activeBoons: [],
     boonPool: puristMode
@@ -587,7 +604,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     scoreMultiplier: Number((baseScoreMult * archScoreMult * dailyScoreMult).toFixed(3)),
     boss: runBoss ? { ...runBoss } : null,
     bossDefeated: false,
-    hp: runMaxHp,
+    hp: startHp,
     maxHp: runMaxHp,
     deck, // Top of deck is index 0
     room: [], // Fixed 4-slot encounter array
@@ -732,6 +749,21 @@ export function hasBoon(state, boonId) {
   return Boolean(state && !state.puristMode && Array.isArray(state.activeBoons) && state.activeBoons.includes(boonId));
 }
 
+export function hasSkill(state, skillId) {
+  return Boolean(
+    state &&
+      !state.puristMode &&
+      !state.isDailyDeal &&
+      Array.isArray(state.activeSkills) &&
+      state.activeSkills.includes(skillId)
+  );
+}
+
+function skillRoll(state, salt) {
+  const rng = createSeededRng(`${state.seed}:${state.roomNumber}:${state.turnsTaken}:${salt}`);
+  return rng();
+}
+
 export function getShrineBoonOffers(state, rerollStep = 0) {
   if (!state || state.puristMode) return [];
   const owned = new Set(Array.isArray(state.activeBoons) ? state.activeBoons : []);
@@ -798,6 +830,7 @@ export function dealRoom(state) {
   next.carryoverCardId = carryoverId;
   next.roomNumber += 1;
   next.resolvedInRoom = 0;
+  next.barehandedThisRoom = 0;
   next.potionUsedThisRoom = false;
   next.potionsUsedThisRoom = 0;
   if (!next.roomHands || typeof next.roomHands !== 'object') next.roomHands = {};
@@ -811,7 +844,15 @@ export function canFlee(state) {
   if (state.archetypeId === 'runesmith') return false;
   if (state.dailyModifier?.noFlee) return false;
   if (getActiveRoomBossPassive(state)?.noFlee) return false;
-  if (state.fledLastRoom && !(hasBoon(state, 'boon-shadowstep') && !state.shadowstepUsed)) return false;
+  const canHighRollerFlee =
+    hasSkill(state, 'high-roller') && state.roomNumber - (state.lastDoubleFleeRoom ?? -99) >= 4;
+  if (
+    state.fledLastRoom &&
+    !(hasBoon(state, 'boon-shadowstep') && !state.shadowstepUsed) &&
+    !canHighRollerFlee
+  ) {
+    return false;
+  }
   if (state.resolvedInRoom > 0) return false;
   // Need a full encounter of 4 active cards and at least 1 card in deck
   return getActiveRoomCards(state.room).length === 4 && state.deck.length > 0;
@@ -823,7 +864,11 @@ export function fleeRoom(state) {
   }
   const next = cloneState(state);
   const usedShadowstep = Boolean(next.fledLastRoom && hasBoon(next, 'boon-shadowstep') && !next.shadowstepUsed);
-  if (usedShadowstep) next.shadowstepUsed = true;
+  if (usedShadowstep) {
+    next.shadowstepUsed = true;
+  } else if (next.fledLastRoom && hasSkill(next, 'high-roller')) {
+    next.lastDoubleFleeRoom = next.roomNumber;
+  }
   // Official rule: place all 4 encounter cards on the bottom of the deck
   next.deck.push(...getActiveRoomCards(next.room));
   next.room = [null, null, null, null];
@@ -832,9 +877,18 @@ export function fleeRoom(state) {
   next.fledLastRoom = true;
   next.fleeCount = (next.fleeCount || 0) + 1;
   next.resolvedInRoom = 0;
+  next.barehandedThisRoom = 0;
   next.potionUsedThisRoom = false;
   next.potionsUsedThisRoom = 0;
   next.turnsTaken += 1;
+
+  // Skill trade-offs on flee: Sleight of Hand (+2 HP) & Bitter Tonic (-2 HP)
+  let fleeHpDelta = 0;
+  if (hasSkill(next, 'sleight-of-hand')) fleeHpDelta += 2;
+  if (hasSkill(next, 'bitter-tonic')) fleeHpDelta -= 2;
+  if (fleeHpDelta !== 0) {
+    next.hp = Math.max(1, Math.min(next.maxHp, next.hp + fleeHpDelta));
+  }
 
   // Deal a brand new encounter of 4
   for (let i = 0; i < 4 && next.deck.length > 0; i++) {
@@ -868,7 +922,8 @@ export function getWeaponMaxTarget(weapon, archetypeId = 'scoundrel', state = nu
   if (!weapon) return null;
   if (!weapon.slain || weapon.slain.length === 0) return Infinity;
   const lastSlain = weapon.slain[weapon.slain.length - 1];
-  const step = (archetypeId === 'brawler' ? 2 : 1) + (lastSlain.maxPenalty || 0);
+  const heavyDecay = hasSkill(state, 'heavy-hand') ? 1 : 0;
+  const step = (archetypeId === 'brawler' ? 2 : 1) + heavyDecay + (lastSlain.maxPenalty || 0);
   const raw = Math.max(0, lastSlain.value - step);
   return hasBoon(state, 'boon-honed-floor') ? Math.max(4, raw) : raw;
 }
@@ -883,22 +938,29 @@ export function canUseWeaponOnMonster(weapon, monsterCard, archetypeId = 'scound
 export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
   if (!monsterCard || monsterCard.type !== 'monster') return 0;
   const effPower = getEffectiveMonsterPower(state, monsterCard);
+  const overflowPen = hasSkill(state, 'overflow-elixir') && effPower >= 11 ? 1 : 0;
   if (useWeapon && canUseWeaponOnMonster(state.weapon, monsterCard, state.archetypeId, state)) {
     const isFresh = !state.weapon.slain || state.weapon.slain.length === 0;
     const oilBonus = isFresh && hasBoon(state, 'boon-first-strike') ? 2 : 0;
-    return Math.max(0, effPower - (state.weapon.card.value + oilBonus));
+    const heavyBonus = hasSkill(state, 'heavy-hand') && effPower >= 10 ? 2 : 0;
+    const draughtPen = hasSkill(state, 'double-draught') ? -1 : 0;
+    const weaponAtk = Math.max(0, state.weapon.card.value + oilBonus + heavyBonus + draughtPen);
+    return Math.max(0, effPower + overflowPen - weaponAtk);
   }
-  const brawlerBlock = state.archetypeId === 'brawler' ? 3 : 0;
+  const brawlerBlock = state.archetypeId === 'brawler' || hasSkill(state, 'iron-knuckles') ? 3 : 0;
   const boonBlock = hasBoon(state, 'boon-iron-knuckles') ? 2 : 0;
+  const sleightPen = hasSkill(state, 'sleight-of-hand') && (state.barehandedThisRoom || 0) === 0 ? 2 : 0;
   const dailyPen = state.dailyModifier?.barehandedPenalty || 0;
   const bossPassive = monsterCard.isBoss ? getActiveRoomBossPassive(state) : null;
   const bossBarePen = bossPassive?.barehandedBonusDmg || 0;
-  return Math.max(0, effPower - brawlerBlock - boonBlock + dailyPen + bossBarePen);
+  return Math.max(0, effPower + overflowPen - brawlerBlock - boonBlock + sleightPen + dailyPen + bossBarePen);
 }
 
 export function useRunesmithReforge(state) {
   if (!state || state.status !== 'playing') return { state, ok: false, reason: 'Run not active.' };
-  if (state.archetypeId !== 'runesmith') return { state, ok: false, reason: 'Runesmith only.' };
+  if (state.archetypeId !== 'runesmith' && !hasSkill(state, 'runesmith-reforge')) {
+    return { state, ok: false, reason: 'Requires Runesmith’s Reforge.' };
+  }
   if (state.reforgeUsed) return { state, ok: false, reason: 'Reforge already used this run.' };
   if (!state.weapon || !state.weapon.slain?.length) {
     return { state, ok: false, reason: 'Weapon MAX is already ANY.' };
@@ -942,33 +1004,50 @@ export function resolveCard(state, cardId, options = {}) {
   let deltaHp = 0;
 
   if (card.type === 'weapon') {
-    if (next.weapon) {
-      next.discard.push(next.weapon.card, ...next.weapon.slain);
+    if (hasSkill(next, 'iron-knuckles')) {
+      next.discard.push(card);
+      const prevHp = next.hp;
+      next.hp = Math.min(next.maxHp, next.hp + 1);
+      deltaHp = next.hp - prevHp;
+      const wepLabel = getCardFlavorName(card);
+      next.lastEvent = {
+        type: 'potion',
+        card,
+        deltaHp,
+        text: `Iron Knuckles shattered ${wepLabel} (${card.rank}♦) for +${deltaHp} HP!`,
+      };
+    } else {
+      if (next.weapon) {
+        next.discard.push(next.weapon.card, ...next.weapon.slain);
+      }
+      const equippedCard = hasSkill(next, 'bloodforged-edge')
+        ? { ...card, value: card.value + 2 }
+        : card;
+      next.weapon = { card: equippedCard, slain: [] };
+      next.weaponChain = 0;
+      next.weaponsEquipped = (next.weaponsEquipped || 0) + 1;
+      next.maxWeaponEquipped = Math.max(next.maxWeaponEquipped || 0, equippedCard.value || 0);
+      const wepLabel = getCardFlavorName(card);
+      const wepTag = `${wepLabel} (${equippedCard.value}♦)`;
+      const wepLine = pickAdventureLine(
+        [
+          `Claimed ${wepTag} from the stone—balanced, cold, and ready for blood.`,
+          `Took up ${wepTag}, testing its edge in the dim torchlight.`,
+          `Swapped steel for ${wepTag}; a fresh blade for the rooms ahead.`,
+          `Lifted ${wepTag} from the dark—an edge worth trusting.`,
+        ],
+        next
+      );
+      next.lastEvent = {
+        type: 'weapon',
+        card: equippedCard,
+        text: wepLine,
+      };
     }
-    next.weapon = { card, slain: [] };
-    next.weaponChain = 0;
-    next.weaponsEquipped = (next.weaponsEquipped || 0) + 1;
-    next.maxWeaponEquipped = Math.max(next.maxWeaponEquipped || 0, card.value || 0);
-    const wepLabel = getCardFlavorName(card);
-    const wepTag = `${wepLabel} (${card.rank}♦)`;
-    const wepLine = pickAdventureLine(
-      [
-        `Claimed ${wepTag} from the stone—balanced, cold, and ready for blood.`,
-        `Took up ${wepTag}, testing its edge in the dim torchlight.`,
-        `Swapped steel for ${wepTag}; a fresh blade for the rooms ahead.`,
-        `Lifted ${wepTag} from the dark—an edge worth trusting.`,
-      ],
-      next
-    );
-    next.lastEvent = {
-      type: 'weapon',
-      card,
-      text: wepLine,
-    };
   } else if (card.type === 'potion') {
     next.discard.push(card);
     const potLabel = getCardFlavorName(card);
-    const maxPotions = next.archetypeId === 'alchemist' ? 2 : 1;
+    const maxPotions = next.archetypeId === 'alchemist' || hasSkill(next, 'double-draught') ? 2 : 1;
     const usedSoFar = typeof next.potionsUsedThisRoom === 'number'
       ? next.potionsUsedThisRoom
       : next.potionUsedThisRoom
@@ -1014,15 +1093,26 @@ export function resolveCard(state, cardId, options = {}) {
       }
     } else {
       const archHealDelta = next.archetypeId === 'alchemist' ? -2 : 0;
+      const skillHealDelta =
+        (hasSkill(next, 'bitter-tonic') ? 3 : 0) + (hasSkill(next, 'bloodforged-edge') ? -2 : 0);
       const dailyHealBonus = next.dailyModifier?.potionBonus || 0;
       const bossPotionDelta = activeBossPassive?.potionDelta || 0;
       const chaliceBonus = hasBoon(next, 'boon-sovereign-chalice') ? 2 : 0;
-      const healAmount = activeBossPassive?.suppressPotions
+      let healAmount = activeBossPassive?.suppressPotions
         ? 1 + chaliceBonus
-        : Math.max(1, card.value + archHealDelta + dailyHealBonus + bossPotionDelta + chaliceBonus);
+        : Math.max(1, card.value + archHealDelta + skillHealDelta + dailyHealBonus + bossPotionDelta + chaliceBonus);
+      const fizzled = hasSkill(next, 'loaded-dice') && skillRoll(next, 'pot') < 0.25;
+      if (fizzled) {
+        healAmount = Math.max(1, Math.floor(healAmount / 2));
+      }
       const prevHp = next.hp;
-      next.hp = Math.min(next.maxHp, next.hp + healAmount);
+      const rawNextHp = next.hp + healAmount;
+      next.hp = Math.min(next.maxHp, rawNextHp);
       deltaHp = next.hp - prevHp;
+      if (hasSkill(next, 'overflow-elixir') && rawNextHp > next.maxHp) {
+        const overflow = rawNextHp - next.maxHp;
+        next.overhealShield = Math.min(4, (next.overhealShield || 0) + overflow);
+      }
       next.potionsUsedThisRoom = usedSoFar + 1;
       next.potionsDrankCount = (next.potionsDrankCount || 0) + 1;
       next.potionHpHealed = (next.potionHpHealed || 0) + Math.max(0, deltaHp);
@@ -1116,10 +1206,19 @@ export function resolveCard(state, cardId, options = {}) {
     let chainBonus = 0;
     let vampHeal = 0;
     let gritTriggered = false;
+    let critTriggered = false;
+    const overflowPen = hasSkill(next, 'overflow-elixir') && effPower >= 11 ? 1 : 0;
     if (usedWeapon) {
       const isFresh = !next.weapon.slain || next.weapon.slain.length === 0;
       const oilBonus = isFresh && hasBoon(next, 'boon-first-strike') ? 2 : 0;
-      damage = Math.max(0, effPower - (next.weapon.card.value + oilBonus));
+      const heavyBonus = hasSkill(next, 'heavy-hand') && effPower >= 10 ? 2 : 0;
+      const draughtPen = hasSkill(next, 'double-draught') ? -1 : 0;
+      const weaponAtk = Math.max(0, next.weapon.card.value + oilBonus + heavyBonus + draughtPen);
+      damage = Math.max(0, effPower + overflowPen - weaponAtk);
+      if (damage > 0 && hasSkill(next, 'loaded-dice') && skillRoll(next, 'crit') < 0.2) {
+        damage = 0;
+        critTriggered = true;
+      }
       next.weapon.slain.push({
         ...card,
         value: effPower,
@@ -1145,29 +1244,56 @@ export function resolveCard(state, cardId, options = {}) {
         }
       }
     } else {
-      const brawlerBlock = next.archetypeId === 'brawler' ? 3 : 0;
+      const brawlerBlock = next.archetypeId === 'brawler' || hasSkill(next, 'iron-knuckles') ? 3 : 0;
       const boonBlock = hasBoon(next, 'boon-iron-knuckles') ? 2 : 0;
+      const sleightPen = hasSkill(next, 'sleight-of-hand') && (next.barehandedThisRoom || 0) === 0 ? 2 : 0;
       const dailyPen = next.dailyModifier?.barehandedPenalty || 0;
       const bossBarePen = card.isBoss ? activeBossPassive?.barehandedBonusDmg || 0 : 0;
-      damage = Math.max(0, effPower - brawlerBlock - boonBlock + dailyPen + bossBarePen);
+      damage = Math.max(0, effPower + overflowPen - brawlerBlock - boonBlock + sleightPen + dailyPen + bossBarePen);
+      if (damage > 0 && hasSkill(next, 'loaded-dice') && skillRoll(next, 'crit') < 0.2) {
+        damage = 0;
+        critTriggered = true;
+      }
+      next.barehandedThisRoom = (next.barehandedThisRoom || 0) + 1;
       next.cleanWeaponStreak = 0;
       next.weaponChain = 0;
       next.discard.push(card);
     }
 
-    next.hp -= damage;
+    // Absorb incoming damage with Overflow Elixir shield first
+    let hpDamage = damage;
+    if (hpDamage > 0 && (next.overhealShield || 0) > 0) {
+      const absorbed = Math.min(next.overhealShield, hpDamage);
+      next.overhealShield -= absorbed;
+      hpDamage -= absorbed;
+    }
+
+    next.hp -= hpDamage;
     if (next.hp <= 0 && hasBoon(next, 'boon-blood-pact') && !next.gritUsed) {
       next.hp = 1;
       next.gritUsed = true;
       gritTriggered = true;
     }
-    deltaHp = vampHeal - damage;
     if (next.hp > 0) {
       next.monstersSlain += 1;
       next.monsterValueSlain = (next.monsterValueSlain || 0) + effPower;
-      if (!usedWeapon) next.barehandedKills = (next.barehandedKills || 0) + 1;
+      next.runXpFromMonsters = (next.runXpFromMonsters || 0) + (card.isBoss ? effPower * 2 : effPower);
+      if (!usedWeapon) {
+        next.barehandedKills = (next.barehandedKills || 0) + 1;
+        if (hasSkill(next, 'iron-knuckles')) {
+          const unarmedBonus = Math.round(effPower * (next.scoreMultiplier || 1));
+          next.comboScoreBonus = (next.comboScoreBonus || 0) + unarmedBonus;
+          if (next.isEndless) next.endlessScore = (next.endlessScore || 0) + unarmedBonus;
+        }
+      }
       if (card.rarity === 'mythic') next.mythicsSlain = (next.mythicsSlain || 0) + 1;
+      if (hasSkill(next, 'crimson-alchemist') && (card.isBoss || effPower >= 11) && next.hp < next.maxHp) {
+        const prev = next.hp;
+        next.hp = Math.min(next.maxHp, next.hp + 3);
+        vampHeal += next.hp - prev;
+      }
     }
+    deltaHp = vampHeal - hpDamage;
 
     if (card.isBoss && next.hp > 0) {
       next.bossDefeated = true;

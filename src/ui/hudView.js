@@ -27,14 +27,17 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
     : 'cap-active';
 
   let slainHtml = '<span class="slain-chip muted">Equip ♦ to arm</span>';
+  const hasReforgeAccess =
+    runState.archetypeId === 'runesmith' ||
+    (!runState.puristMode && !runState.isDailyDeal && (runState.activeSkills || []).includes('runesmith-reforge'));
   const canReforge =
-    runState.archetypeId === 'runesmith' &&
+    hasReforgeAccess &&
     !runState.reforgeUsed &&
     hasWeapon &&
     runState.weapon.slain.length > 0;
 
   const reforgeReadyBadge =
-    runState.archetypeId === 'runesmith' &&
+    hasReforgeAccess &&
     !runState.reforgeUsed &&
     hasWeapon &&
     runState.weapon.slain.length === 0;
@@ -60,12 +63,15 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
     }
   }
 
-  const potionStatusText =
-    runState.archetypeId === 'alchemist'
-      ? `Potions: ${Math.max(0, 2 - (runState.potionsUsedThisRoom || 0))}/2`
-      : runState.potionUsedThisRoom
-      ? 'Potion used'
-      : 'Potion ready';
+  const hasDoublePotion =
+    runState.archetypeId === 'alchemist' ||
+    (!runState.puristMode && !runState.isDailyDeal && (runState.activeSkills || []).includes('double-draught'));
+  const potionStatusText = hasDoublePotion
+    ? `Potions: ${Math.max(0, 2 - (runState.potionsUsedThisRoom || 0))}/2`
+    : runState.potionUsedThisRoom
+    ? 'Potion used'
+    : 'Potion ready';
+  const shieldVal = Math.max(0, Number(runState.overhealShield || 0));
 
   container.innerHTML = `
     <div class="hud-split">
@@ -73,7 +79,7 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
       <div class="hud-col hud-col-hp">
         <div class="hud-label-row">
           <span class="ico-label">${iconSvg('heart', 'inline-ico heart-ico')} Health</span>
-          <span class="hud-hp-value">${runState.hp} <small>/ ${runState.maxHp}</small></span>
+          <span class="hud-hp-value">${runState.hp}${shieldVal > 0 ? `<em class="hud-shield-tag" title="Overheal Shield">+${shieldVal}</em>` : ''} <small>/ ${runState.maxHp}</small></span>
         </div>
         <div class="hp-bar-track" role="progressbar" aria-valuenow="${runState.hp}" aria-valuemin="0" aria-valuemax="${runState.maxHp}">
           <div class="hp-bar-fill" style="width:${hpPct}%"></div>
