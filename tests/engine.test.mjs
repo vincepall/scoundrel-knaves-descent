@@ -16,8 +16,10 @@ import {
   getActiveRoomBossPassive,
   getEffectiveMonsterPower,
   getDeckBreakdown,
+  getShrineBoonOffers,
   MAX_HP,
 } from '../src/game/engine.js';
+import { SHRINE_BOONS, VAULT_UPGRADES, calculateAshenInkReward } from '../src/data/boons.js';
 import {
   DAILY_MODIFIERS,
   BOSS_PASSIVES,
@@ -504,4 +506,74 @@ test('daily deal overrides purist mode for global fairness and all assets/IDs ar
     [...WEEKLY_BOUNTY_SLOTS.combat, ...WEEKLY_BOUNTY_SLOTS.feat, ...WEEKLY_BOUNTY_SLOTS.mode],
     'WEEKLY_BOUNTIES'
   );
+  assertUnique(SHRINE_BOONS, 'SHRINE_BOONS');
+  assertUnique(VAULT_UPGRADES, 'VAULT_UPGRADES');
+});
+
+test('shrine boons, ashen ink rewards, and purist exclusion work accurately', () => {
+  const run = createNewRun('whispering-crypt', 'BOONTEST', {
+    boonPool: SHRINE_BOONS.map((b) => b.id),
+    boonChoicesCount: 3,
+    boonRerollAvailable: true,
+  });
+  const offers = getShrineBoonOffers(run, 0);
+  assert.equal(offers.length, 3);
+
+  // Purist Mode disables all Shrine Boons
+  const purist = createNewRun('whispering-crypt', 'BOONTEST', { puristMode: true });
+  assert.equal(getShrineBoonOffers(purist, 0).length, 0);
+
+  // Claiming a Shrine Boon adds it to activeBoons
+  const shrineCard = { id: 'shrine-test', suit: 'shrine', value: 0, rank: '✦', type: 'shrine' };
+  run.room = [shrineCard, { id: 'm1', suit: 'spades', value: 6, rank: '6', type: 'monster' }, null, null];
+  const claimed = resolveCard(run, 'shrine-test', { shrineChoice: 'boon', boonId: 'boon-first-strike' });
+  assert.equal(claimed.ok, true);
+  assert.ok(claimed.state.activeBoons.includes('boon-first-strike'));
+
+  // First-Strike Oil gives +2 ATK on fresh weapon (ATK 4 + 2 = 6 -> 0 dmg vs 6 monster)
+  const s = claimed.state;
+  s.weapon = { card: { id: 'w4', suit: 'diamonds', value: 4, rank: '4', type: 'weapon' }, slain: [] };
+  assert.equal(previewMonsterDamage(s, s.room[1], true), 0);
+
+  // Vampiric Fang heals +1 HP on clean weapon kill
+  s.activeBoons.push('boon-vampiric-fang', 'boon-honed-floor', 'boon-boss-bane', 'boon-iron-knuckles');
+  s.hp = 15;
+  const hitRes = resolveCard(s, 'm1', { mode: 'weapon' });
+  assert.equal(hitRes.state.hp, 16);
+
+  // Honed Floor keeps weapon MAX at >= 4 even after slaying a 3
+  const worn = { card: { value: 6 }, slain: [{ value: 3 }] };
+  assert.equal(getWeaponMaxTarget(worn, 'scoundrel', hitRes.state), 4);
+
+  // Boss-Bane reduces Boss power by 2
+  const bossCard = { id: 'b1', suit: 'spades', value: 16, rank: 'A', type: 'monster', isBoss: true };
+  assert.equal(getEffectiveMonsterPower(hitRes.state, bossCard), 14);
+
+  // Iron Guard reduces barehanded damage by 2
+  const m8 = { id: 'm8', suit: 'clubs', value: 8, rank: '8', type: 'monster' };
+  assert.equal(previewMonsterDamage(hitRes.state, m8, false), 6);
+
+  // Shadowstep Cloak allows consecutive Flee once
+  const fRun = createNewRun('whispering-crypt', 'SHADOW1');
+  fRun.activeBoons = ['boon-shadowstep'];
+  fRun.fledLastRoom = true;
+  assert.equal(canFlee(fRun), true);
+  const fled = fleeRoom(fRun);
+  assert.equal(fled.ok, true);
+  assert.equal(fled.state.shadowstepUsed, true);
+  assert.equal(canFlee(fled.state), false);
+
+  // Scoundrel's Grit saves from lethal blow at 1 HP once
+  const gRun = createNewRun('whispering-crypt', 'GRIT1');
+  gRun.activeBoons = ['boon-blood-pact'];
+  gRun.hp = 3;
+  gRun.room = [{ id: 'lethal-m', suit: 'spades', value: 10, rank: '10', type: 'monster' }, null, null, null];
+  const survived = resolveCard(gRun, 'lethal-m', { mode: 'barehanded' });
+  assert.equal(survived.state.hp, 1);
+  assert.equal(survived.state.gritUsed, true);
+  assert.equal(survived.state.status, 'playing');
+
+  // Ashen Ink rewards both Victory and Defeat
+  assert.equal(calculateAshenInkReward({ monstersSlain: 10, bossesSlainInRun: 0, bossDefeated: false, status: 'lost' }), 20);
+  assert.equal(calculateAshenInkReward({ monstersSlain: 20, bossesSlainInRun: 0, bossDefeated: true, status: 'won' }), 58);
 });

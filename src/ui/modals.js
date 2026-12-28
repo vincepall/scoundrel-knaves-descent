@@ -37,6 +37,7 @@ import {
   getVesperQuestStage,
   getVesperDynamicSpeech,
 } from '../data/bossDialogues.js';
+import { SHRINE_BOONS, VAULT_UPGRADES } from '../data/boons.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
 
@@ -692,11 +693,51 @@ export function renderTutorialPromptModal({ bodyEl, onStartTutorial, onSkip }) {
   bodyEl.querySelector('[data-tut="skip"]').addEventListener('click', onSkip);
 }
 
-export function renderShrineModal({ bodyEl, runState, onChoose }) {
+export function renderShrineModal({
+  bodyEl,
+  runState,
+  boonOffers = [],
+  canReroll = false,
+  onChoose,
+  onRerollBoons,
+}) {
   const hasWeapon = Boolean(runState.weapon);
   const nextAtk = hasWeapon ? Math.min(10, runState.weapon.card.value + 2) : 6;
   const weaponTitle = hasWeapon ? getCardFlavorName(runState.weapon.card) : 'Sanctuary Blade';
   const healAmt = Math.max(0, runState.maxHp - runState.hp);
+
+  const boonsHtml =
+    Array.isArray(boonOffers) && boonOffers.length > 0
+      ? `
+        <div class="shrine-boon-section">
+          <div class="shrine-boon-head">
+            <span>${iconSvg('sparkle', 'inline-ico')} Or Claim a Run Boon</span>
+            ${
+              canReroll
+                ? `<button type="button" class="shrine-reroll-btn" data-shrine-reroll>
+                     ${iconSvg('dice', 'inline-ico')} Reroll (1)
+                   </button>`
+                : ''
+            }
+          </div>
+          <div class="shrine-boon-list">
+            ${boonOffers
+              .map(
+                (b) => `
+                  <button type="button" class="shrine-boon-card" data-shrine-boon="${esc(b.id)}">
+                    <span class="shrine-boon-ico">${iconSvg(b.icon || 'sparkle', 'btn-ico')}</span>
+                    <span class="shrine-boon-body">
+                      <strong>${esc(b.name)}</strong>
+                      <small>${esc(b.desc)}</small>
+                    </span>
+                  </button>
+                `
+              )
+              .join('')}
+          </div>
+        </div>
+      `
+      : '';
 
   bodyEl.innerHTML = `
     <div class="defeat-banner-wrap" style="border-color: rgba(234, 185, 92, 0.55);">
@@ -704,7 +745,7 @@ export function renderShrineModal({ bodyEl, runState, onChoose }) {
       <div class="defeat-banner-overlay">
         <div class="defeat-kicker" style="color:#ffe28a;">ANCIENT SANCTUARY</div>
         <h2 class="defeat-title">Choose Your Blessing</h2>
-        <div class="defeat-epitaph">The shrine grants one boon before fading into the stone.</div>
+        <div class="defeat-epitaph">The shrine grants one blessing before fading into the stone.</div>
       </div>
     </div>
 
@@ -728,11 +769,19 @@ export function renderShrineModal({ bodyEl, runState, onChoose }) {
           }
         </small>
       </button>
+
+      ${boonsHtml}
     </div>
   `;
 
   bodyEl.querySelectorAll('[data-shrine]').forEach((btn) => {
-    btn.addEventListener('click', () => onChoose(btn.dataset.shrine));
+    btn.addEventListener('click', () => onChoose(btn.dataset.shrine, null));
+  });
+  bodyEl.querySelectorAll('[data-shrine-boon]').forEach((btn) => {
+    btn.addEventListener('click', () => onChoose('boon', btn.dataset.shrineBoon));
+  });
+  bodyEl.querySelector('[data-shrine-reroll]')?.addEventListener('click', () => {
+    if (onRerollBoons) onRerollBoons();
   });
 }
 
@@ -1450,6 +1499,7 @@ export function renderVesperModal({
   showNameEditor = false,
   onSaveName,
   onStartTutorial,
+  onOpenBoonVault,
   onOpenPinnedJournals,
   onOpenCodex,
   onOpenStory,
@@ -1462,6 +1512,7 @@ export function renderVesperModal({
   const offerTutorial =
     isFirstGreeting && !profile?.tutorialCompleted && (profile?.dungeonsCleared || 0) === 0;
   const pinnedCount = Array.isArray(profile?.pinnedJournals) ? profile.pinnedJournals.length : 0;
+  const inkBalance = Math.max(0, Number(profile?.ashenInk || 0));
   const showInput = isFirstGreeting || showNameEditor;
   const speechText = offerTutorial
     ? 'Another wakes at the Crossroads with a wax seal warm in their palm… Before you brave the vaults, let me guide your hand in the Proving Grounds—or descend straight into the Whispering Crypt to begin reclaiming the Five Seals. First, tell me your name before the ink dries.'
@@ -1544,36 +1595,43 @@ export function renderVesperModal({
     `;
   } else {
     choicesHtml = `
-      <button type="button" class="boss-dialogue-choice" data-vesper="pinned-journals">
+      <button type="button" class="boss-dialogue-choice" data-vesper="boon-vault">
         <span class="boss-choice-num">1.</span>
+        <span class="boss-choice-body">
+          <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
+          <span class="boss-choice-text">“Open the Ashen Ink Boon Vault (${inkBalance} Ink).”</span>
+        </span>
+      </button>
+      <button type="button" class="boss-dialogue-choice" data-vesper="pinned-journals">
+        <span class="boss-choice-num">2.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
           <span class="boss-choice-text">“Show me our Pinned Chronicles (${pinnedCount}/10).”</span>
         </span>
       </button>
       <button type="button" class="boss-dialogue-choice" data-vesper="codex">
-        <span class="boss-choice-num">2.</span>
+        <span class="boss-choice-num">3.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
           <span class="boss-choice-text">“Let me study the Bestiary &amp; Armory.”</span>
         </span>
       </button>
       <button type="button" class="boss-dialogue-choice" data-vesper="story">
-        <span class="boss-choice-num">3.</span>
+        <span class="boss-choice-num">4.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
           <span class="boss-choice-text">“Read me the Realm Chronicle &amp; Short Story.”</span>
         </span>
       </button>
       <button type="button" class="boss-dialogue-choice" data-vesper="rename">
-        <span class="boss-choice-num">4.</span>
+        <span class="boss-choice-num">5.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
           <span class="boss-choice-text">“Ink a new name for me in the Ledger.”</span>
         </span>
       </button>
       <button type="button" class="boss-dialogue-choice" data-vesper="skip">
-        <span class="boss-choice-num">5.</span>
+        <span class="boss-choice-num">6.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
           <span class="boss-choice-text">“I’m heading back into the vaults.”</span>
@@ -1644,6 +1702,9 @@ export function renderVesperModal({
   });
   bodyEl.querySelector('[data-vesper="save"]')?.addEventListener('click', () => {
     if (onSaveName) onSaveName(cleanName(input?.value || ''));
+  });
+  bodyEl.querySelector('[data-vesper="boon-vault"]')?.addEventListener('click', () => {
+    if (onOpenBoonVault) onOpenBoonVault();
   });
   bodyEl.querySelector('[data-vesper="pinned-journals"]')?.addEventListener('click', () => {
     if (onOpenPinnedJournals) onOpenPinnedJournals();
@@ -1724,6 +1785,83 @@ export function renderPinnedJournalsModal({ bodyEl, pinnedJournals = [], onOpenJ
   });
   bodyEl.querySelectorAll('[data-del-pin]').forEach((btn) => {
     btn.addEventListener('click', () => onDeletePinned && onDeletePinned(btn.dataset.delPin));
+  });
+}
+
+export function renderBoonVaultModal({ bodyEl, profile, onBuyBoon, onBuyUpgrade, onBack }) {
+  const ink = Math.max(0, Number(profile?.ashenInk || 0));
+  const unlockedSet = new Set(Array.isArray(profile?.unlockedBoons) ? profile.unlockedBoons : []);
+  const upgradeSet = new Set(Array.isArray(profile?.vaultUpgrades) ? profile.vaultUpgrades : []);
+
+  const boonRowsHtml = SHRINE_BOONS.map((b) => {
+    const owned = b.starter || unlockedSet.has(b.id);
+    const canAfford = ink >= b.cost;
+    return `
+      <div class="vault-item-card ${owned ? 'is-owned' : ''}">
+        <span class="shrine-boon-ico">${iconSvg(b.icon || 'sparkle', 'btn-ico')}</span>
+        <div class="shrine-boon-body">
+          <strong>${esc(b.name)}</strong>
+          <small>${esc(b.desc)}</small>
+        </div>
+        ${
+          owned
+            ? `<span class="cosmetic-status status-equipped">${b.starter ? 'Starter' : 'In Pool'}</span>`
+            : `<button type="button" class="metal-btn vault-buy-btn" data-buy-boon="${esc(b.id)}" ${canAfford ? '' : 'disabled'}>
+                 ${b.cost} Ink
+               </button>`
+        }
+      </div>
+    `;
+  }).join('');
+
+  const upgradeRowsHtml = VAULT_UPGRADES.map((u) => {
+    const owned = upgradeSet.has(u.id);
+    const canAfford = ink >= u.cost;
+    return `
+      <div class="vault-item-card ${owned ? 'is-owned' : ''}">
+        <span class="shrine-boon-ico">${iconSvg(u.icon || 'dice', 'btn-ico')}</span>
+        <div class="shrine-boon-body">
+          <strong>${esc(u.name)}</strong>
+          <small>${esc(u.desc)}</small>
+        </div>
+        ${
+          owned
+            ? `<span class="cosmetic-status status-equipped">Active</span>`
+            : `<button type="button" class="metal-btn vault-buy-btn" data-buy-upgrade="${esc(u.id)}" ${canAfford ? '' : 'disabled'}>
+                 ${u.cost} Ink
+               </button>`
+        }
+      </div>
+    `;
+  }).join('');
+
+  bodyEl.innerHTML = `
+    ${
+      onBack
+        ? `<button type="button" class="metal-btn" data-vault-back style="width:100%; margin-bottom:6px;">
+             ${iconSvg('undo', 'btn-ico')} Back to Vesper
+           </button>`
+        : ''
+    }
+    <div class="codex-summary">
+      <span>Ashen Ink Balance</span>
+      <span class="codex-total">${ink.toLocaleString()} Ink</span>
+    </div>
+    <p class="vault-intro-note">
+      Every monster slain (even on Defeat) yields Ashen Ink. Unlock new Boons into your Sanctuary Shrine pool for Campaign &amp; Unbound Rift runs (Purist &amp; Daily Deals remain pure).
+    </p>
+    <div class="vault-section-title">Tactical Ledger Conveniences</div>
+    <div class="shrine-boon-list">${upgradeRowsHtml}</div>
+    <div class="vault-section-title" style="margin-top:8px;">Sanctuary Shrine Boons (${SHRINE_BOONS.filter((b) => b.starter || unlockedSet.has(b.id)).length}/${SHRINE_BOONS.length} in pool)</div>
+    <div class="shrine-boon-list">${boonRowsHtml}</div>
+  `;
+
+  bodyEl.querySelector('[data-vault-back]')?.addEventListener('click', () => onBack && onBack());
+  bodyEl.querySelectorAll('[data-buy-boon]').forEach((btn) => {
+    btn.addEventListener('click', () => !btn.disabled && onBuyBoon && onBuyBoon(btn.dataset.buyBoon));
+  });
+  bodyEl.querySelectorAll('[data-buy-upgrade]').forEach((btn) => {
+    btn.addEventListener('click', () => !btn.disabled && onBuyUpgrade && onBuyUpgrade(btn.dataset.buyUpgrade));
   });
 }
 

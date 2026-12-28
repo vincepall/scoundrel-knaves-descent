@@ -17,6 +17,9 @@ export function getDefaultProfile() {
     vesperSeenStage: '',
     pinnedJournals: [],
     bossFinalWords: {},
+    ashenInk: 0,
+    unlockedBoons: [],
+    vaultUpgrades: [],
     dungeonsCleared: 0,
     clearedDungeonIds: [],
     bossesDefeated: [],
@@ -125,6 +128,9 @@ export function loadProfile() {
         ? stored.bossFinalWords
         : {},
     vesperSeenStage: typeof stored.vesperSeenStage === 'string' ? stored.vesperSeenStage : '',
+    ashenInk: Math.max(0, Number(stored.ashenInk || 0)),
+    unlockedBoons: Array.isArray(stored.unlockedBoons) ? stored.unlockedBoons : [],
+    vaultUpgrades: Array.isArray(stored.vaultUpgrades) ? stored.vaultUpgrades : [],
   };
 }
 

@@ -29,6 +29,13 @@ import {
 import { playStoryCinematic, playBossEntranceCinematic, playBossDefeatCinematic } from './ui/cinematic.js';
 import { getBossDialogue, resolveDialogue, getVesperMilestoneId } from './data/bossDialogues.js';
 import {
+  SHRINE_BOONS,
+  VAULT_UPGRADES,
+  getBoonById,
+  getUnlockedBoonIds,
+  calculateAshenInkReward,
+} from './data/boons.js';
+import {
   createNewRun,
   generateRandomSeed,
   getTutorialCoach,
@@ -43,6 +50,7 @@ import {
   getActiveRoomBossPassive,
   getEffectiveMonsterPower,
   getDeckBreakdown,
+  getShrineBoonOffers,
   recordJournalBossDialogue,
   recordJournalBossDefeat,
 } from './game/engine.js';
@@ -114,6 +122,7 @@ import {
   renderBackupModal,
   renderVesperModal,
   renderPinnedJournalsModal,
+  renderBoonVaultModal,
 } from './ui/modals.js';
 import { esc } from './ui/domUtils.js';
 
@@ -334,6 +343,9 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
     archetypeId: appState.profile.selectedArchetype || 'scoundrel',
     hardcoreRun: appState.profile.allowUndo === false,
     dailyDeal: extraOptions.dailyDeal || null,
+    boonPool: getUnlockedBoonIds(appState.profile),
+    boonChoicesCount: (appState.profile.vaultUpgrades || []).includes('vault-3-choices') ? 3 : 2,
+    boonRerollAvailable: (appState.profile.vaultUpgrades || []).includes('vault-reroll'),
   });
   appState.pendingSeed = generateRandomSeed(); // Fresh seed ready for next visit to Map
   appState.profile.gamesPlayed = (appState.profile.gamesPlayed || 0) + 1;
@@ -436,6 +448,11 @@ function renderGameTable() {
       delete dom.gameView.dataset.bossAura;
     }
   }
+  const activeBoonsCount = Array.isArray(run.activeBoons) ? run.activeBoons.length : 0;
+  const boonChipHtml =
+    activeBoonsCount > 0
+      ? `<button type="button" class="meta-chip is-mod-btn" data-action="inspect-run-mods" title="View Active Shrine Boons">${iconSvg('sparkle', 'meta-ico')} ${activeBoonsCount}</button>`
+      : '';
   const bossPassiveChipHtml = activeBossPassive
     ? `<button type="button" class="meta-chip is-boss-passive" data-action="inspect-run-mods" title="${esc(activeBossPassive.name)}: ${esc(activeBossPassive.summary)}">${iconSvg('crown', 'meta-ico')}</button>`
     : '';
@@ -448,6 +465,7 @@ function renderGameTable() {
   dom.encounterMeta.innerHTML = run.isEndless
     ? `
       ${bossPassiveChipHtml}
+      ${boonChipHtml}
       ${activeModChipHtml}
       ${gamblerPeekHtml}
       <span class="meta-chip endless-score-chip">${iconSvg('trophy', 'meta-ico')} ${Number(run.score || 0).toLocaleString()}</span>
@@ -457,6 +475,7 @@ function renderGameTable() {
     `
     : `
       ${bossPassiveChipHtml}
+      ${boonChipHtml}
       ${activeModChipHtml}
       ${gamblerPeekHtml}
       <button type="button" class="meta-chip is-deck-btn" data-action="inspect-journal" title="Open Dungeon Journal">Enc ${run.roomNumber}</button>
@@ -1098,16 +1117,28 @@ function handleCardTap(cardId, mode = 'weapon') {
 
   if (card.type === 'shrine') {
     playSfx('unlock', appState.profile.soundEnabled);
-    openModal('shrine', 'Sanctuary Shrine', () => {
+    const renderShrine = () => {
+      const boonOffers = getShrineBoonOffers(run, run.boonRerollCount || 0);
       renderShrineModal({
         bodyEl: dom.modalBody,
         runState: run,
-        onChoose: (shrineChoice) => {
+        boonOffers,
+        canReroll: Boolean(run.boonRerollAvailable && boonOffers.length > 0),
+        onRerollBoons: () => {
+          if (!run.boonRerollAvailable) return;
+          run.boonRerollAvailable = false;
+          run.boonRerollCount = (run.boonRerollCount || 0) + 1;
+          saveLastPlayed(run);
+          playSfx('card', appState.profile.soundEnabled);
+          renderShrine();
+        },
+        onChoose: (shrineChoice, boonId) => {
           closeModal();
-          executeCard(cardId, { shrineChoice });
+          executeCard(cardId, { shrineChoice, boonId });
         },
       });
-    });
+    };
+    openModal('shrine', 'Sanctuary Shrine', renderShrine);
     return;
   }
 
@@ -1140,6 +1171,12 @@ function executeCard(cardId, options) {
     fx.spawnBurst(x, y, 'potion');
     if (ev.deltaHp > 0) pulseHeal();
     spawnFloatingCallout(x, y, 'FULL HP!', 'safe');
+  } else if (ev?.type === 'shrine-boon') {
+    playSfx('unlock', appState.profile.soundEnabled);
+    triggerHaptic([15, 25, 20], appState.profile.hapticsEnabled);
+    fx.spawnBurst(x, y, 'weapon');
+    const b = getBoonById(ev.boonId);
+    spawnFloatingCallout(x, y, b ? `BOON: ${b.name}` : 'BOON CLAIMED!', 'chain');
   } else if (ev?.type === 'shrine-reforge') {
     playSfx('weapon', appState.profile.soundEnabled);
     triggerHaptic([15, 25, 20], appState.profile.hapticsEnabled);
@@ -1170,7 +1207,11 @@ function executeCard(cardId, options) {
       spawnFloatingCallout(x, y, `-${ev.damage} HP${ptsTag}`, 'dmg');
     } else {
       triggerHaptic(18, appState.profile.hapticsEnabled);
-      spawnFloatingCallout(x, y, `SLAIN!${ptsTag}`, 'safe');
+      spawnFloatingCallout(x, y, ev.vampHeal > 0 ? 'SLAIN · +1 HP!' : `SLAIN!${ptsTag}`, 'safe');
+      if (ev.vampHeal > 0) pulseHeal();
+    }
+    if (ev.gritTriggered) {
+      setTimeout(() => spawnFloatingCallout(x, Math.max(90, y - 38), 'GRIT · 1 HP!', 'chain'), 120);
     }
     if (ev.chainBonus > 0 && ev.weaponChain >= 2) {
       setTimeout(() => {
@@ -1424,6 +1465,13 @@ function handleRunFinished(runState) {
   appState.profile.lifetimeMonstersSlain =
     (appState.profile.lifetimeMonstersSlain || 0) + (runState.monstersSlain || 0);
   const dungeonObj = getDungeonById(runState.dungeonId);
+  const inkEarned = calculateAshenInkReward(runState);
+  if (inkEarned > 0) {
+    appState.profile.ashenInk = (appState.profile.ashenInk || 0) + inkEarned;
+    if (runState.status === 'won') {
+      setTimeout(() => showToast(`+${inkEarned} Ashen Ink added to Vesper’s Boon Vault!`), 650);
+    }
+  }
   const newContracts = evaluateContracts(appState.profile, runState, dungeonObj);
   const weeklyResult = evaluateWeeklyBounties(appState.profile, runState, dungeonObj);
   if (newContracts.length > 0 || weeklyResult.newlyCompleted.length > 0) {
@@ -1433,6 +1481,9 @@ function handleRunFinished(runState) {
   // Build encouraging "Progress Saved" lines for Defeat modal
   const defeatProgressLines = [];
   if (runState.status !== 'won' && !dungeonObj?.isTutorial) {
+    if (inkEarned > 0) {
+      defeatProgressLines.push(`+${inkEarned} Ashen Ink earned for Vesper’s Boon Vault (${appState.profile.ashenInk} total)`);
+    }
     for (const prog of weeklyResult.progressed || []) {
       defeatProgressLines.push(`Weekly Bounty — ${prog.bounty.name}: ${prog.current}/${prog.target}`);
     }
@@ -2478,6 +2529,19 @@ function openRunModifiersModal(run) {
       </div>
     `);
   }
+  if (Array.isArray(run.activeBoons) && run.activeBoons.length > 0) {
+    const boonLines = run.activeBoons
+      .map((id) => getBoonById(id))
+      .filter(Boolean)
+      .map((b) => `<li><strong>${esc(b.name)}:</strong> ${esc(b.desc)}</li>`)
+      .join('');
+    blocks.push(`
+      <div class="rule-block" style="border-color:rgba(234,185,92,0.5);">
+        <h3 style="color:#f3c969;">${iconSvg('sparkle', 'inline-ico')} Active Shrine Boons (${run.activeBoons.length})</h3>
+        <ul style="margin:4px 0 0 16px; padding:0; display:flex; flex-direction:column; gap:4px; font-size:12.5px;">${boonLines}</ul>
+      </div>
+    `);
+  }
   if (run.isDailyDeal && run.dailyModifier) {
     blocks.push(`
       <div class="rule-block">
@@ -2895,6 +2959,9 @@ function openVesperModal(isFirstGreeting = false, startWithNameEditor = false) {
         if (isFirstGreeting) renderCurrentView();
         showToast(name ? `Inked in the Ledger as ${name}!` : 'Remaining nameless as Knave.');
       },
+      onOpenBoonVault: () => {
+        openBoonVaultModal(() => openVesperModal(false, false));
+      },
       onOpenPinnedJournals: () => {
         openPinnedJournalsModal(() => openVesperModal(false, false));
       },
@@ -2921,6 +2988,45 @@ function openVesperModal(isFirstGreeting = false, startWithNameEditor = false) {
     });
   };
   openModal('vesper', isFirstGreeting ? 'Vesper, Keeper of the Ledger' : 'Vesper’s Ledger & Quest', render);
+}
+
+function openBoonVaultModal(onBackToVesper = null) {
+  const render = () => {
+    renderBoonVaultModal({
+      bodyEl: dom.modalBody,
+      profile: appState.profile,
+      onBack: onBackToVesper,
+      onBuyBoon: (boonId) => {
+        const boon = SHRINE_BOONS.find((b) => b.id === boonId);
+        if (!boon) return;
+        const ink = Math.max(0, Number(appState.profile.ashenInk || 0));
+        if (ink < boon.cost) return;
+        if (!Array.isArray(appState.profile.unlockedBoons)) appState.profile.unlockedBoons = [];
+        if (appState.profile.unlockedBoons.includes(boon.id)) return;
+        appState.profile.ashenInk = ink - boon.cost;
+        appState.profile.unlockedBoons.push(boon.id);
+        saveProfile(appState.profile);
+        playSfx('unlock', appState.profile.soundEnabled);
+        showToast(`Unlocked Shrine Boon: ${boon.name}!`);
+        render();
+      },
+      onBuyUpgrade: (upId) => {
+        const up = VAULT_UPGRADES.find((u) => u.id === upId);
+        if (!up) return;
+        const ink = Math.max(0, Number(appState.profile.ashenInk || 0));
+        if (ink < up.cost) return;
+        if (!Array.isArray(appState.profile.vaultUpgrades)) appState.profile.vaultUpgrades = [];
+        if (appState.profile.vaultUpgrades.includes(up.id)) return;
+        appState.profile.ashenInk = ink - up.cost;
+        appState.profile.vaultUpgrades.push(up.id);
+        saveProfile(appState.profile);
+        playSfx('unlock', appState.profile.soundEnabled);
+        showToast(`Unlocked ${up.name}!`);
+        render();
+      },
+    });
+  };
+  openModal('boon-vault', 'Ashen Ink Boon Vault', render);
 }
 
 function openStoryModal() {

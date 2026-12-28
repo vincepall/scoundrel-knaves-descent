@@ -10,7 +10,7 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
   const hasWeapon = Boolean(runState.weapon);
   const weaponName = hasWeapon ? getCardFlavorName(runState.weapon.card) : 'Unarmed';
   const weaponAtk = hasWeapon ? runState.weapon.card.value : 0;
-  const maxTarget = hasWeapon ? getWeaponMaxTarget(runState.weapon, runState.archetypeId) : null;
+  const maxTarget = hasWeapon ? getWeaponMaxTarget(runState.weapon, runState.archetypeId, runState) : null;
   const capNum = !hasWeapon
     ? '—'
     : maxTarget === Infinity

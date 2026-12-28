@@ -6014,6 +6014,135 @@ body[data-deck="borderless-canvas"] .play-card {
   cursor: pointer;
 }
 
+/* Shrine Boons & Vesper's Ashen Ink Vault */
+.shrine-boon-section {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(212, 168, 92, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shrine-boon-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f3c969;
+}
+
+.shrine-reroll-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(234, 185, 92, 0.48);
+  background: rgba(34, 24, 22, 0.92);
+  color: #f6e0ae;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.shrine-boon-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.shrine-boon-card,
+.vault-item-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(212, 168, 92, 0.38);
+  background: linear-gradient(180deg, rgba(30, 22, 34, 0.96), rgba(15, 11, 20, 0.98));
+  color: #f4e6cc;
+  text-align: left;
+}
+
+.shrine-boon-card {
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.12s ease, filter 0.15s ease;
+}
+
+.shrine-boon-card:hover {
+  border-color: #f5ca69;
+  filter: brightness(1.1);
+}
+
+.shrine-boon-card:active {
+  transform: scale(0.985);
+}
+
+.vault-item-card.is-owned {
+  border-color: rgba(126, 227, 168, 0.32);
+}
+
+.shrine-boon-ico {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 35% 30%, rgba(234, 185, 92, 0.25), rgba(14, 10, 18, 0.96));
+  border: 1px solid rgba(234, 185, 92, 0.42);
+  color: #f3c969;
+}
+
+.shrine-boon-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shrine-boon-body strong {
+  font-size: 13px;
+  color: #faeccd;
+}
+
+.shrine-boon-body small {
+  font-size: 11.2px;
+  line-height: 1.34;
+  color: #cbbba2;
+}
+
+.vault-buy-btn {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  font-size: 11px;
+  min-width: 72px;
+}
+
+.vault-intro-note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: #cbbba2;
+}
+
+.vault-section-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #d9b879;
+}
+
 .journal-entry {
   display: flex;
   align-items: baseline;

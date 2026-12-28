@@ -1,6 +1,7 @@
 // Pure Scoundrel Game Engine (44-card solo dungeon crawler + optional Boss Ace)
 import { getDungeonById, getEndlessDifficulty } from '../data/catalog.js';
 import { getBossPassive, getWeaponChainBonus } from '../data/endgame.js';
+import { getBoonById, getStarterBoonIds } from '../data/boons.js';
 
 export const MAX_HP = 20;
 import { TIER_POOL_SIZES, getCardFlavorName } from '../ui/cardArt.js';
@@ -548,6 +549,19 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     puristMode,
     archetypeId,
     reforgeUsed: false,
+    activeBoons: [],
+    boonPool: puristMode
+      ? []
+      : options.dailyDeal
+      ? getStarterBoonIds()
+      : Array.isArray(options.boonPool) && options.boonPool.length > 0
+      ? [...options.boonPool]
+      : getStarterBoonIds(),
+    boonChoicesCount: !puristMode && !options.dailyDeal && options.boonChoicesCount === 3 ? 3 : 2,
+    boonRerollAvailable: Boolean(!puristMode && !options.dailyDeal && options.boonRerollAvailable),
+    boonRerollCount: 0,
+    shadowstepUsed: false,
+    gritUsed: false,
     isDailyDeal: Boolean(options.dailyDeal),
     dailySundayShowcase: Boolean(options.dailyDeal?.isSundayShowcase),
     dailyDateKey: options.dailyDeal?.dateKey || null,
@@ -704,10 +718,33 @@ export function getActiveRoomBossPassive(state) {
   return passive ? { ...passive, bossId: id, bossName: bossCard.bossName || state.boss?.name || 'Boss' } : null;
 }
 
+export function hasBoon(state, boonId) {
+  return Boolean(state && !state.puristMode && Array.isArray(state.activeBoons) && state.activeBoons.includes(boonId));
+}
+
+export function getShrineBoonOffers(state, rerollStep = 0) {
+  if (!state || state.puristMode) return [];
+  const owned = new Set(Array.isArray(state.activeBoons) ? state.activeBoons : []);
+  const poolIds = (Array.isArray(state.boonPool) && state.boonPool.length > 0
+    ? state.boonPool
+    : getStarterBoonIds()
+  ).filter((id) => !owned.has(id));
+  if (poolIds.length === 0) return [];
+  const count = Math.min(poolIds.length, state.boonChoicesCount === 3 ? 3 : 2);
+  const rng = createSeededRng(
+    `${state.dungeonId}:${state.seed}:boon:${state.shrinesUsed || 0}:${state.roomNumber || 1}:${rerollStep}`
+  );
+  const shuffled = shuffle(poolIds, rng);
+  return shuffled.slice(0, count).map((id) => getBoonById(id)).filter(Boolean);
+}
+
 export function getEffectiveMonsterPower(state, monsterCard) {
   if (!monsterCard || monsterCard.type !== 'monster') return 0;
   const base = Number(monsterCard.value) || 0;
-  if (monsterCard.isBoss) return base;
+  if (monsterCard.isBoss) {
+    const bossBane = hasBoon(state, 'boon-boss-bane') ? 2 : 0;
+    return Math.max(1, base - bossBane);
+  }
   const passive = getActiveRoomBossPassive(state);
   return base + (passive?.otherMonsterBonus || 0);
 }
@@ -764,7 +801,7 @@ export function canFlee(state) {
   if (state.archetypeId === 'runesmith') return false;
   if (state.dailyModifier?.noFlee) return false;
   if (getActiveRoomBossPassive(state)?.noFlee) return false;
-  if (state.fledLastRoom) return false;
+  if (state.fledLastRoom && !(hasBoon(state, 'boon-shadowstep') && !state.shadowstepUsed)) return false;
   if (state.resolvedInRoom > 0) return false;
   // Need a full encounter of 4 active cards and at least 1 card in deck
   return getActiveRoomCards(state.room).length === 4 && state.deck.length > 0;
@@ -775,6 +812,8 @@ export function fleeRoom(state) {
     return { state, ok: false, reason: 'Cannot flee right now.' };
   }
   const next = cloneState(state);
+  const usedShadowstep = Boolean(next.fledLastRoom && hasBoon(next, 'boon-shadowstep') && !next.shadowstepUsed);
+  if (usedShadowstep) next.shadowstepUsed = true;
   // Official rule: place all 4 encounter cards on the bottom of the deck
   next.deck.push(...getActiveRoomCards(next.room));
   next.room = [null, null, null, null];
@@ -815,17 +854,18 @@ export function fleeRoom(state) {
  * Returns the maximum monster value the currently equipped weapon can still strike,
  * or Infinity if the weapon has not yet slain any monster, or null if no weapon is equipped.
  */
-export function getWeaponMaxTarget(weapon, archetypeId = 'scoundrel') {
+export function getWeaponMaxTarget(weapon, archetypeId = 'scoundrel', state = null) {
   if (!weapon) return null;
   if (!weapon.slain || weapon.slain.length === 0) return Infinity;
   const lastSlain = weapon.slain[weapon.slain.length - 1];
   const step = (archetypeId === 'brawler' ? 2 : 1) + (lastSlain.maxPenalty || 0);
-  return Math.max(0, lastSlain.value - step);
+  const raw = Math.max(0, lastSlain.value - step);
+  return hasBoon(state, 'boon-honed-floor') ? Math.max(4, raw) : raw;
 }
 
 export function canUseWeaponOnMonster(weapon, monsterCard, archetypeId = 'scoundrel', state = null) {
   if (!weapon || !monsterCard || monsterCard.type !== 'monster') return false;
-  const maxTarget = getWeaponMaxTarget(weapon, archetypeId);
+  const maxTarget = getWeaponMaxTarget(weapon, archetypeId, state);
   const effPower = state ? getEffectiveMonsterPower(state, monsterCard) : monsterCard.value;
   return effPower <= maxTarget;
 }
@@ -834,13 +874,16 @@ export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
   if (!monsterCard || monsterCard.type !== 'monster') return 0;
   const effPower = getEffectiveMonsterPower(state, monsterCard);
   if (useWeapon && canUseWeaponOnMonster(state.weapon, monsterCard, state.archetypeId, state)) {
-    return Math.max(0, effPower - state.weapon.card.value);
+    const isFresh = !state.weapon.slain || state.weapon.slain.length === 0;
+    const oilBonus = isFresh && hasBoon(state, 'boon-first-strike') ? 2 : 0;
+    return Math.max(0, effPower - (state.weapon.card.value + oilBonus));
   }
   const brawlerBlock = state.archetypeId === 'brawler' ? 3 : 0;
+  const boonBlock = hasBoon(state, 'boon-iron-knuckles') ? 2 : 0;
   const dailyPen = state.dailyModifier?.barehandedPenalty || 0;
   const bossPassive = monsterCard.isBoss ? getActiveRoomBossPassive(state) : null;
   const bossBarePen = bossPassive?.barehandedBonusDmg || 0;
-  return Math.max(0, effPower - brawlerBlock + dailyPen + bossBarePen);
+  return Math.max(0, effPower - brawlerBlock - boonBlock + dailyPen + bossBarePen);
 }
 
 export function useRunesmithReforge(state) {
@@ -924,32 +967,49 @@ export function resolveCard(state, cardId, options = {}) {
     if (usedSoFar >= maxPotions) {
       next.wastedPotions = (next.wastedPotions || 0) + 1;
       const wasteTag = `${potLabel} (${card.rank}♥)`;
-      const wasteLine = pickAdventureLine(
-        maxPotions > 1
-          ? [
-              `Poured out ${wasteTag}—even an Alchemist can only stomach two draughts per chamber.`,
-              `Uncorked ${wasteTag} too soon; the room’s alchemy refused a third tonic.`,
-            ]
-          : [
-              `Poured out ${wasteTag}—a second draught in one chamber yields no mercy.`,
-              `Uncorked ${wasteTag} in vain; only one potion heals per encounter.`,
-              `Spilled ${wasteTag} across the flagstones—the room’s alchemy was already spent.`,
-            ],
-        next
-      );
-      next.lastEvent = {
-        type: 'potion-wasted',
-        card,
-        deltaHp: 0,
-        text: wasteLine,
-      };
+      if (hasBoon(next, 'boon-alchemist-residue')) {
+        const prevHp = next.hp;
+        next.hp = Math.min(next.maxHp, next.hp + 2);
+        deltaHp = next.hp - prevHp;
+        next.potionHpHealed = (next.potionHpHealed || 0) + Math.max(0, deltaHp);
+        next.lastEvent = {
+          type: 'potion',
+          card,
+          deltaHp,
+          text:
+            deltaHp > 0
+              ? `Alchemist’s Residue salvaged ${wasteTag} for +${deltaHp} HP!`
+              : `Alchemist’s Residue salvaged ${wasteTag}, though vitality was already full.`,
+        };
+      } else {
+        const wasteLine = pickAdventureLine(
+          maxPotions > 1
+            ? [
+                `Poured out ${wasteTag}—even an Alchemist can only stomach two draughts per chamber.`,
+                `Uncorked ${wasteTag} too soon; the room’s alchemy refused a third tonic.`,
+              ]
+            : [
+                `Poured out ${wasteTag}—a second draught in one chamber yields no mercy.`,
+                `Uncorked ${wasteTag} in vain; only one potion heals per encounter.`,
+                `Spilled ${wasteTag} across the flagstones—the room’s alchemy was already spent.`,
+              ],
+          next
+        );
+        next.lastEvent = {
+          type: 'potion-wasted',
+          card,
+          deltaHp: 0,
+          text: wasteLine,
+        };
+      }
     } else {
       const archHealDelta = next.archetypeId === 'alchemist' ? -2 : 0;
       const dailyHealBonus = next.dailyModifier?.potionBonus || 0;
       const bossPotionDelta = activeBossPassive?.potionDelta || 0;
+      const chaliceBonus = hasBoon(next, 'boon-sovereign-chalice') ? 2 : 0;
       const healAmount = activeBossPassive?.suppressPotions
-        ? 1
-        : Math.max(1, card.value + archHealDelta + dailyHealBonus + bossPotionDelta);
+        ? 1 + chaliceBonus
+        : Math.max(1, card.value + archHealDelta + dailyHealBonus + bossPotionDelta + chaliceBonus);
       const prevHp = next.hp;
       next.hp = Math.min(next.maxHp, next.hp + healAmount);
       deltaHp = next.hp - prevHp;
@@ -980,7 +1040,21 @@ export function resolveCard(state, cardId, options = {}) {
   } else if (card.type === 'shrine') {
     next.discard.push(card);
     next.shrinesUsed = (next.shrinesUsed || 0) + 1;
-    if (options.shrineChoice === 'reforge') {
+    if (options.shrineChoice === 'boon' && options.boonId) {
+      const boon = getBoonById(options.boonId);
+      if (!Array.isArray(next.activeBoons)) next.activeBoons = [];
+      if (boon && !next.activeBoons.includes(boon.id)) {
+        next.activeBoons.push(boon.id);
+      }
+      next.lastEvent = {
+        type: 'shrine-boon',
+        card,
+        boonId: boon?.id || options.boonId,
+        text: boon
+          ? `Claimed Shrine Boon — ${boon.name}: ${boon.desc}`
+          : 'Claimed a mysterious Sanctuary Boon.',
+      };
+    } else if (options.shrineChoice === 'reforge') {
       if (next.weapon) {
         const boosted = Math.min(10, next.weapon.card.value + 2);
         next.weapon.card.value = boosted;
@@ -1030,8 +1104,12 @@ export function resolveCard(state, cardId, options = {}) {
 
     let damage;
     let chainBonus = 0;
+    let vampHeal = 0;
+    let gritTriggered = false;
     if (usedWeapon) {
-      damage = Math.max(0, effPower - next.weapon.card.value);
+      const isFresh = !next.weapon.slain || next.weapon.slain.length === 0;
+      const oilBonus = isFresh && hasBoon(next, 'boon-first-strike') ? 2 : 0;
+      damage = Math.max(0, effPower - (next.weapon.card.value + oilBonus));
       next.weapon.slain.push({
         ...card,
         value: effPower,
@@ -1040,12 +1118,17 @@ export function resolveCard(state, cardId, options = {}) {
       if (damage === 0) {
         next.cleanWeaponStreak = (next.cleanWeaponStreak || 0) + 1;
         next.maxCleanWeaponStreak = Math.max(next.maxCleanWeaponStreak || 0, next.cleanWeaponStreak);
+        if (hasBoon(next, 'boon-vampiric-fang') && next.hp < next.maxHp) {
+          next.hp = Math.min(next.maxHp, next.hp + 1);
+          vampHeal = 1;
+        }
       } else {
         next.cleanWeaponStreak = 0;
       }
       if (next.hp - damage > 0) {
         next.weaponChain = (next.weaponChain || 0) + 1;
-        chainBonus = getWeaponChainBonus(next.weaponChain, next.scoreMultiplier);
+        const rawChain = getWeaponChainBonus(next.weaponChain, next.scoreMultiplier);
+        chainBonus = hasBoon(next, 'boon-gilded-combo') ? Math.round(rawChain * 1.5) : rawChain;
         if (chainBonus > 0) {
           next.comboScoreBonus = (next.comboScoreBonus || 0) + chainBonus;
           if (next.isEndless) next.endlessScore = (next.endlessScore || 0) + chainBonus;
@@ -1053,16 +1136,22 @@ export function resolveCard(state, cardId, options = {}) {
       }
     } else {
       const brawlerBlock = next.archetypeId === 'brawler' ? 3 : 0;
+      const boonBlock = hasBoon(next, 'boon-iron-knuckles') ? 2 : 0;
       const dailyPen = next.dailyModifier?.barehandedPenalty || 0;
       const bossBarePen = card.isBoss ? activeBossPassive?.barehandedBonusDmg || 0 : 0;
-      damage = Math.max(0, effPower - brawlerBlock + dailyPen + bossBarePen);
+      damage = Math.max(0, effPower - brawlerBlock - boonBlock + dailyPen + bossBarePen);
       next.cleanWeaponStreak = 0;
       next.weaponChain = 0;
       next.discard.push(card);
     }
 
     next.hp -= damage;
-    deltaHp = -damage;
+    if (next.hp <= 0 && hasBoon(next, 'boon-blood-pact') && !next.gritUsed) {
+      next.hp = 1;
+      next.gritUsed = true;
+      gritTriggered = true;
+    }
+    deltaHp = vampHeal - damage;
     if (next.hp > 0) {
       next.monstersSlain += 1;
       next.monsterValueSlain = (next.monsterValueSlain || 0) + effPower;
@@ -1132,7 +1221,13 @@ export function resolveCard(state, cardId, options = {}) {
       isBoss: card.isBoss,
       weaponChain: usedWeapon ? next.weaponChain || 0 : 0,
       chainBonus,
-      text: combatLine,
+      vampHeal,
+      gritTriggered,
+      text: gritTriggered
+        ? `${combatLine} Scoundrel’s Grit held death at bay (1 HP)!`
+        : vampHeal > 0
+        ? `${combatLine} (Vampiric Fang +1 HP)`
+        : combatLine,
     };
   }
 
