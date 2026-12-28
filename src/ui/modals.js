@@ -1068,8 +1068,9 @@ export function renderResultModal({
   });
 }
 
-export function renderDungeonJournalModal({ bodyEl, runState, onBack, onShareJournal }) {
+export function renderDungeonJournalModal({ bodyEl, runState, playerName = '', onBack, onShareJournal }) {
   const entries = Array.isArray(runState?.journal) ? runState.journal : [];
+  const roomHands = runState?.roomHands && typeof runState.roomHands === 'object' ? runState.roomHands : {};
   const grouped = new Map();
   for (const item of entries) {
     const enc = item.enc || 1;
@@ -1077,28 +1078,64 @@ export function renderDungeonJournalModal({ bodyEl, runState, onBack, onShareJou
     grouped.get(enc).push(item);
   }
 
+  const formatHandHtml = (enc) => {
+    const hand = roomHands[enc];
+    if (!Array.isArray(hand) || hand.length === 0) return '';
+    return `<span class="journal-hand-tags">${hand
+      .map((c) => {
+        const txt = typeof c === 'string' ? c : c.text;
+        const kind = typeof c === 'object' && c.kind ? c.kind : 'black';
+        return `<span class="journal-card-tag is-${esc(kind)}">${esc(txt)}</span>`;
+      })
+      .join('')}</span>`;
+  };
+
+  const formatHandText = (enc) => {
+    const hand = roomHands[enc];
+    if (!Array.isArray(hand) || hand.length === 0) return '';
+    return ` [${hand.map((c) => (typeof c === 'string' ? c : c.text)).join(' · ')}]`;
+  };
+
   const chaptersHtml =
     grouped.size > 0
       ? [...grouped.entries()]
           .map(
             ([enc, list]) => `
               <div class="journal-enc-group">
-                <div class="journal-enc-head">Encounter ${enc}</div>
+                <div class="journal-enc-head">
+                  <span>Encounter ${enc}</span>
+                  ${formatHandHtml(enc)}
+                </div>
                 ${list
-                  .map(
-                    (it) => `
+                  .map((it) => {
+                    if (it.type === 'boss-dialogue' || it.type === 'boss-defeat') {
+                      const sideCls = it.side === 'player' ? 'is-player-quote' : 'is-boss-quote';
+                      return `
+                        <div class="journal-entry is-${esc(it.type)} ${sideCls}">
+                          <div class="journal-quote-block">
+                            ${it.speaker ? `<span class="journal-quote-speaker">${esc(it.speaker)}</span>` : ''}
+                            <span class="journal-quote-text">“${esc(it.quote || it.text)}”</span>
+                          </div>
+                        </div>
+                      `;
+                    }
+                    return `
                       <div class="journal-entry is-${esc(it.type || 'note')}">
                         <span class="journal-ink-text">${esc(it.text)}</span>
                         <span class="journal-hp-mark">${it.hp} HP</span>
                       </div>
-                    `
-                  )
+                    `;
+                  })
                   .join('')}
               </div>
             `
           )
           .join('')
       : '<p class="journal-empty">No chronicle entries recorded yet for this descent.</p>';
+
+  const knaveTitle = (playerName || '').trim()
+    ? `Field Chronicle of ${(playerName || '').trim()}`
+    : 'Field Chronicle of the Knave';
 
   const outcomeLine =
     runState.status === 'won'
@@ -1124,7 +1161,7 @@ export function renderDungeonJournalModal({ bodyEl, runState, onBack, onShareJou
     ${topActionsHtml}
     <div class="journal-sheet">
       <div class="journal-header">
-        <div class="journal-kicker">Field Chronicle of the Knave</div>
+        <div class="journal-kicker">${esc(knaveTitle)}</div>
         <h3 class="journal-title">${esc(runState.dungeonName || 'Dungeon Descent')}</h3>
         <div class="journal-meta">Seed ${esc(runState.seed || 'RANDOM')} · ${esc(outcomeLine)}</div>
       </div>
@@ -1140,15 +1177,19 @@ export function renderDungeonJournalModal({ bodyEl, runState, onBack, onShareJou
   if (shareBtn && onShareJournal) {
     shareBtn.addEventListener('click', () => {
       const lines = [
-        `Scoundrel: Knave's Descent — Dungeon Journal`,
+        `Scoundrel: Knave's Descent — ${knaveTitle}`,
         `${runState.dungeonName || 'Dungeon Descent'} (Seed: ${runState.seed || 'RANDOM'})`,
         outcomeLine,
         '',
       ];
       for (const [enc, list] of grouped.entries()) {
-        lines.push(`— Encounter ${enc} —`);
+        lines.push(`— Encounter ${enc}${formatHandText(enc)} —`);
         for (const it of list) {
-          lines.push(`• ${it.text} [${it.hp} HP]`);
+          if (it.type === 'boss-dialogue' || it.type === 'boss-defeat') {
+            lines.push(`  ${it.text}`);
+          } else {
+            lines.push(`• ${it.text} [${it.hp} HP]`);
+          }
         }
       }
       onShareJournal(lines.join('\n'));

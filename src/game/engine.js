@@ -612,16 +612,41 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
         type: 'start',
         hp: runMaxHp,
         text: starterWeapon
-          ? `Entered ${dungeon.name} armed with a Starter Blade (ATK ${starterAtk}).`
-          : `Entered ${dungeon.name} unarmed. Drew the first hand of fate.`,
+          ? `Stepped into ${dungeon.name} with a Starter Blade (ATK ${starterAtk}) drawn against the dark.`
+          : `Stepped into ${dungeon.name} empty-handed, trusting nerve and the first draw of fate.`,
       },
     ],
+    roomHands: {},
   };
 
   return dealRoom(state);
 }
 
-function appendJournal(state, type, text, encOverride = null) {
+const SUIT_SYMBOLS = { spades: '♠', clubs: '♣', diamonds: '♦', hearts: '♥' };
+
+function formatRoomHand(room) {
+  return (room || [])
+    .filter(Boolean)
+    .map((c) => {
+      if (c.type === 'shrine') return { text: '✦ Shrine', kind: 'shrine' };
+      if (c.isBoss) return { text: `♛ ${c.value}`, kind: 'boss' };
+      const sym = SUIT_SYMBOLS[c.suit] || '';
+      const kind = c.suit === 'hearts' || c.suit === 'diamonds' ? 'red' : 'black';
+      return { text: `${c.rank}${sym}`, kind };
+    });
+}
+
+function pickAdventureLine(variants, state) {
+  const seed = Math.abs(
+    (state.turnsTaken || 0) * 5 +
+      (state.roomNumber || 1) * 11 +
+      (state.cardsCleared || 0) * 3 +
+      (state.monstersSlain || 0)
+  );
+  return variants[seed % variants.length];
+}
+
+function appendJournal(state, type, text, encOverride = null, extra = null) {
   if (!text) return;
   if (!Array.isArray(state.journal)) state.journal = [];
   state.journal.push({
@@ -629,10 +654,41 @@ function appendJournal(state, type, text, encOverride = null) {
     type: type || 'note',
     hp: Math.max(0, state.hp || 0),
     text,
+    ...(extra || {}),
   });
-  if (state.journal.length > 200) {
-    state.journal.splice(0, state.journal.length - 200);
+  if (state.journal.length > 240) {
+    state.journal.splice(0, state.journal.length - 240);
   }
+}
+
+export function recordJournalBossDialogue(state, { bossName, intro, playerName, reply }) {
+  if (!state) return;
+  const enc = Math.max(1, state.roomNumber || 1);
+  if (intro) {
+    appendJournal(state, 'boss-dialogue', `${bossName}: “${intro}”`, enc, {
+      speaker: bossName,
+      quote: intro,
+      side: 'boss',
+    });
+  }
+  if (reply) {
+    const speaker = (playerName || '').trim() || 'Knave';
+    appendJournal(state, 'boss-dialogue', `${speaker}: “${reply}”`, enc, {
+      speaker,
+      quote: reply,
+      side: 'player',
+    });
+  }
+}
+
+export function recordJournalBossDefeat(state, { bossName, defeatReply }) {
+  if (!state || !defeatReply) return;
+  const enc = Math.max(1, state.roomNumber || 1);
+  appendJournal(state, 'boss-defeat', `${bossName} (dying words): “${defeatReply}”`, enc, {
+    speaker: `${bossName} · Final Words`,
+    quote: defeatReply,
+    side: 'boss',
+  });
 }
 
 export function getActiveRoomCards(room) {
@@ -697,6 +753,8 @@ export function dealRoom(state) {
   next.resolvedInRoom = 0;
   next.potionUsedThisRoom = false;
   next.potionsUsedThisRoom = 0;
+  if (!next.roomHands || typeof next.roomHands !== 'object') next.roomHands = {};
+  next.roomHands[next.roomNumber] = formatRoomHand(next.room);
   next.updatedAt = Date.now();
   return checkEndCondition(next);
 }
@@ -734,11 +792,21 @@ export function fleeRoom(state) {
     next.room[i] = next.deck.shift();
   }
   next.roomNumber += 1;
+  if (!next.roomHands || typeof next.roomHands !== 'object') next.roomHands = {};
+  next.roomHands[next.roomNumber] = formatRoomHand(next.room);
   next.lastEvent = {
     type: 'flee',
     text: 'You fled! The 4 cards retreat to the bottom of the deck.',
   };
-  appendJournal(next, 'flee', 'Fled the encounter; all four cards retreated to the bottom of the deck.', Math.max(1, next.roomNumber - 1));
+  const fleeLine = pickAdventureLine(
+    [
+      'Slipped back from the threshold; all four threats vanished into the bottom of the deck.',
+      'Chose nerve over recklessness—fled the chamber and let the dark swallow the hand.',
+      'Retreated into the shadows, leaving all four cards to wait further down the vault.',
+    ],
+    next
+  );
+  appendJournal(next, 'flee', fleeLine, Math.max(1, next.roomNumber - 1));
   next.updatedAt = Date.now();
   return { state: next, ok: true };
 }
@@ -829,10 +897,20 @@ export function resolveCard(state, cardId, options = {}) {
     next.weaponsEquipped = (next.weaponsEquipped || 0) + 1;
     next.maxWeaponEquipped = Math.max(next.maxWeaponEquipped || 0, card.value || 0);
     const wepLabel = getCardFlavorName(card);
+    const wepTag = `${wepLabel} (${card.rank}♦)`;
+    const wepLine = pickAdventureLine(
+      [
+        `Claimed ${wepTag} from the stone—balanced, cold, and ready for blood.`,
+        `Took up ${wepTag}, testing its edge in the dim torchlight.`,
+        `Swapped steel for ${wepTag}; a fresh blade for the rooms ahead.`,
+        `Lifted ${wepTag} from the dark—an edge worth trusting.`,
+      ],
+      next
+    );
     next.lastEvent = {
       type: 'weapon',
       card,
-      text: `Equipped ${wepLabel} (${card.rank}♦, ATK ${card.value}).`,
+      text: wepLine,
     };
   } else if (card.type === 'potion') {
     next.discard.push(card);
@@ -845,14 +923,25 @@ export function resolveCard(state, cardId, options = {}) {
       : 0;
     if (usedSoFar >= maxPotions) {
       next.wastedPotions = (next.wastedPotions || 0) + 1;
+      const wasteTag = `${potLabel} (${card.rank}♥)`;
+      const wasteLine = pickAdventureLine(
+        maxPotions > 1
+          ? [
+              `Poured out ${wasteTag}—even an Alchemist can only stomach two draughts per chamber.`,
+              `Uncorked ${wasteTag} too soon; the room’s alchemy refused a third tonic.`,
+            ]
+          : [
+              `Poured out ${wasteTag}—a second draught in one chamber yields no mercy.`,
+              `Uncorked ${wasteTag} in vain; only one potion heals per encounter.`,
+              `Spilled ${wasteTag} across the flagstones—the room’s alchemy was already spent.`,
+            ],
+        next
+      );
       next.lastEvent = {
         type: 'potion-wasted',
         card,
         deltaHp: 0,
-        text:
-          maxPotions > 1
-            ? `Wasted ${potLabel} (${card.rank}♥) — Alchemist limit is 2 potions per encounter.`
-            : `Wasted ${potLabel} (${card.rank}♥) — only one potion heals per encounter.`,
+        text: wasteLine,
       };
     } else {
       const archHealDelta = next.archetypeId === 'alchemist' ? -2 : 0;
@@ -868,14 +957,24 @@ export function resolveCard(state, cardId, options = {}) {
       next.potionsDrankCount = (next.potionsDrankCount || 0) + 1;
       next.potionHpHealed = (next.potionHpHealed || 0) + Math.max(0, deltaHp);
       next.potionUsedThisRoom = next.potionsUsedThisRoom >= maxPotions;
+      const potTag = `${potLabel} (${card.rank}♥)`;
+      const healLine =
+        deltaHp > 0
+          ? pickAdventureLine(
+              [
+                `Uncorked ${potTag}, warmth rushing back through bruised ribs (+${deltaHp} HP).`,
+                `Drank ${potTag} in the quiet dark, steadying my pulse (+${deltaHp} HP).`,
+                `Savored ${potTag} before the next shadow stirred (+${deltaHp} HP).`,
+                `Downed ${potTag} in one pull, knitting torn flesh (+${deltaHp} HP).`,
+              ],
+              next
+            )
+          : `Drained ${potTag} at full strength—a luxury, not a cure.`;
       next.lastEvent = {
         type: 'potion',
         card,
         deltaHp,
-        text:
-          deltaHp > 0
-            ? `Drank ${potLabel} (${card.rank}♥, +${deltaHp} HP).`
-            : `Drank ${potLabel} (${card.rank}♥, already at max HP).`,
+        text: healLine,
       };
     }
   } else if (card.type === 'shrine') {
@@ -984,6 +1083,46 @@ export function resolveCard(state, cardId, options = {}) {
       ? `${monsterName} (Boss ${effPower})`
       : `${monsterName} (${card.rank}${suitSym})`;
     const wepName = usedWeapon && next.weapon?.card ? `${getCardFlavorName(next.weapon.card)} (${next.weapon.card.rank}♦)` : '';
+    const chainTag = chainBonus ? ` [${next.weaponChain}× Blade Chain +${chainBonus}]` : '';
+    let combatLine;
+    if (card.isBoss && next.hp > 0) {
+      combatLine = usedWeapon
+        ? damage === 0
+          ? `Vanquished ${label} without a scratch using ${wepName}! The chamber fell silent.${chainTag}`
+          : `Struck down ${label} with ${wepName} through a brutal clash (-${damage} HP)!${chainTag}`
+        : `Brought ${label} crashing down with bare fists and sheer nerve (-${damage} HP)!`;
+    } else if (usedWeapon && damage === 0) {
+      combatLine = pickAdventureLine(
+        [
+          `Cleanly slew ${label} with ${wepName}—not a scratch taken.${chainTag}`,
+          `Parried ${label} and drove ${wepName} home without a drop of blood spilled.${chainTag}`,
+          `Made swift work of ${label}; ${wepName} bit true and left me untouched.${chainTag}`,
+          `Outmaneuvered ${label} in the dark, ending it cleanly with ${wepName}.${chainTag}`,
+          `One decisive arc of ${wepName} felled ${label} before it could strike.${chainTag}`,
+        ],
+        next
+      );
+    } else if (usedWeapon) {
+      combatLine = pickAdventureLine(
+        [
+          `Clashed with ${label} using ${wepName}, trading blows (-${damage} HP).${chainTag}`,
+          `Cut down ${label} with ${wepName}, though its parting strike drew blood (-${damage} HP).${chainTag}`,
+          `Broke through ${label}’s guard with ${wepName} at a cost (-${damage} HP).${chainTag}`,
+          `Endured a jagged blow from ${label} before finishing it with ${wepName} (-${damage} HP).${chainTag}`,
+        ],
+        next
+      );
+    } else {
+      combatLine = pickAdventureLine(
+        [
+          `Fought ${label} barehanded, taking the brunt on bruised knuckles (-${damage} HP).`,
+          `Kept steel sheathed and brawled ${label} down with bare fists (-${damage} HP).`,
+          `Wrestled ${label} into the flagstones unarmed—painful, but my blade stays keen (-${damage} HP).`,
+          `Met ${label} with iron nerve and bare hands (-${damage} HP).`,
+        ],
+        next
+      );
+    }
     next.lastEvent = {
       type: usedWeapon ? 'combat-weapon' : 'combat-bare',
       card,
@@ -993,11 +1132,7 @@ export function resolveCard(state, cardId, options = {}) {
       isBoss: card.isBoss,
       weaponChain: usedWeapon ? next.weaponChain || 0 : 0,
       chainBonus,
-      text: usedWeapon
-        ? damage === 0
-          ? `Cleanly slew ${label} with ${wepName}!${chainBonus ? ` (${next.weaponChain}× Chain +${chainBonus})` : ''}`
-          : `Fought ${label} with ${wepName} (-${damage} HP).${chainBonus ? ` (${next.weaponChain}× Chain +${chainBonus})` : ''}`
-        : `Fought ${label} barehanded (-${damage} HP).`,
+      text: combatLine,
     };
   }
 

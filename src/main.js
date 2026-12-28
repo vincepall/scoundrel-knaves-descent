@@ -43,6 +43,8 @@ import {
   getActiveRoomBossPassive,
   getEffectiveMonsterPower,
   getDeckBreakdown,
+  recordJournalBossDialogue,
+  recordJournalBossDefeat,
 } from './game/engine.js';
 import {
   loadProfile,
@@ -896,6 +898,12 @@ function triggerBossEntrance(bossCard, run) {
       onChoose: (choiceIdx) => {
         run.bossDialogueChoice = choiceIdx;
         run.bossDialogueBossId = bossCard.bossId || null;
+        recordJournalBossDialogue(run, {
+          bossName: bossCard.bossName || 'Dungeon Boss',
+          intro: resolveDialogue(dialogue.intro, playerName),
+          playerName,
+          reply: resolveDialogue(dialogue.choices[choiceIdx] || dialogue.choices[0], playerName),
+        });
         saveLastPlayed(run);
         playSfx('card', appState.profile.soundEnabled);
         if (!appState.openModal) fx.setOverlayPaused(false);
@@ -948,6 +956,11 @@ function triggerBossDefeatCinematic(bossCard, run, onDone) {
       : 0;
   const chosenLine = resolveDialogue(dialogue.choices[idx] || dialogue.choices[0], playerName);
   const defeatReply = resolveDialogue(dialogue.defeatReplies[idx] || dialogue.defeatReplies[0], playerName);
+  recordJournalBossDefeat(run, {
+    bossName: bossCard.bossName || 'Dungeon Boss',
+    defeatReply,
+  });
+  saveLastPlayed(run);
 
   fx.setOverlayPaused(true);
   playBossDefeatCinematic({
@@ -2322,6 +2335,7 @@ function openDungeonJournalModal(runState, onBack = null) {
     renderDungeonJournalModal({
       bodyEl: dom.modalBody,
       runState,
+      playerName: appState.profile.playerName || '',
       onBack,
       onShareJournal: async (text) => {
         if (navigator.share) {
