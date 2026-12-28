@@ -1384,10 +1384,19 @@ export function renderBackupModal({ bodyEl, backupCode, onCopyCode, onImportCode
   });
 }
 
-export function renderVesperModal({ bodyEl, profile, isFirstGreeting = false, onSaveName, onClose }) {
+export function renderVesperModal({
+  bodyEl,
+  profile,
+  isFirstGreeting = false,
+  onSaveName,
+  onStartTutorial,
+  onClose,
+}) {
   const stage = getVesperQuestStage(profile);
   const currentName = (profile?.playerName || '').trim();
   const speakerLabel = currentName || 'Knave';
+  const offerTutorial =
+    isFirstGreeting && !profile?.tutorialCompleted && (profile?.dungeonsCleared || 0) === 0;
 
   bodyEl.innerHTML = `
     <div class="vesper-modal">
@@ -1412,7 +1421,9 @@ export function renderVesperModal({ bodyEl, profile, isFirstGreeting = false, on
         <div class="boss-convo-speaker">Vesper the Scribe</div>
         <p class="boss-convo-line">
           ${
-            isFirstGreeting
+            offerTutorial
+              ? '“Another wakes at the Crossroads with a wax seal warm in their palm… Before you brave the vaults, let me guide your hand in the Proving Grounds—or descend straight into the Whispering Crypt to begin reclaiming the Five Seals. First, tell me your name before the ink dries.”'
+              : isFirstGreeting
               ? '“Another wakes in the Whispering Crypt with a wax seal warm in their palm… The Sovereign Deck tries to strip every delver of who they were. Tell me your name before the ink dries, so the Ledger remembers.”'
               : `“${esc(stage.speech)}”`
           }
@@ -1441,45 +1452,68 @@ export function renderVesperModal({ bodyEl, profile, isFirstGreeting = false, on
       <div class="boss-convo-divider" aria-hidden="true"><span>Your Reply</span></div>
 
       <div class="boss-cine-choices" role="group" aria-label="Reply to Vesper">
-        <button type="button" class="boss-dialogue-choice" data-vesper="save">
-          <span class="boss-choice-num">1.</span>
-          <span class="boss-choice-body">
-            <span class="boss-choice-speaker" data-vesper-speaker>${esc(speakerLabel)}:</span>
-            <span class="boss-choice-text">“${
-              isFirstGreeting
-                ? 'Ink my name in the Ledger, Vesper. I’ll reclaim the Five Seals.'
-                : 'Keep that name in the Ledger—I’m heading back into the vaults.'
-            }”</span>
-          </span>
-        </button>
-        <button type="button" class="boss-dialogue-choice" data-vesper="skip">
-          <span class="boss-choice-num">2.</span>
-          <span class="boss-choice-body">
-            <span class="boss-choice-speaker">${isFirstGreeting ? 'Knave:' : `${esc(speakerLabel)}:`}</span>
-            <span class="boss-choice-text">“${
-              isFirstGreeting
-                ? 'Keep your ink, old man—a scoundrel works better nameless.'
-                : 'Enough talk, Vesper. I’ll be back when the next Guardian falls.'
-            }”</span>
-          </span>
-        </button>
+        ${
+          offerTutorial
+            ? `<button type="button" class="boss-dialogue-choice" data-vesper="tutorial">
+                 <span class="boss-choice-num">1.</span>
+                 <span class="boss-choice-body">
+                   <span class="boss-choice-speaker" data-vesper-speaker>${esc(speakerLabel)}:</span>
+                   <span class="boss-choice-text">“Ink my name, Vesper—and show me the Proving Grounds first.”</span>
+                 </span>
+               </button>
+               <button type="button" class="boss-dialogue-choice" data-vesper="save">
+                 <span class="boss-choice-num">2.</span>
+                 <span class="boss-choice-body">
+                   <span class="boss-choice-speaker" data-vesper-speaker>${esc(speakerLabel)}:</span>
+                   <span class="boss-choice-text">“I know how to hold a blade. Point me straight to the Whispering Crypt.”</span>
+                 </span>
+               </button>
+               <button type="button" class="boss-dialogue-choice" data-vesper="skip">
+                 <span class="boss-choice-num">3.</span>
+                 <span class="boss-choice-body">
+                   <span class="boss-choice-speaker">Knave:</span>
+                   <span class="boss-choice-text">“Keep your ink, old man—a scoundrel works better nameless.”</span>
+                 </span>
+               </button>`
+            : `<button type="button" class="boss-dialogue-choice" data-vesper="save">
+                 <span class="boss-choice-num">1.</span>
+                 <span class="boss-choice-body">
+                   <span class="boss-choice-speaker" data-vesper-speaker>${esc(speakerLabel)}:</span>
+                   <span class="boss-choice-text">“${
+                     isFirstGreeting
+                       ? 'Ink my name in the Ledger, Vesper. I’ll reclaim the Five Seals.'
+                       : 'Keep that name in the Ledger—I’m heading back into the vaults.'
+                   }”</span>
+                 </span>
+               </button>
+               <button type="button" class="boss-dialogue-choice" data-vesper="skip">
+                 <span class="boss-choice-num">2.</span>
+                 <span class="boss-choice-body">
+                   <span class="boss-choice-speaker">${isFirstGreeting ? 'Knave:' : `${esc(speakerLabel)}:`}</span>
+                   <span class="boss-choice-text">“${
+                     isFirstGreeting
+                       ? 'Keep your ink, old man—a scoundrel works better nameless.'
+                       : 'Enough talk, Vesper. I’ll be back when the next Guardian falls.'
+                   }”</span>
+                 </span>
+               </button>`
+        }
       </div>
     </div>
   `;
 
   const input = bodyEl.querySelector('#vesper-name-input');
-  const speakerEl = bodyEl.querySelector('[data-vesper-speaker]');
+  const speakerEls = bodyEl.querySelectorAll('[data-vesper-speaker]');
   const syncSpeaker = () => {
-    if (!speakerEl) return;
     const val = (input?.value || '').trim();
-    speakerEl.textContent = `${val || 'Knave'}:`;
+    const label = `${val || 'Knave'}:`;
+    speakerEls.forEach((el) => {
+      el.textContent = label;
+    });
   };
   input?.addEventListener('input', syncSpeaker);
 
-  const submit = (raw) => {
-    const cleaned = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 20);
-    if (onSaveName) onSaveName(cleaned);
-  };
+  const cleanName = (raw) => String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 20);
 
   bodyEl.querySelector('[data-vesper="roll"]')?.addEventListener('click', () => {
     const pool = RANDOM_KNAVE_NAMES.filter((n) => n.toLowerCase() !== (input?.value || '').trim().toLowerCase());
@@ -1491,8 +1525,13 @@ export function renderVesperModal({ bodyEl, profile, isFirstGreeting = false, on
     }
   });
 
+  bodyEl.querySelector('[data-vesper="tutorial"]')?.addEventListener('click', () => {
+    const name = cleanName(input?.value || '');
+    if (onStartTutorial) onStartTutorial(name);
+  });
+
   bodyEl.querySelector('[data-vesper="save"]')?.addEventListener('click', () => {
-    submit(input?.value || '');
+    if (onSaveName) onSaveName(cleanName(input?.value || ''));
   });
 
   bodyEl.querySelector('[data-vesper="skip"]')?.addEventListener('click', () => {
@@ -1502,7 +1541,7 @@ export function renderVesperModal({ bodyEl, profile, isFirstGreeting = false, on
   input?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      submit(input.value);
+      if (onSaveName) onSaveName(cleanName(input.value));
     }
   });
 }

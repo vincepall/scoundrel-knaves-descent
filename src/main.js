@@ -2747,15 +2747,32 @@ function openVesperModal(isFirstGreeting = false) {
       bodyEl: dom.modalBody,
       profile: appState.profile,
       isFirstGreeting,
+      onStartTutorial: (name) => {
+        appState.profile.playerName = name;
+        appState.profile.vesperGreeted = true;
+        appState.profile.tutorialPrompted = true;
+        saveProfile(appState.profile);
+        closeModal();
+        showToast(name ? `Inked as ${name} — entering Proving Grounds!` : 'Entering Proving Grounds!');
+        startNewDungeon('tutorial-grounds');
+      },
       onSaveName: (name) => {
         appState.profile.playerName = name;
         appState.profile.vesperGreeted = true;
+        if (isFirstGreeting) {
+          appState.profile.tutorialPrompted = true;
+          appState.selectedDungeonId = 'whispering-crypt';
+        }
         saveProfile(appState.profile);
         closeModal();
+        if (isFirstGreeting) renderCurrentView();
         showToast(name ? `Inked in the Ledger as ${name}!` : 'Remaining nameless as Knave.');
       },
       onClose: () => {
         appState.profile.vesperGreeted = true;
+        if (isFirstGreeting) {
+          appState.profile.tutorialPrompted = true;
+        }
         saveProfile(appState.profile);
         closeModal();
       },
