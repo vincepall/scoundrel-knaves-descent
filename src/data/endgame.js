@@ -204,7 +204,31 @@ export const DAILY_MODIFIERS = [
   },
 ];
 
-const SUNDAY_SHOWCASE_CLASSES = ['alchemist', 'brawler', 'runesmith', 'gambler'];
+const SUNDAY_SHOWCASE_SKILLS = ['double-draught', 'iron-knuckles', 'runesmith-reforge', 'loaded-dice'];
+const SKILL_BRANCH_MAP = {
+  'heavy-hand': 'iron',
+  'iron-knuckles': 'iron',
+  'runesmith-reforge': 'iron',
+  'bloodforged-edge': 'iron',
+  'double-draught': 'vials',
+  'bitter-tonic': 'vials',
+  'overflow-elixir': 'vials',
+  'crimson-alchemist': 'vials',
+  cutpurse: 'guile',
+  'sleight-of-hand': 'guile',
+  'loaded-dice': 'guile',
+  'high-roller': 'guile',
+};
+
+function runHasBranch(runState, branchId) {
+  const skills = Array.isArray(runState?.activeSkills) ? runState.activeSkills : [];
+  return skills.some((id) => SKILL_BRANCH_MAP[id] === branchId);
+}
+
+function runBranchCount(runState) {
+  const skills = Array.isArray(runState?.activeSkills) ? runState.activeSkills : [];
+  return new Set(skills.map((id) => SKILL_BRANCH_MAP[id]).filter(Boolean)).size;
+}
 
 const DAILY_DUNGEON_POOL = [
   'sunscorched-necropolis',
@@ -241,9 +265,10 @@ export function getDailyDealConfig(dateKey = getTodayUtcKey()) {
   const parsed = new Date(`${dateKey}T00:00:00Z`);
   const isSundayShowcase = !Number.isNaN(parsed.getTime()) && parsed.getUTCDay() === 0;
   const weekNum = Math.floor(parsed.getTime() / (7 * 86400000));
-  const archetypeId = isSundayShowcase
-    ? SUNDAY_SHOWCASE_CLASSES[((weekNum % SUNDAY_SHOWCASE_CLASSES.length) + SUNDAY_SHOWCASE_CLASSES.length) % SUNDAY_SHOWCASE_CLASSES.length]
-    : 'scoundrel';
+  const featuredSkillId = isSundayShowcase
+    ? SUNDAY_SHOWCASE_SKILLS[((weekNum % SUNDAY_SHOWCASE_SKILLS.length) + SUNDAY_SHOWCASE_SKILLS.length) % SUNDAY_SHOWCASE_SKILLS.length]
+    : null;
+  const archetypeId = 'scoundrel';
 
   // Filter out redundant Pacts on Sunday Class Showcases (e.g. noFlee with Runesmith, starter blade with Brawler)
   const eligibleMods = isSundayShowcase
@@ -261,6 +286,7 @@ export function getDailyDealConfig(dateKey = getTodayUtcKey()) {
     dungeonId,
     modifier,
     isSundayShowcase,
+    featuredSkillId,
     archetypeId,
     archetype: getArchetypeById(archetypeId),
   };
@@ -290,9 +316,9 @@ export const MASTERY_CONTRACTS = [
   { id: 'c-giant-slayer', tier: 'adventurer', name: 'Giant Slayer', desc: 'Slay a Boss using a weapon of ATK 6 or lower.', reward: 'Sunscorched Relic Deck' },
   { id: 'c-swift-delver', tier: 'adventurer', name: 'Swift Delver', desc: 'Win any Campaign dungeon in 16 encounters or fewer.' },
   { id: 'c-steel-reserve', tier: 'adventurer', name: 'Steel Reserve', desc: 'Win a dungeon while holding a fresh weapon (MAX: ANY).' },
-  { id: 'c-win-alchemist', tier: 'adventurer', name: "Alchemist's Apprentice", desc: 'Win any dungeon as The Alchemist.' },
-  { id: 'c-win-brawler', tier: 'adventurer', name: "Brawler's Debut", desc: 'Win any dungeon as The Brawler.' },
-  { id: 'c-two-masks', tier: 'adventurer', name: 'Face of Two Masks', desc: 'Win dungeons using 2 different Knave Archetypes.', reward: 'Sunscorched Sandstone Table' },
+  { id: 'c-win-alchemist', tier: 'adventurer', name: "Healer's Apprentice", desc: 'Win any dungeon with a Healer skill equipped.' },
+  { id: 'c-win-brawler', tier: 'adventurer', name: "Fighter's Debut", desc: 'Win any dungeon with a Fighter skill equipped.' },
+  { id: 'c-two-masks', tier: 'adventurer', name: 'Multiclass Knave', desc: 'Win a dungeon with skills from 2 different branches equipped.', reward: 'Sunscorched Sandstone Table' },
   { id: 'c-potion-hoarder', tier: 'adventurer', name: 'Potion Hoarder', desc: 'Win an Adventurer (or higher) dungeon healing 15 HP or less from Potions.' },
   { id: 'c-high-roller', tier: 'adventurer', name: 'High Roller', desc: 'Score 2,500+ points in any Campaign dungeon.' },
   { id: 'c-codex-75', tier: 'adventurer', name: 'Bestiary Scholar', desc: 'Discover 75 entries in the Bestiary & Armory.' },
@@ -305,11 +331,11 @@ export const MASTERY_CONTRACTS = [
   { id: 'c-no-shrines', tier: 'veteran', name: 'Self-Reliant', desc: 'Win a Veteran (or higher) dungeon without using any Sanctuary Shrine.' },
   { id: 'c-eclipse-vanguard', tier: 'veteran', name: 'Eclipse Vanguard', desc: 'Clear both Gate of Shattered Oaths and The Hollowed Causeway.', reward: 'Frostbound Silver Slim HUD' },
   { id: 'c-relic-hunter', tier: 'veteran', name: 'Relic Hunter', desc: 'Claim both Chapter 2 Optional Relics (Silent Bell & First Whetstone).', reward: 'Emerald Deco Slim HUD' },
-  { id: 'c-runesmith-reforge', tier: 'veteran', name: "Runesmith's Spark", desc: "Win a dungeon after using The Runesmith's Reforge ability." },
-  { id: 'c-win-gambler', tier: 'veteran', name: "Gambler's Eye", desc: 'Win any dungeon as The Gambler.' },
-  { id: 'c-vet-alchemist', tier: 'veteran', name: "Alchemist's Triumph", desc: 'Win any Veteran (or higher) dungeon as The Alchemist.' },
-  { id: 'c-vet-brawler', tier: 'veteran', name: 'Iron Knuckles', desc: 'Win any Veteran (or higher) dungeon as The Brawler.' },
-  { id: 'c-vet-runesmith', tier: 'veteran', name: "Anvil's Oath", desc: 'Win any Veteran (or higher) dungeon as The Runesmith.' },
+  { id: 'c-runesmith-reforge', tier: 'veteran', name: "Runesmith's Spark", desc: "Win a dungeon after using Runesmith's Reforge." },
+  { id: 'c-win-gambler', tier: 'veteran', name: "Rogue's Eye", desc: 'Win any dungeon with a Rogue skill equipped.' },
+  { id: 'c-vet-alchemist', tier: 'veteran', name: "Healer's Triumph", desc: 'Win any Veteran (or higher) dungeon with a Healer skill equipped.' },
+  { id: 'c-vet-brawler', tier: 'veteran', name: 'Iron Knuckles', desc: 'Win any Veteran (or higher) dungeon with Iron Knuckles equipped.' },
+  { id: 'c-vet-runesmith', tier: 'veteran', name: "Anvil's Oath", desc: "Win any Veteran (or higher) dungeon with Runesmith's Reforge equipped." },
   { id: 'c-mastery-5', tier: 'veteran', name: 'Gilded Hunter', desc: 'Earn Gilded Mastery on 5 different monsters in the Bestiary.' },
 
   // Master & Legend (11)
@@ -320,8 +346,8 @@ export const MASTERY_CONTRACTS = [
   { id: 'c-purist-champ', tier: 'master', name: 'Purist Champion', desc: 'Win any Boss dungeon in Purist Difficulty.' },
   { id: 'c-untouchable', tier: 'master', name: 'Untouchable', desc: 'Win a Veteran, Master, or Legend dungeon at Full HP.' },
   { id: 'c-overkill', tier: 'master', name: 'Overkill', desc: 'Score 4,000+ points in a single Campaign dungeon.' },
-  { id: 'c-all-masks', tier: 'master', name: 'Master of Masks', desc: 'Win dungeons with all 5 Knave Archetypes.' },
-  { id: 'c-master-gambler', tier: 'master', name: "Gambler's Gambit", desc: 'Win a Master or Legend dungeon as The Gambler.' },
+  { id: 'c-all-masks', tier: 'master', name: 'Master of Paths', desc: 'Unlock at least 6 skills across the Fighter, Healer, and Rogue branches.' },
+  { id: 'c-master-gambler', tier: 'master', name: 'High Stakes', desc: 'Win a Master or Legend dungeon with Loaded Dice or High Roller equipped.' },
   { id: 'c-flawless-finale', tier: 'master', name: 'Unbroken Sovereign', desc: 'Win any Master or Legend dungeon with 12+ HP remaining.' },
   { id: 'c-codex-125', tier: 'master', name: 'Curator of Legends', desc: 'Discover 125 entries in the Bestiary & Armory.' },
 
@@ -393,11 +419,12 @@ export function evaluateContracts(profile, runState, dungeon) {
   if (cleared.has('astral-observatory')) grant('c-starlight');
   if (bosses.has('crimson-scoundrel')) grant('c-regicide');
   if (bosses.has('dealer-of-fates')) grant('c-fatebreaker');
+  const unlockedSkills = Array.isArray(profile.unlockedSkills) ? profile.unlockedSkills : [];
+  if (unlockedSkills.length >= 6) grant('c-all-masks');
   if (archWon.has('alchemist')) grant('c-win-alchemist');
   if (archWon.has('brawler')) grant('c-win-brawler');
   if (archWon.has('gambler')) grant('c-win-gambler');
   if (archWon.size >= 2) grant('c-two-masks');
-  if (archWon.size >= 5) grant('c-all-masks');
   if (dailies >= 1) grant('c-daily-1');
   if (dailies >= 3) grant('c-daily-3');
   if ((profile.dailyStreak || 0) >= 7) grant('c-daily-streak7');
@@ -427,11 +454,21 @@ export function evaluateContracts(profile, runState, dungeon) {
       if (diffNum >= 3 && (runState.shrinesUsed || 0) === 0) grant('c-no-shrines');
       if (diffNum >= 3 && runState.hp >= runState.maxHp) grant('c-untouchable');
       if (runState.bossKilledBarehanded) grant('c-bare-boss');
-      if (runState.archetypeId === 'runesmith' && runState.reforgeUsed) grant('c-runesmith-reforge');
-      if (diffNum >= 3 && runState.archetypeId === 'alchemist') grant('c-vet-alchemist');
-      if (diffNum >= 3 && runState.archetypeId === 'brawler') grant('c-vet-brawler');
-      if (diffNum >= 3 && runState.archetypeId === 'runesmith') grant('c-vet-runesmith');
-      if (diffNum >= 4 && runState.archetypeId === 'gambler') grant('c-master-gambler');
+      const runSkills = Array.isArray(runState.activeSkills) ? runState.activeSkills : [];
+      if (runHasBranch(runState, 'vials')) grant('c-win-alchemist');
+      if (runHasBranch(runState, 'iron')) grant('c-win-brawler');
+      if (runHasBranch(runState, 'guile')) grant('c-win-gambler');
+      if (runBranchCount(runState) >= 2) grant('c-two-masks');
+      if (runState.reforgeUsed) grant('c-runesmith-reforge');
+      if (diffNum >= 3 && (runHasBranch(runState, 'vials') || runState.archetypeId === 'alchemist')) grant('c-vet-alchemist');
+      if (diffNum >= 3 && (runSkills.includes('iron-knuckles') || runState.archetypeId === 'brawler')) grant('c-vet-brawler');
+      if (diffNum >= 3 && (runSkills.includes('runesmith-reforge') || runState.archetypeId === 'runesmith')) grant('c-vet-runesmith');
+      if (
+        diffNum >= 4 &&
+        (runSkills.includes('loaded-dice') || runSkills.includes('high-roller') || runState.archetypeId === 'gambler')
+      ) {
+        grant('c-master-gambler');
+      }
       if (diffNum >= 4 && runState.hp >= 12) grant('c-flawless-finale');
       if (runState.puristMode && runState.boss && runState.bossDefeated) grant('c-purist-champ');
     }
@@ -503,10 +540,10 @@ export const WEEKLY_BOUNTY_SLOTS = {
     { id: 'wb-rift-wave2', name: 'Rift Explorer', desc: 'Reach Wave 2 or deeper in The Unbound Rift.', target: 1, unit: 'run' },
     { id: 'wb-rift-wave3', name: 'Deep Rift Diver', desc: 'Reach Wave 3 or deeper in The Unbound Rift.', target: 1, unit: 'run' },
     { id: 'wb-purist-win', name: 'Purist’s Trial', desc: 'Win any dungeon in Purist Difficulty.', target: 1, unit: 'win' },
-    { id: 'wb-class-alchemist', name: 'Tonic Trial', desc: 'Win any dungeon as The Alchemist.', target: 1, unit: 'win' },
-    { id: 'wb-class-brawler', name: 'Fist Trial', desc: 'Win any dungeon as The Brawler.', target: 1, unit: 'win' },
-    { id: 'wb-class-runesmith', name: 'Anvil Trial', desc: 'Win any dungeon as The Runesmith.', target: 1, unit: 'win' },
-    { id: 'wb-class-gambler', name: 'Fate Trial', desc: 'Win any dungeon as The Gambler.', target: 1, unit: 'win' },
+    { id: 'wb-class-alchemist', name: 'Healer Trial', desc: 'Win any dungeon with a Healer skill equipped.', target: 1, unit: 'win' },
+    { id: 'wb-class-brawler', name: 'Fighter Trial', desc: 'Win any dungeon with a Fighter skill equipped.', target: 1, unit: 'win' },
+    { id: 'wb-class-runesmith', name: 'Reforge Trial', desc: "Win any dungeon with Runesmith's Reforge equipped.", target: 1, unit: 'win' },
+    { id: 'wb-class-gambler', name: 'Rogue Trial', desc: 'Win any dungeon with a Rogue skill equipped.', target: 1, unit: 'win' },
   ],
 };
 
@@ -562,10 +599,10 @@ export function evaluateWeeklyBounties(profile, runState, dungeon, weekKey = get
       else if (b.id === 'wb-rift-wave2' && runState.isEndless && (runState.waveNumber || 1) >= 2) delta = 1;
       else if (b.id === 'wb-rift-wave3' && runState.isEndless && (runState.waveNumber || 1) >= 3) delta = 1;
       else if (b.id === 'wb-purist-win' && won && runState.puristMode) delta = 1;
-      else if (b.id === 'wb-class-alchemist' && won && runState.archetypeId === 'alchemist') delta = 1;
-      else if (b.id === 'wb-class-brawler' && won && runState.archetypeId === 'brawler') delta = 1;
-      else if (b.id === 'wb-class-runesmith' && won && runState.archetypeId === 'runesmith') delta = 1;
-      else if (b.id === 'wb-class-gambler' && won && runState.archetypeId === 'gambler') delta = 1;
+      else if (b.id === 'wb-class-alchemist' && won && (runHasBranch(runState, 'vials') || runState.archetypeId === 'alchemist')) delta = 1;
+      else if (b.id === 'wb-class-brawler' && won && (runHasBranch(runState, 'iron') || runState.archetypeId === 'brawler')) delta = 1;
+      else if (b.id === 'wb-class-runesmith' && won && ((runState.activeSkills || []).includes('runesmith-reforge') || runState.archetypeId === 'runesmith')) delta = 1;
+      else if (b.id === 'wb-class-gambler' && won && (runHasBranch(runState, 'guile') || runState.archetypeId === 'gambler')) delta = 1;
 
       if (delta > 0 && !completedSet.has(b.id)) {
         const nextVal = Math.min(b.target, prev + delta);

@@ -7562,3 +7562,13 @@ body.battery-saver .boss-cine-overlay {
   font-size: 14px;
   color: #fff3da;
 }
+
+.result-xp-unlocks {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 3px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #5eead4;
+}

@@ -147,7 +147,7 @@ export const SKILLS = [
     name: 'Bitter Tonic',
     icon: 'heart',
     pro: 'Every Potion heals +3 extra HP.',
-    con: 'Fleeing a room costs 2 HP.',
+    con: 'Max HP -2.',
   },
   {
     id: 'overflow-elixir',
@@ -191,7 +191,7 @@ export const SKILLS = [
     req: 'cutpurse',
     name: 'Sleight of Hand',
     icon: 'flee',
-    pro: 'Fleeing restores +2 HP.',
+    pro: 'Fleeing restores +2 HP (max 3× per dungeon).',
     con: 'First barehanded hit each room deals +2 extra damage.',
   },
   {

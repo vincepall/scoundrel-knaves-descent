@@ -380,12 +380,13 @@ test('18 daily pacts, sunday class showcase, and rotating weekly bounties work a
   assert.equal(sat.isSundayShowcase, false);
   assert.equal(sat.archetypeId, 'scoundrel');
 
-  // Sunday (2026-12-27) is a Sunday Class Showcase locked to a non-Scoundrel class worldwide
+  // Sunday (2026-12-27) is a Sunday Skill Showcase featuring a rotating skill worldwide
   const sun = getDailyDealConfig('2026-12-27');
   assert.equal(sun.isSundayShowcase, true);
-  assert.notEqual(sun.archetypeId, 'scoundrel');
-  const sunRun = createNewRun(sun.dungeonId, sun.seed, { dailyDeal: sun, archetypeId: 'scoundrel' });
-  assert.equal(sunRun.archetypeId, sun.archetypeId);
+  assert.ok(typeof sun.featuredSkillId === 'string' && sun.featuredSkillId.length > 0);
+  const sunRun = createNewRun(sun.dungeonId, sun.seed, { dailyDeal: sun });
+  assert.equal(sunRun.dailyFeaturedSkill, sun.featuredSkillId);
+  assert.deepEqual(sunRun.activeSkills, [sun.featuredSkillId]);
   assert.equal(sunRun.dailySundayShowcase, true);
 
   // Weekly Bounties are deterministic per ISO week and award a Crown when all 3 complete
@@ -665,4 +666,18 @@ test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree wor
   assert.equal(getProvisionCost(tonic, 2), 75);
   assert.ok(getProvisionCost(tonic, 10) > getProvisionCost(tonic, 2));
   assert.ok(getProvisionCost(tonic, 20) > getProvisionCost(tonic, 10));
+
+  // Anti-cheese: Iron Knuckles (-3) + Iron Guard (-2) caps at -4 barehanded damage reduction
+  const capRun = createNewRun('whispering-crypt', 'CAP1', { activeSkills: ['iron-knuckles'] });
+  capRun.activeBoons = ['boon-iron-knuckles'];
+  const m9 = { id: 'm9', suit: 'spades', value: 9, rank: '9', type: 'monster' };
+  assert.equal(previewMonsterDamage(capRun, m9, false), 5); // 9 - 4 = 5 (not 9 - 5 = 4)
+
+  // Anti-cheese: Sleight of Hand flee heal caps at 3x per dungeon
+  const fleeRun = createNewRun('whispering-crypt', 'FLEE3', { activeSkills: ['sleight-of-hand'] });
+  fleeRun.hp = 10;
+  fleeRun.sleightHealsUsed = 3;
+  const fledCapped = fleeRoom(fleeRun);
+  assert.equal(fledCapped.ok, true);
+  assert.equal(fledCapped.state.hp, 10); // No 4th flee heal!
 });

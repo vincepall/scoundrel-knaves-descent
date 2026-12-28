@@ -653,9 +653,10 @@ function renderGameTable() {
       const canUseWep = canUseWeaponOnMonster(run.weapon, card, run.archetypeId, run);
       const wepDmg = canUseWep ? previewMonsterDamage(run, card, true) : null;
       const bareDmg = previewMonsterDamage(run, card, false);
-      const step = (run.archetypeId === 'brawler' ? 2 : 1) + (activeBossPassive?.extraMaxDecay || 0);
+      const hasHeavyHand = !run.puristMode && !run.isDailyDeal && (run.activeSkills || []).includes('heavy-hand');
+      const step = (run.archetypeId === 'brawler' ? 2 : 1) + (hasHeavyHand ? 1 : 0) + (activeBossPassive?.extraMaxDecay || 0);
       const nextMax = Math.max(0, effPower - step);
-      const curMax = getWeaponMaxTarget(run.weapon, run.archetypeId);
+      const curMax = getWeaponMaxTarget(run.weapon, run.archetypeId, run);
       const carryoverCls = run.carryoverCardId === card.id ? 'is-carryover' : '';
 
       let wepMain = 'No Blade';
@@ -734,25 +735,44 @@ function renderGameTable() {
         statTone = 'tone-safe';
         statHtml = `${iconSvg('sparkle', 'badge-ico')} Choose Blessing`;
       } else if (card.type === 'weapon') {
-        statTone = 'tone-equip';
-        statHtml = `${iconSvg('sword', 'badge-ico')} Equip · DEF/ATK ${card.value}`;
+        const runSkills = !run.puristMode && (!run.isDailyDeal || run.dailyFeaturedSkill) ? run.activeSkills || [] : [];
+        if (runSkills.includes('iron-knuckles')) {
+          statTone = 'tone-heal';
+          statHtml = `${iconSvg('fist', 'badge-ico')} Shatter (+1 HP)`;
+        } else {
+          const forgeBonus = runSkills.includes('bloodforged-edge') ? 2 : 0;
+          statTone = 'tone-equip';
+          statHtml = `${iconSvg('sword', 'badge-ico')} Equip · DEF/ATK ${card.value + forgeBonus}`;
+        }
       } else if (card.type === 'potion') {
-        const maxPotions = run.archetypeId === 'alchemist' ? 2 : 1;
+        const runSkills = !run.puristMode && (!run.isDailyDeal || run.dailyFeaturedSkill) ? run.activeSkills || [] : [];
+        const maxPotions = run.archetypeId === 'alchemist' || runSkills.includes('double-draught') ? 2 : 1;
         if (run.potionUsedThisRoom) {
           statTone = 'tone-wasted';
           statHtml = `Wasted (${maxPotions}/Enc)`;
         } else {
           const archHealDelta = run.archetypeId === 'alchemist' ? -2 : 0;
+          const skillHealDelta =
+            (runSkills.includes('bitter-tonic') ? 3 : 0) + (runSkills.includes('bloodforged-edge') ? -2 : 0);
+          const chaliceBonus = !run.puristMode && (run.activeBoons || []).includes('boon-sovereign-chalice') ? 2 : 0;
           const dailyHealBonus = run.dailyModifier?.potionBonus || 0;
           const bossPotionDelta = activeBossPassive?.potionDelta || 0;
           const rawHeal = activeBossPassive?.suppressPotions
-            ? 1
-            : Math.max(1, card.value + archHealDelta + dailyHealBonus + bossPotionDelta);
+            ? 1 + chaliceBonus
+            : Math.max(1, card.value + archHealDelta + skillHealDelta + dailyHealBonus + bossPotionDelta + chaliceBonus);
           const healAmt = Math.min(run.maxHp - run.hp, rawHeal);
+          const overflowAmt =
+            runSkills.includes('overflow-elixir') && run.hp + rawHeal > run.maxHp
+              ? Math.min(4 - (run.overhealShield || 0), run.hp + rawHeal - run.maxHp)
+              : 0;
           statTone = 'tone-heal';
           statHtml =
-            healAmt > 0
+            healAmt > 0 && overflowAmt > 0
+              ? `${iconSvg('heart', 'badge-ico')} +${healAmt} HP · +${overflowAmt} Shld`
+              : healAmt > 0
               ? `${iconSvg('heart', 'badge-ico')} Heal +${healAmt} HP`
+              : overflowAmt > 0
+              ? `${iconSvg('shield', 'badge-ico')} Shield +${overflowAmt}`
               : `${iconSvg('heart', 'badge-ico')} Full HP`;
         }
       }
@@ -1552,7 +1572,23 @@ function handleRunFinished(runState) {
   }
   const afterLvProg = getLevelProgress(appState.profile.xp || 0);
   const leveledUpTo = afterLvProg.level > beforeLvProg.level ? afterLvProg.level : null;
+  const levelUnlockNotes = [];
   if (leveledUpTo) {
+    if (beforeLvProg.level < 2 && afterLvProg.level >= 2) {
+      levelUnlockNotes.push('Vesper’s Shop unlocked — spend Gold on Provisions & Shrine Buffs!');
+    }
+    if (beforeLvProg.level < 3 && afterLvProg.level >= 3) {
+      levelUnlockNotes.push('Skill Tree & Slot 1 unlocked — tap your Portrait to spend your Skill Point!');
+    }
+    if (beforeLvProg.level < 4 && afterLvProg.level >= 4) {
+      levelUnlockNotes.push('Daily Deal & Weekly Bounties unlocked on the Dungeon Map!');
+    }
+    if (beforeLvProg.level < 6 && afterLvProg.level >= 6) {
+      levelUnlockNotes.push('2nd Active Skill Slot unlocked — Multiclassing is now open!');
+    }
+    if (beforeLvProg.level < 11 && afterLvProg.level >= 11) {
+      levelUnlockNotes.push('3rd Active Skill Slot unlocked — full endgame builds ready!');
+    }
     setTimeout(() => playSfx('unlock', appState.profile.soundEnabled), 420);
   }
   updateDockPortraitButton();
@@ -1570,12 +1606,6 @@ function handleRunFinished(runState) {
     }
     for (const prog of weeklyResult.progressed || []) {
       defeatProgressLines.push(`Weekly Bounty — ${prog.bounty.name}: ${prog.current}/${prog.target}`);
-    }
-    const nextLockedArch = ARCHETYPES.find((a) => !isArchetypeUnlocked(a, appState.profile));
-    if (nextLockedArch && nextLockedArch.unlock?.type === 'dungeonsCleared') {
-      defeatProgressLines.push(
-        `Next Class — ${nextLockedArch.name}: ${appState.profile.dungeonsCleared || 0}/${nextLockedArch.unlock.count} dungeons cleared`
-      );
     }
     if ((runState.monstersSlain || 0) > 0) {
       defeatProgressLines.push(
@@ -1618,6 +1648,7 @@ function handleRunFinished(runState) {
           xpEarned,
           leveledUpTo,
           xpProgress: afterLvProg,
+          levelUnlockNotes,
           newUnlocks,
           newContracts,
           weeklyResult,

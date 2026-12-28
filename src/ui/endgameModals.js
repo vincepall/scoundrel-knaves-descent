@@ -3,6 +3,7 @@ import { DUNGEONS, getDungeonById } from '../data/catalog.js';
 import { CODEX_ENTRIES, getCodexRarity } from '../data/codexLore.js';
 import { STORY_SEALS } from '../data/storyLore.js';
 import { getPatronRank } from '../data/boons.js';
+import { SKILLS, getSkillById, getLevelProgress } from '../data/skills.js';
 import {
   ARCHETYPES,
   isArchetypeUnlocked,
@@ -53,18 +54,21 @@ export function renderDailyDealModal({ bodyEl, profile, dailyConfig, onStartDail
     calCells.push(`<span class="${cls}" title="${esc(key)}${isDone ? ' · Cleared' : ''}">${day}</span>`);
   }
 
-  const showcaseHtml = dailyConfig.isSundayShowcase && dailyConfig.archetype
+  const featuredSkill = dailyConfig.isSundayShowcase && dailyConfig.featuredSkillId
+    ? getSkillById(dailyConfig.featuredSkillId)
+    : null;
+  const showcaseHtml = featuredSkill
     ? `
       <div class="daily-showcase-box">
-        <div class="daily-mod-kicker">${iconSvg(dailyConfig.archetype.icon, 'inline-ico')} Sunday Class Showcase: ${esc(dailyConfig.archetype.name)}</div>
-        <p>${esc(dailyConfig.archetype.upside)} <span style="color:#e8a4ad;">(${esc(dailyConfig.archetype.downside)})</span></p>
+        <div class="daily-mod-kicker">${iconSvg(featuredSkill.icon || 'sparkle', 'inline-ico')} Sunday Skill Showcase: ${esc(featuredSkill.name)}</div>
+        <p>${esc(featuredSkill.pro)} <span style="color:#e8a4ad;">(${esc(featuredSkill.con)})</span></p>
       </div>
     `
     : '';
 
-  const fairNote = dailyConfig.isSundayShowcase && dailyConfig.archetype
-    ? `Sunday Showcase! Every player worldwide plays today's exact seed locked to ${dailyConfig.archetype.name} (even if not yet unlocked) with Campaign Relics suppressed.`
-    : 'Every player worldwide gets the exact same shuffled deck and Pact today. Played strictly as Classic Scoundrel with Campaign Relics suppressed for fair competition.';
+  const fairNote = featuredSkill
+    ? `Sunday Showcase! Every player worldwide plays today's exact seed with ${featuredSkill.name} active (even if not yet unlocked) and Campaign Relics suppressed.`
+    : 'Every player worldwide gets the exact same shuffled deck and Pact today. Played with Classic Scoundrel rules and Campaign Relics suppressed for fair competition.';
 
   bodyEl.innerHTML = `
     <div class="daily-deal-card">
@@ -392,10 +396,10 @@ export function renderCareerStatsModal({ bodyEl, profile }) {
       <div class="career-stat-box"><strong>${masteredCount}</strong><span>Gilded Masteries</span></div>
       <div class="career-stat-box"><strong>${(profile.dailyDealsCompleted || []).length}</strong><span>Dailies Cleared</span></div>
       <div class="career-stat-box"><strong>${profile.weeklyCrowns || 0}</strong><span>Weekly Crowns</span></div>
-      <div class="career-stat-box"><strong>${(profile.archetypesWon || []).length} / ${ARCHETYPES.length}</strong><span>Classes Won</span></div>
+      <div class="career-stat-box"><strong>Lv. ${getLevelProgress(profile.xp || 0).level}</strong><span>Knave Level</span></div>
       <div class="career-stat-box"><strong>${(profile.gold || 0).toLocaleString()} G</strong><span>Gold Treasury</span></div>
       <div class="career-stat-box"><strong>${esc(getPatronRank(profile.patronTithes || 0).title)}</strong><span>Patron Rank ${profile.patronTithes || 0}</span></div>
-      <div class="career-stat-box"><strong>${esc(favArch.name.replace(/^The /, ''))}</strong><span>Favorite Class</span></div>
+      <div class="career-stat-box"><strong>${(profile.unlockedSkills || []).length} / ${SKILLS.length}</strong><span>Skills Unlocked</span></div>
     </div>
   `;
 }

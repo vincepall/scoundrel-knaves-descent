@@ -445,8 +445,14 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
   const provRerolls = provList.includes('prov-coin') ? 1 : 0;
 
   const activeSkills =
-    !puristMode && !options.dailyDeal && !dungeon.isTutorial && Array.isArray(options.activeSkills)
-      ? [...new Set(options.activeSkills)].slice(0, 3)
+    !puristMode && !dungeon.isTutorial
+      ? options.dailyDeal
+        ? options.dailyDeal.featuredSkillId
+          ? [options.dailyDeal.featuredSkillId]
+          : []
+        : Array.isArray(options.activeSkills)
+        ? [...new Set(options.activeSkills)].slice(0, 3)
+        : []
       : [];
   const hasInitSkill = (id) => activeSkills.includes(id);
 
@@ -454,6 +460,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
   const archHpDelta = archetypeId === 'alchemist' ? -2 : archetypeId === 'gambler' ? -4 : 0;
   const skillHpDelta =
     (hasInitSkill('runesmith-reforge') ? -2 : 0) +
+    (hasInitSkill('bitter-tonic') ? -2 : 0) +
     (hasInitSkill('crimson-alchemist') ? -3 : 0) +
     (hasInitSkill('cutpurse') ? -2 : 0);
   const dailyHpDelta = dailyMod?.maxHpDelta || 0;
@@ -568,8 +575,10 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     puristMode,
     archetypeId,
     activeSkills,
+    dailyFeaturedSkill: options.dailyDeal?.featuredSkillId || null,
     overhealShield: 0,
     barehandedThisRoom: 0,
+    sleightHealsUsed: 0,
     lastDoubleFleeRoom: -99,
     runXpFromMonsters: 0,
     isChapter2: Boolean(dungeon.chapter === 2),
@@ -750,17 +759,15 @@ export function hasBoon(state, boonId) {
 }
 
 export function hasSkill(state, skillId) {
-  return Boolean(
-    state &&
-      !state.puristMode &&
-      !state.isDailyDeal &&
-      Array.isArray(state.activeSkills) &&
-      state.activeSkills.includes(skillId)
-  );
+  if (!state || state.puristMode) return false;
+  if (state.isDailyDeal) {
+    return state.dailyFeaturedSkill === skillId;
+  }
+  return Boolean(Array.isArray(state.activeSkills) && state.activeSkills.includes(skillId));
 }
 
-function skillRoll(state, salt) {
-  const rng = createSeededRng(`${state.seed}:${state.roomNumber}:${state.turnsTaken}:${salt}`);
+function skillRoll(state, cardId, salt) {
+  const rng = createSeededRng(`${state.seed}:${state.roomNumber}:${cardId || 'x'}:${salt}`);
   return rng();
 }
 
@@ -882,12 +889,10 @@ export function fleeRoom(state) {
   next.potionsUsedThisRoom = 0;
   next.turnsTaken += 1;
 
-  // Skill trade-offs on flee: Sleight of Hand (+2 HP) & Bitter Tonic (-2 HP)
-  let fleeHpDelta = 0;
-  if (hasSkill(next, 'sleight-of-hand')) fleeHpDelta += 2;
-  if (hasSkill(next, 'bitter-tonic')) fleeHpDelta -= 2;
-  if (fleeHpDelta !== 0) {
-    next.hp = Math.max(1, Math.min(next.maxHp, next.hp + fleeHpDelta));
+  // Sleight of Hand restores +2 HP on flee (capped at 3x per dungeon to prevent infinite stalling)
+  if (hasSkill(next, 'sleight-of-hand') && (next.sleightHealsUsed || 0) < 3) {
+    next.hp = Math.min(next.maxHp, next.hp + 2);
+    next.sleightHealsUsed = (next.sleightHealsUsed || 0) + 1;
   }
 
   // Deal a brand new encounter of 4
@@ -949,11 +954,12 @@ export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
   }
   const brawlerBlock = state.archetypeId === 'brawler' || hasSkill(state, 'iron-knuckles') ? 3 : 0;
   const boonBlock = hasBoon(state, 'boon-iron-knuckles') ? 2 : 0;
+  const totalBareBlock = Math.min(4, brawlerBlock + boonBlock);
   const sleightPen = hasSkill(state, 'sleight-of-hand') && (state.barehandedThisRoom || 0) === 0 ? 2 : 0;
   const dailyPen = state.dailyModifier?.barehandedPenalty || 0;
   const bossPassive = monsterCard.isBoss ? getActiveRoomBossPassive(state) : null;
   const bossBarePen = bossPassive?.barehandedBonusDmg || 0;
-  return Math.max(0, effPower + overflowPen - brawlerBlock - boonBlock + sleightPen + dailyPen + bossBarePen);
+  return Math.max(0, effPower + overflowPen - totalBareBlock + sleightPen + dailyPen + bossBarePen);
 }
 
 export function useRunesmithReforge(state) {
@@ -1101,7 +1107,7 @@ export function resolveCard(state, cardId, options = {}) {
       let healAmount = activeBossPassive?.suppressPotions
         ? 1 + chaliceBonus
         : Math.max(1, card.value + archHealDelta + skillHealDelta + dailyHealBonus + bossPotionDelta + chaliceBonus);
-      const fizzled = hasSkill(next, 'loaded-dice') && skillRoll(next, 'pot') < 0.25;
+      const fizzled = hasSkill(next, 'loaded-dice') && skillRoll(next, card.id, 'pot') < 0.25;
       if (fizzled) {
         healAmount = Math.max(1, Math.floor(healAmount / 2));
       }
@@ -1134,7 +1140,8 @@ export function resolveCard(state, cardId, options = {}) {
         type: 'potion',
         card,
         deltaHp,
-        text: healLine,
+        fizzled,
+        text: fizzled ? `Loaded Dice fizzled ${potTag} for half healing (+${deltaHp} HP)!` : healLine,
       };
     }
   } else if (card.type === 'shrine') {
@@ -1215,7 +1222,7 @@ export function resolveCard(state, cardId, options = {}) {
       const draughtPen = hasSkill(next, 'double-draught') ? -1 : 0;
       const weaponAtk = Math.max(0, next.weapon.card.value + oilBonus + heavyBonus + draughtPen);
       damage = Math.max(0, effPower + overflowPen - weaponAtk);
-      if (damage > 0 && hasSkill(next, 'loaded-dice') && skillRoll(next, 'crit') < 0.2) {
+      if (damage > 0 && hasSkill(next, 'loaded-dice') && skillRoll(next, card.id, 'crit') < 0.2) {
         damage = 0;
         critTriggered = true;
       }
@@ -1246,11 +1253,12 @@ export function resolveCard(state, cardId, options = {}) {
     } else {
       const brawlerBlock = next.archetypeId === 'brawler' || hasSkill(next, 'iron-knuckles') ? 3 : 0;
       const boonBlock = hasBoon(next, 'boon-iron-knuckles') ? 2 : 0;
+      const totalBareBlock = Math.min(4, brawlerBlock + boonBlock);
       const sleightPen = hasSkill(next, 'sleight-of-hand') && (next.barehandedThisRoom || 0) === 0 ? 2 : 0;
       const dailyPen = next.dailyModifier?.barehandedPenalty || 0;
       const bossBarePen = card.isBoss ? activeBossPassive?.barehandedBonusDmg || 0 : 0;
-      damage = Math.max(0, effPower + overflowPen - brawlerBlock - boonBlock + sleightPen + dailyPen + bossBarePen);
-      if (damage > 0 && hasSkill(next, 'loaded-dice') && skillRoll(next, 'crit') < 0.2) {
+      damage = Math.max(0, effPower + overflowPen - totalBareBlock + sleightPen + dailyPen + bossBarePen);
+      if (damage > 0 && hasSkill(next, 'loaded-dice') && skillRoll(next, card.id, 'crit') < 0.2) {
         damage = 0;
         critTriggered = true;
       }
@@ -1359,10 +1367,13 @@ export function resolveCard(state, cardId, options = {}) {
       chainBonus,
       vampHeal,
       gritTriggered,
-      text: gritTriggered
+      critTriggered,
+      text: critTriggered
+        ? `Loaded Dice Crit! Vanquished ${label} for 0 damage!${chainTag}`
+        : gritTriggered
         ? `${combatLine} Scoundrel’s Grit held death at bay (1 HP)!`
         : vampHeal > 0
-        ? `${combatLine} (Vampiric Fang +1 HP)`
+        ? `${combatLine} (+${vampHeal} HP)`
         : combatLine,
     };
   }

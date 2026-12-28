@@ -798,6 +798,7 @@ export function renderResultModal({
   xpEarned = 0,
   leveledUpTo = null,
   xpProgress = null,
+  levelUnlockNotes = [],
   newUnlocks,
   newContracts = [],
   weeklyResult = null,
@@ -942,6 +943,11 @@ export function renderResultModal({
              <div class="knave-xp-track">
                <div class="knave-xp-fill" style="width:${xpProgress.pct}%"></div>
              </div>
+             ${
+               Array.isArray(levelUnlockNotes) && levelUnlockNotes.length > 0
+                 ? `<div class="result-xp-unlocks">${levelUnlockNotes.map((n) => `<span>★ ${esc(n)}</span>`).join('')}</div>`
+                 : ''
+             }
            </div>`
         : ''
     }
