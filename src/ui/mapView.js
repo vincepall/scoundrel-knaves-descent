@@ -11,14 +11,7 @@ import {
 import { STORY_SEALS, CHAPTER2_RELICS } from '../data/storyLore.js';
 import { getArchetypeById, getTodayUtcKey, getIsoWeekKey, getWeeklyBounties, ensureWeeklyBountiesState } from '../data/endgame.js';
 import { iconSvg } from './icons.js';
-
-function esc(str) {
-  return String(str ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
+import { esc } from './domUtils.js';
 
 function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked }) {
   const chapterDungeons = DUNGEONS.filter((d) => (d.chapter || 1) === chapterNum);

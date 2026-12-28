@@ -109,14 +109,7 @@ import {
   renderCareerStatsModal,
   renderBackupModal,
 } from './ui/modals.js';
-
-function esc(str) {
-  return String(str ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
+import { esc } from './ui/domUtils.js';
 
 const appState = {
   profile: loadProfile(),

@@ -2,14 +2,7 @@
 import { getWeaponMaxTarget } from '../game/engine.js';
 import { getCardFlavorName } from './cardArt.js';
 import { iconSvg } from './icons.js';
-
-function esc(str) {
-  return String(str ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
+import { esc } from './domUtils.js';
 
 export function renderHud(container, runState, { numericFaceCards = false, onReforge, onInspectChain } = {}) {
   const hpPct = Math.max(0, Math.min(100, (runState.hp / runState.maxHp) * 100));

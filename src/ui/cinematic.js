@@ -1,14 +1,7 @@
 // DOS2-Style Animated Motion-Comic Intro Cinematic Player (Ken Burns Pan/Zoom + Crossfades + Embers)
 import { INTRO_CINEMATIC_SCENES } from '../data/storyLore.js';
 import { iconSvg } from './icons.js';
-
-function esc(str) {
-  return String(str ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
+import { esc } from './domUtils.js';
 
 export function playStoryCinematic({ scenes = INTRO_CINEMATIC_SCENES, finishLabel = 'Begin Descent', onFinish } = {}) {
   const existing = document.getElementById('story-cinematic-overlay');
