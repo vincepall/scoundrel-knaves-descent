@@ -174,34 +174,6 @@ export function renderCodexModal({
       </div>
     `;
     bodyEl.querySelector('[data-codex-back]').addEventListener('click', () => onSelectEntry(null));
-
-    // Show a clear scroll cue if Boss Final Words / Lore extends below the fold
-    if (typeof bodyEl._codexScrollCleanup === 'function') {
-      bodyEl._codexScrollCleanup();
-      bodyEl._codexScrollCleanup = null;
-    }
-    requestAnimationFrame(() => {
-      if (bodyEl.scrollHeight <= bodyEl.clientHeight + 24) return;
-      const cue = document.createElement('button');
-      cue.type = 'button';
-      cue.className = 'result-scroll-cue';
-      cue.textContent = selectedEntry.bossId ? '↓ Scroll for Final Words' : '↓ Scroll for more';
-      cue.addEventListener('click', () => {
-        bodyEl.scrollTo({ top: bodyEl.scrollHeight, behavior: 'smooth' });
-      });
-      bodyEl.appendChild(cue);
-      const syncCue = () => {
-        if (!cue.isConnected) {
-          bodyEl.removeEventListener('scroll', syncCue);
-          return;
-        }
-        const nearBottom = bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 24;
-        cue.classList.toggle('is-hidden', nearBottom);
-      };
-      bodyEl.addEventListener('scroll', syncCue, { passive: true });
-      bodyEl._codexScrollCleanup = () => bodyEl.removeEventListener('scroll', syncCue);
-      syncCue();
-    });
     return;
   }
 
