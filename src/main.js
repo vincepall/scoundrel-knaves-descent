@@ -80,6 +80,7 @@ import {
   startBackgroundMusic,
   stopBackgroundMusic,
   suspendAudio,
+  setAudioBatterySaver,
   setMusicBiome,
   setBossMusicTension,
   SOUNDTRACKS,
@@ -214,8 +215,18 @@ function applyCosmetics() {
   document.body.dataset.hud = validHud;
   document.body.classList.toggle('battery-saver', Boolean(appState.profile.batterySaver));
   fx.setBatterySaver(Boolean(appState.profile.batterySaver));
+  setAudioBatterySaver(Boolean(appState.profile.batterySaver));
   fx.setTheme(validBg);
   if (appState.menuOpen) renderPopupMenu();
+}
+
+function syncFxPause() {
+  const shouldPause =
+    appState.view !== 'game' ||
+    Boolean(appState.menuOpen) ||
+    Boolean(appState.openModal) ||
+    Boolean(appState.cinematicActive);
+  fx.setOverlayPaused(shouldPause);
 }
 
 function getUnlockedSnapshot(profile) {
@@ -239,6 +250,7 @@ function setView(viewName) {
   appState.view = viewName;
   dom.mapView.classList.toggle('active', viewName === 'map');
   dom.gameView.classList.toggle('active', viewName === 'game');
+  syncFxPause();
   if (viewName === 'game' && appState.activeRun) {
     setMusicBiome(appState.musicOverride || getCurrentDefaultMusicTrack());
   } else {
@@ -928,7 +940,8 @@ function triggerBossEntrance(bossCard, run) {
   const dialogue = getBossDialogue(bossCard.bossId, bossCard.bossName, fallbackQuote);
 
   if (appState.profile.bossCinematicsEnabled !== false) {
-    fx.setOverlayPaused(true);
+    appState.cinematicActive = true;
+    syncFxPause();
     playBossEntranceCinematic({
       bossName: bossCard.bossName || 'Dungeon Boss',
       bossTitle: title,
@@ -951,7 +964,8 @@ function triggerBossEntrance(bossCard, run) {
         });
         saveLastPlayed(run);
         playSfx('card', appState.profile.soundEnabled);
-        if (!appState.openModal) fx.setOverlayPaused(false);
+        appState.cinematicActive = false;
+        syncFxPause();
       },
     });
     return;
@@ -1020,7 +1034,8 @@ function triggerBossDefeatCinematic(bossCard, run, onDone) {
   }
   saveLastPlayed(run);
 
-  fx.setOverlayPaused(true);
+  appState.cinematicActive = true;
+  syncFxPause();
   playBossDefeatCinematic({
     bossName: bossCard.bossName || 'Dungeon Boss',
     bossTitle: title,
@@ -1031,7 +1046,8 @@ function triggerBossDefeatCinematic(bossCard, run, onDone) {
     accent,
     continueLabel: run.status === 'won' ? 'Claim Victory ›' : 'Continue Descent ›',
     onFinish: () => {
-      if (!appState.openModal) fx.setOverlayPaused(false);
+      appState.cinematicActive = false;
+      syncFxPause();
       if (typeof onDone === 'function') onDone();
     },
   });
@@ -2163,6 +2179,7 @@ function setMenuOpen(open) {
   } else {
     dom.popupBackdrop.classList.remove('open');
   }
+  syncFxPause();
 }
 
 // ---------------- Modal Management ----------------
@@ -2181,7 +2198,7 @@ function openModal(id, title, renderFn) {
   dom.modalBody.classList.toggle('is-pinned-layout', id === 'customize');
   renderFn();
   dom.modalBackdrop.classList.add('open');
-  fx.setOverlayPaused(true);
+  syncFxPause();
 }
 
 function closeModal() {
@@ -2190,7 +2207,7 @@ function closeModal() {
   dom.modalBackdrop.classList.remove('open');
   dom.modalBackdrop.classList.remove('is-centered');
   dom.modalBody.classList.remove('is-pinned-layout');
-  fx.setOverlayPaused(false);
+  syncFxPause();
 }
 
 function dismissModal() {

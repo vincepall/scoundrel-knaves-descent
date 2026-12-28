@@ -1472,14 +1472,13 @@ body[data-deck="borderless-canvas"] .play-card {
   background: linear-gradient(
     115deg,
     transparent 32%,
-    rgba(255, 236, 180, 0.08) 44%,
-    rgba(255, 246, 215, 0.17) 50%,
-    rgba(210, 224, 255, 0.07) 56%,
+    rgba(255, 236, 180, 0.1) 44%,
+    rgba(255, 246, 215, 0.21) 50%,
+    rgba(210, 224, 255, 0.08) 56%,
     transparent 68%
   );
   transform: translateX(-70%) rotate(8deg);
   animation: foilSweep 16s ease-in-out infinite;
-  mix-blend-mode: screen;
 }
 
 .play-card:nth-child(2) .card-foil { animation-delay: -4.5s; }
@@ -6437,11 +6436,20 @@ body.battery-saver .bg-canvas {
 
 body.battery-saver .play-card,
 body.battery-saver .play-card.is-boss::after,
-body.battery-saver .card-foil-glint,
+body.battery-saver .card-foil,
 body.battery-saver .card-act-btn.is-lethal,
 body.battery-saver .boss-passive-chip,
-body.battery-saver .map-travel-arrow {
+body.battery-saver .map-travel-arrow,
+body.battery-saver .enc-pip.is-last-pick,
+body.battery-saver .flee-track-chevrons {
   animation: none !important;
+}
+
+body.battery-saver .popup-backdrop,
+body.battery-saver .modal-backdrop,
+body.battery-saver .boss-cine-overlay {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .game-view[data-boss-aura] {

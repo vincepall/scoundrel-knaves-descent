@@ -5,6 +5,8 @@
 let audioCtx = null;
 let noiseBuffer = null;
 let hallReverb = null;
+let idleSuspendTimer = null;
+let audioBatterySaver = false;
 
 let musicState = {
   playing: false,
@@ -15,8 +17,31 @@ let musicState = {
   biome: 'crypt',
 };
 
+export function setAudioBatterySaver(enabled) {
+  audioBatterySaver = Boolean(enabled);
+}
+
+function clearIdleSuspend() {
+  if (idleSuspendTimer) {
+    clearTimeout(idleSuspendTimer);
+    idleSuspendTimer = null;
+  }
+}
+
+function scheduleIdleSuspend(delayMs = 4200) {
+  clearIdleSuspend();
+  if (musicState.playing) return;
+  idleSuspendTimer = setTimeout(() => {
+    idleSuspendTimer = null;
+    if (!musicState.playing && audioCtx && audioCtx.state === 'running') {
+      audioCtx.suspend().catch(() => {});
+    }
+  }, delayMs);
+}
+
 function getCtx() {
   if (typeof window === 'undefined') return null;
+  clearIdleSuspend();
   if (!audioCtx) {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return null;
@@ -40,21 +65,21 @@ function getNoiseBuffer(ctx) {
   return buf;
 }
 
-// Lush 2.8s Stereo Cathedral / Tavern Hall Convolution Reverb
+// Lean 1.25s Stereo Cathedral / Tavern Hall Convolution Reverb (cuts mobile audio CPU >55%)
 function getHallReverb(ctx) {
   if (hallReverb && hallReverb.context === ctx) return hallReverb;
   const rate = ctx.sampleRate;
-  const len = Math.floor(rate * 2.8);
+  const len = Math.floor(rate * 1.25);
   const ir = ctx.createBuffer(2, len, rate);
   for (let ch = 0; ch < 2; ch++) {
     const data = ir.getChannelData(ch);
     let lp = 0;
     for (let i = 0; i < len; i++) {
       const t = i / len;
-      const decay = Math.pow(1 - t, 2.9);
+      const decay = Math.pow(1 - t, 2.7);
       const white = Math.random() * 2 - 1;
       lp = lp * 0.72 + white * 0.28;
-      data[i] = lp * decay * 0.58;
+      data[i] = lp * decay * 0.54;
     }
   }
   const convolver = ctx.createConvolver();
@@ -99,7 +124,7 @@ function playFilteredNoise({
   filter.connect(amp);
   amp.connect(ctx.destination);
 
-  if (reverb > 0) {
+  if (reverb > 0 && !audioBatterySaver) {
     const send = ctx.createGain();
     send.gain.value = reverb;
     amp.connect(send);
@@ -108,6 +133,7 @@ function playFilteredNoise({
 
   src.start(now, Math.random() * 0.8);
   src.stop(now + duration + 0.04);
+  scheduleIdleSuspend();
 }
 
 function playTone({
@@ -145,7 +171,7 @@ function playTone({
   filt.connect(amp);
   amp.connect(ctx.destination);
 
-  if (reverb > 0) {
+  if (reverb > 0 && !audioBatterySaver) {
     const send = ctx.createGain();
     send.gain.value = reverb;
     amp.connect(send);
@@ -154,6 +180,7 @@ function playTone({
 
   osc.start(now);
   osc.stop(now + duration + 0.04);
+  scheduleIdleSuspend();
 }
 
 export function playSfx(name, enabled = true) {
@@ -1340,9 +1367,11 @@ export function stopBackgroundMusic() {
     step: 0,
     biome: prevBiome,
   };
+  scheduleIdleSuspend(1200);
 }
 
 export function suspendAudio() {
+  clearIdleSuspend();
   if (audioCtx && audioCtx.state === 'running') {
     audioCtx.suspend().catch(() => {});
   }

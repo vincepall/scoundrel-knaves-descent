@@ -26,6 +26,9 @@ export class ScroundrelFX {
     this.width = 412;
     this.height = 915;
     this.rafId = null;
+    this.ambientTimer = null;
+    this.glowSprite = null;
+    this.glowSpriteTheme = null;
     this.time = 0;
     this.lastFrameTs = 0;
     this.lastAmbientTs = 0;
@@ -49,7 +52,7 @@ export class ScroundrelFX {
 
   resize() {
     const baseDpr = Math.min(window.devicePixelRatio || 1, 2);
-    const bgDpr = Math.min(baseDpr, 1.5); // Soft ambient glow needs less fill-rate
+    const bgDpr = 1; // Soft ambient embers need minimal fill-rate (2.25x cheaper on mobile GPUs)
     this.width = window.innerWidth;
     this.height = window.innerHeight;
     for (const [c, dpr] of [
@@ -68,7 +71,30 @@ export class ScroundrelFX {
 
   setTheme(bgId) {
     this.theme = BG_PARTICLE_STYLES[bgId] ? bgId : 'torchlit-vault';
+    this.glowSpriteTheme = null;
     this.seedAmbient();
+  }
+
+  getGlowSprite() {
+    if (this.glowSprite && this.glowSpriteTheme === this.theme) return this.glowSprite;
+    const cfg = BG_PARTICLE_STYLES[this.theme] || BG_PARTICLE_STYLES['torchlit-vault'];
+    const size = 128;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext('2d');
+    if (octx) {
+      const half = size / 2;
+      const grad = octx.createRadialGradient(half, half, 4, half, half, half);
+      grad.addColorStop(0, `${cfg.colors[0]}1c`);
+      grad.addColorStop(0.55, `${cfg.colors[1]}0a`);
+      grad.addColorStop(1, 'transparent');
+      octx.fillStyle = grad;
+      octx.fillRect(0, 0, size, size);
+    }
+    this.glowSprite = off;
+    this.glowSpriteTheme = this.theme;
+    return off;
   }
 
   seedAmbient() {
@@ -126,9 +152,24 @@ export class ScroundrelFX {
         color: kind === 'boss' ? '#ffd86b' : '#fff0c2',
       });
     }
-    // Wake the rAF loop on demand if idle (e.g. Battery Saver / Reduced Motion)
-    if (!this.paused && !this.overlayPaused && this.rafId === null) {
-      this.start();
+    // Wake the rAF loop immediately for crisp 60fps combat bursts
+    if (!this.paused && !this.overlayPaused) {
+      if (this.ambientTimer !== null) {
+        clearTimeout(this.ambientTimer);
+        this.ambientTimer = null;
+      }
+      if (this.rafId === null) this.start();
+    }
+  }
+
+  stopLoop() {
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    if (this.ambientTimer !== null) {
+      clearTimeout(this.ambientTimer);
+      this.ambientTimer = null;
     }
   }
 
@@ -136,7 +177,7 @@ export class ScroundrelFX {
     this.batterySaver = Boolean(enabled);
     if (this.batterySaver && this.bgCtx) {
       this.bgCtx.clearRect(0, 0, this.width, this.height);
-    } else if (!this.batterySaver && !this.paused && !this.overlayPaused && this.rafId === null) {
+    } else if (!this.batterySaver && !this.paused && !this.overlayPaused && this.rafId === null && this.ambientTimer === null) {
       this.start();
     }
   }
@@ -146,10 +187,7 @@ export class ScroundrelFX {
     if (this.overlayPaused === next) return;
     this.overlayPaused = next;
     if (next) {
-      if (this.rafId !== null) {
-        cancelAnimationFrame(this.rafId);
-        this.rafId = null;
-      }
+      this.stopLoop();
     } else if (!this.paused && !document.hidden) {
       this.lastFrameTs = 0;
       this.lastAmbientTs = 0;
@@ -159,10 +197,7 @@ export class ScroundrelFX {
 
   pause() {
     this.paused = true;
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
+    this.stopLoop();
   }
 
   resume() {
@@ -174,19 +209,19 @@ export class ScroundrelFX {
   }
 
   start() {
-    if (this.rafId !== null || this.paused || this.overlayPaused) return;
+    if (this.rafId !== null || this.ambientTimer !== null || this.paused || this.overlayPaused) return;
     const loop = (ts) => {
+      this.rafId = null;
       if (this.paused || this.overlayPaused || document.hidden) {
-        this.rafId = null;
         return;
       }
       const dt = this.lastFrameTs ? Math.min(0.05, (ts - this.lastFrameTs) / 1000) : 0.016;
       this.lastFrameTs = ts;
 
       const allowAmbient = !this.reducedMotion && !this.batterySaver;
-      // Ambient embers run at ~25 FPS (cuts mobile GPU/battery draw with smooth drift)
-      if (allowAmbient && ts - this.lastAmbientTs >= 40) {
-        this.time += Math.min(0.05, (ts - (this.lastAmbientTs || ts)) / 1000) || 0.04;
+      // Ambient embers run at ~18 FPS (55ms) with true timer sleep between frames so 120Hz phones aren't woken 120x/sec
+      if (allowAmbient && (!this.lastAmbientTs || ts - this.lastAmbientTs >= 55)) {
+        this.time += Math.min(0.08, (ts - (this.lastAmbientTs || ts)) / 1000) || 0.055;
         this.lastAmbientTs = ts;
         this.drawAmbient();
       }
@@ -196,18 +231,23 @@ export class ScroundrelFX {
       if (hasCombatFx) {
         this.fxDirty = true;
         this.drawBursts(dt);
+        this.rafId = requestAnimationFrame(loop);
+        return;
       } else if (this.fxDirty && this.fxCtx) {
         this.fxCtx.clearRect(0, 0, this.width, this.height);
         this.fxDirty = false;
       }
 
-      // If ambient is off (Battery Saver / Reduced Motion) and no bursts are active, stop waking rAF completely!
-      if (!allowAmbient && !hasCombatFx && !this.fxDirty) {
-        this.rafId = null;
-        return;
-      }
+      // If ambient is off (Battery Saver / Reduced Motion) and no bursts are active, stop waking completely!
+      if (!allowAmbient) return;
 
-      this.rafId = requestAnimationFrame(loop);
+      // Sleep 55ms before scheduling the next single rAF paint so mobile CPU/GPU actually idles
+      this.ambientTimer = setTimeout(() => {
+        this.ambientTimer = null;
+        if (!this.paused && !this.overlayPaused && !document.hidden) {
+          this.rafId = requestAnimationFrame(loop);
+        }
+      }, 55);
     };
     this.rafId = requestAnimationFrame(loop);
   }
@@ -217,16 +257,15 @@ export class ScroundrelFX {
     if (!ctx) return;
     ctx.clearRect(0, 0, this.width, this.height);
 
-    // Subtle undulating Balatro-inspired atmospheric aurora glow
+    // Pre-rendered subtle undulating atmospheric aurora glow (zero per-frame gradient allocation)
     const pulseX = this.width * (0.5 + Math.sin(this.time * 0.45) * 0.14);
     const pulseY = this.height * (0.32 + Math.cos(this.time * 0.35) * 0.08);
     const cfg = BG_PARTICLE_STYLES[this.theme] || BG_PARTICLE_STYLES['torchlit-vault'];
-    const grad = ctx.createRadialGradient(pulseX, pulseY, 10, pulseX, pulseY, Math.max(this.width, 360) * 0.72);
-    grad.addColorStop(0, `${cfg.colors[0]}1c`);
-    grad.addColorStop(0.55, `${cfg.colors[1]}0a`);
-    grad.addColorStop(1, 'transparent');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, this.width, this.height);
+    const radius = Math.max(this.width, 360) * 0.72;
+    const sprite = this.getGlowSprite();
+    if (sprite) {
+      ctx.drawImage(sprite, pulseX - radius, pulseY - radius, radius * 2, radius * 2);
+    }
 
     for (const p of this.ambient) {
       p.x += p.vx + Math.sin(this.time * 1.4 + p.phase) * cfg.sway * 0.35;
