@@ -449,6 +449,11 @@ function renderGameTable() {
       renderGameTable();
     },
     onInspectChain: () => openWeaponChainModal(run),
+    onInspectWeaponMods: () => {
+      if (!run.weapon) return;
+      const base = run.weapon.card.baseValue ?? run.weapon.card.value;
+      openModifierBreakdownModal(run, 'weapon', base, true);
+    },
   });
 
   const coach = getTutorialCoach(run);
@@ -741,8 +746,15 @@ function renderGameTable() {
           statHtml = `${iconSvg('fist', 'badge-ico')} Shatter (+1 HP)`;
         } else {
           const forgeBonus = runSkills.includes('bloodforged-edge') ? 2 : 0;
+          const draughtPen = runSkills.includes('double-draught') ? -1 : 0;
+          const netWepMod = forgeBonus + draughtPen;
+          const hasHeavy = runSkills.includes('heavy-hand');
+          const modChipHtml =
+            netWepMod !== 0 || hasHeavy
+              ? `<span class="mod-chip ${netWepMod < 0 ? 'is-neg' : 'is-pos'}" role="button" tabindex="0" data-mod-kind="weapon" data-mod-base="${card.value}" title="Tap to see modifier source">${netWepMod > 0 ? `+${netWepMod}` : netWepMod < 0 ? `${netWepMod}` : '+2*'}</span>`
+              : '';
           statTone = 'tone-equip';
-          statHtml = `${iconSvg('sword', 'badge-ico')} Equip · DEF/ATK ${card.value + forgeBonus}`;
+          statHtml = `${iconSvg('sword', 'badge-ico')} Equip · ${card.value}${modChipHtml}`;
         }
       } else if (card.type === 'potion') {
         const runSkills = !run.puristMode && (!run.isDailyDeal || run.dailyFeaturedSkill) ? run.activeSkills || [] : [];
@@ -757,20 +769,25 @@ function renderGameTable() {
           const chaliceBonus = !run.puristMode && (run.activeBoons || []).includes('boon-sovereign-chalice') ? 2 : 0;
           const dailyHealBonus = run.dailyModifier?.potionBonus || 0;
           const bossPotionDelta = activeBossPassive?.potionDelta || 0;
+          const totalPotMod = archHealDelta + skillHealDelta + chaliceBonus + dailyHealBonus + bossPotionDelta;
           const rawHeal = activeBossPassive?.suppressPotions
             ? 1 + chaliceBonus
-            : Math.max(1, card.value + archHealDelta + skillHealDelta + dailyHealBonus + bossPotionDelta + chaliceBonus);
+            : Math.max(1, card.value + totalPotMod);
           const healAmt = Math.min(run.maxHp - run.hp, rawHeal);
           const overflowAmt =
             runSkills.includes('overflow-elixir') && run.hp + rawHeal > run.maxHp
               ? Math.min(4 - (run.overhealShield || 0), run.hp + rawHeal - run.maxHp)
               : 0;
+          const potModChip =
+            !activeBossPassive?.suppressPotions && totalPotMod !== 0
+              ? `<span class="mod-chip ${totalPotMod < 0 ? 'is-neg' : 'is-pos'}" role="button" tabindex="0" data-mod-kind="potion" data-mod-base="${card.value}" title="Tap to see modifier source">${totalPotMod > 0 ? `+${totalPotMod}` : `${totalPotMod}`}</span>`
+              : '';
           statTone = 'tone-heal';
           statHtml =
             healAmt > 0 && overflowAmt > 0
-              ? `${iconSvg('heart', 'badge-ico')} +${healAmt} HP · +${overflowAmt} Shld`
+              ? `${iconSvg('heart', 'badge-ico')} +${card.value}${potModChip} (+${overflowAmt} Shld)`
               : healAmt > 0
-              ? `${iconSvg('heart', 'badge-ico')} Heal +${healAmt} HP`
+              ? `${iconSvg('heart', 'badge-ico')} Heal ${card.value}${potModChip}`
               : overflowAmt > 0
               ? `${iconSvg('shield', 'badge-ico')} Shield +${overflowAmt}`
               : `${iconSvg('heart', 'badge-ico')} Full HP`;
@@ -815,9 +832,20 @@ function renderGameTable() {
 
   let suppressCardClickUntil = 0;
 
+  // Wire clickable modifier breakdown chips on cards (stop propagation so card isn't played)
+  dom.roomStage.querySelectorAll('.mod-chip[data-mod-kind]').forEach((chip) => {
+    chip.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      suppressCardClickUntil = Date.now() + 250;
+      openModifierBreakdownModal(run, chip.dataset.modKind, Number(chip.dataset.modBase || 0), false);
+    });
+  });
+
   // Wire single-action cards (weapons, potions, shrines)
   dom.roomStage.querySelectorAll('button.play-card[data-card-id]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
+      if (e.target.closest('.mod-chip')) return;
       if (Date.now() < suppressCardClickUntil) {
         e.preventDefault();
         return;
@@ -2956,6 +2984,80 @@ function openDailyDealModal() {
         }
       },
     });
+  });
+}
+
+function openModifierBreakdownModal(run, kind, baseVal, isEquipped = false) {
+  playSfx('card', appState.profile.soundEnabled);
+  const runSkills = !run.puristMode && (!run.isDailyDeal || run.dailyFeaturedSkill) ? run.activeSkills || [] : [];
+  const activeBossPassive = getActiveRoomBossPassive(run);
+  const rows = [];
+  let total = baseVal;
+
+  if (kind === 'weapon') {
+    rows.push({ label: 'Base Weapon Power', val: `${baseVal}`, tone: 'neutral' });
+    if (runSkills.includes('bloodforged-edge')) {
+      rows.push({ label: 'Bloodforged Edge (Fighter Skill)', val: '+2', tone: 'pos' });
+      total += 2;
+    }
+    if (runSkills.includes('double-draught')) {
+      rows.push({ label: 'Double Draught (Healer Con)', val: '-1', tone: 'neg' });
+      total = Math.max(0, total - 1);
+    }
+    const isFresh = isEquipped && run.weapon && (!run.weapon.slain || run.weapon.slain.length === 0);
+    if (isFresh && !run.puristMode && (run.activeBoons || []).includes('boon-first-strike')) {
+      rows.push({ label: 'First Strike Oil (Fresh Blade Boon)', val: '+2', tone: 'pos' });
+      total += 2;
+    }
+    if (runSkills.includes('heavy-hand')) {
+      rows.push({ label: 'Heavy Hand (Fighter Skill)', val: '+2 vs. 10+', tone: 'pos' });
+    }
+  } else {
+    rows.push({ label: 'Base Potion Heal', val: `+${baseVal} HP`, tone: 'neutral' });
+    if (runSkills.includes('bitter-tonic')) {
+      rows.push({ label: 'Bitter Tonic (Healer Skill)', val: '+3', tone: 'pos' });
+      total += 3;
+    }
+    if (runSkills.includes('bloodforged-edge')) {
+      rows.push({ label: 'Bloodforged Edge (Fighter Con)', val: '-2', tone: 'neg' });
+      total -= 2;
+    }
+    if (!run.puristMode && (run.activeBoons || []).includes('boon-sovereign-chalice')) {
+      rows.push({ label: 'Sovereign’s Chalice (Shrine Boon)', val: '+2', tone: 'pos' });
+      total += 2;
+    }
+    if (run.dailyModifier?.potionBonus) {
+      const b = run.dailyModifier.potionBonus;
+      rows.push({ label: `${run.dailyModifier.name} (Daily Pact)`, val: b > 0 ? `+${b}` : `${b}`, tone: b > 0 ? 'pos' : 'neg' });
+      total += b;
+    }
+    if (activeBossPassive?.potionDelta) {
+      const d = activeBossPassive.potionDelta;
+      rows.push({ label: `${activeBossPassive.bossName} Aura`, val: d > 0 ? `+${d}` : `${d}`, tone: d > 0 ? 'pos' : 'neg' });
+      total += d;
+    }
+    total = Math.max(1, total);
+  }
+
+  openModal('card-inspect', kind === 'weapon' ? 'Weapon Modifiers' : 'Potion Modifiers', () => {
+    dom.modalBody.innerHTML = `
+      <div class="mod-breakdown-list">
+        ${rows
+          .map(
+            (r) => `
+              <div class="mod-breakdown-row">
+                <span>${esc(r.label)}</span>
+                <strong class="mod-val-${r.tone}">${esc(r.val)}</strong>
+              </div>
+            `
+          )
+          .join('')}
+        <div class="mod-breakdown-total">
+          <span>${kind === 'weapon' ? 'Effective Weapon Power' : 'Effective Heal Amount'}</span>
+          <strong>${kind === 'weapon' ? total : `+${total} HP`}</strong>
+        </div>
+      </div>
+    `;
   });
 }
 

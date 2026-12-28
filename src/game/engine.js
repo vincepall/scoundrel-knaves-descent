@@ -536,14 +536,16 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       ? endlessPreset.starterWeaponAtk
       : dungeon.starterWeaponAtk || 0;
   const bonusStarterAtk = (relics?.bonusStarterAtk || 0) + provAtkBonus;
-  const starterAtk =
+  const baseStarterTotal =
     puristMode || archetypeId === 'brawler' || hasInitSkill('iron-knuckles')
       ? 0
       : baseStarterAtk > 0
-      ? baseStarterAtk + bonusStarterAtk + (hasInitSkill('bloodforged-edge') ? 2 : 0)
+      ? baseStarterAtk + bonusStarterAtk
       : bonusStarterAtk > 0
-      ? 2 + (hasInitSkill('bloodforged-edge') ? 2 : 0)
+      ? 2
       : 0;
+  const starterAtk =
+    baseStarterTotal > 0 ? baseStarterTotal + (hasInitSkill('bloodforged-edge') ? 2 : 0) : 0;
   const starterWeapon =
     starterAtk > 0
       ? {
@@ -551,7 +553,8 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
             id: `starter-weapon-${starterAtk}`,
             suit: 'diamonds',
             value: starterAtk,
-            rank: String(starterAtk),
+            baseValue: baseStarterTotal,
+            rank: String(baseStarterTotal),
             type: 'weapon',
             biome: dungeon.biome || null,
             artVariant: 0,
@@ -1027,8 +1030,8 @@ export function resolveCard(state, cardId, options = {}) {
         next.discard.push(next.weapon.card, ...next.weapon.slain);
       }
       const equippedCard = hasSkill(next, 'bloodforged-edge')
-        ? { ...card, value: card.value + 2 }
-        : card;
+        ? { ...card, baseValue: card.value, value: card.value + 2 }
+        : { ...card, baseValue: card.value };
       next.weapon = { card: equippedCard, slain: [] };
       next.weaponChain = 0;
       next.weaponsEquipped = (next.weaponsEquipped || 0) + 1;

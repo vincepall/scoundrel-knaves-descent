@@ -4,12 +4,23 @@ import { getCardFlavorName } from './cardArt.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
 
-export function renderHud(container, runState, { numericFaceCards = false, onReforge, onInspectChain } = {}) {
+export function renderHud(container, runState, { numericFaceCards = false, onReforge, onInspectChain, onInspectWeaponMods } = {}) {
   const hpPct = Math.max(0, Math.min(100, (runState.hp / runState.maxHp) * 100));
 
   const hasWeapon = Boolean(runState.weapon);
   const weaponName = hasWeapon ? getCardFlavorName(runState.weapon.card) : 'Unarmed';
   const weaponAtk = hasWeapon ? runState.weapon.card.value : 0;
+  const weaponBaseAtk = hasWeapon ? (runState.weapon.card.baseValue ?? runState.weapon.card.value) : 0;
+  const runSkills = !runState.puristMode && (!runState.isDailyDeal || runState.dailyFeaturedSkill) ? runState.activeSkills || [] : [];
+  const isFreshWeapon = hasWeapon && (!runState.weapon.slain || runState.weapon.slain.length === 0);
+  const flatMod =
+    (weaponAtk - weaponBaseAtk) +
+    (runSkills.includes('double-draught') ? -1 : 0) +
+    (isFreshWeapon && !runState.puristMode && (runState.activeBoons || []).includes('boon-first-strike') ? 2 : 0);
+  const hasConditionalMod = hasWeapon && runSkills.includes('heavy-hand');
+  const showModChip = hasWeapon && (flatMod !== 0 || hasConditionalMod);
+  const modLabel = flatMod > 0 ? `+${flatMod}` : flatMod < 0 ? `${flatMod}` : '+2*';
+  const modToneCls = flatMod < 0 ? 'is-neg' : 'is-pos';
   const maxTarget = hasWeapon ? getWeaponMaxTarget(runState.weapon, runState.archetypeId, runState) : null;
   const capNum = !hasWeapon
     ? '—'
@@ -105,7 +116,13 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
         <div class="weapon-twin-row">
           <div class="atk-crest ${hasWeapon ? 'active' : ''}" title="Weapon attack & damage blocked">
             <span class="atk-label">DEF/ATK</span>
-            <span class="atk-num">${hasWeapon ? weaponAtk : 0}</span>
+            <span class="atk-num">
+              ${hasWeapon ? weaponBaseAtk : 0}${
+                showModChip
+                  ? `<button type="button" class="mod-chip ${modToneCls}" data-action="inspect-weapon-mods" title="Tap to see weapon modifiers">${esc(modLabel)}</button>`
+                  : ''
+              }
+            </span>
           </div>
           <div class="cap-crest ${capState}" title="Max monster strength this weapon can still strike">
             <span class="atk-label">MAX</span>
@@ -120,6 +137,14 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
   const reforgeBtn = container.querySelector('[data-action="reforge-weapon"]');
   if (reforgeBtn && onReforge) {
     reforgeBtn.addEventListener('click', () => onReforge());
+  }
+
+  const modBtn = container.querySelector('[data-action="inspect-weapon-mods"]');
+  if (modBtn && onInspectWeaponMods) {
+    modBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      onInspectWeaponMods();
+    });
   }
   const chainBtn = container.querySelector('[data-action="inspect-chain"]');
   if (chainBtn && onInspectChain) {
