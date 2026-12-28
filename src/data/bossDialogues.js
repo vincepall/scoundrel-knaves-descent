@@ -24,152 +24,152 @@ export function resolveDialogue(text, playerName = 'Knave') {
  * Every Boss has:
  * - intro: Opening taunt when dealt into the room
  * - choices: 3 distinct player dialogue responses:
- *     [0] Lore / Defiant
- *     [1] Lore / Sovereign Duty
- *     [2] Funny / Dry Scoundrel Banter
+ *     [0] Serious / Lore (Sovereign Deck, Seals, Ledger)
+ *     [1] Roguish / Cheeky Card-Shark Wit
+ *     [2] Dry / Absurd Scoundrel Humor
  * - defeatReplies: 3 matching dying replies answering whichever choice the player picked
  */
 export const BOSS_DIALOGUES = {
   'pharaoh-khepri': {
     intro: 'Sand buries every empire, {name}. Did you truly believe a gutter-blade could pry the Seal of the Sun from my ribs?',
     choices: [
-      'Your empire is already dust, Khepri. Hand over the Seal.',
-      'The Sovereign Deck must be made whole—even if I must break your tomb.',
+      'The Sovereign Deck must be made whole, Khepri. Yield the Seal of the Sun.',
+      'Nice gold mask—mind if I pawn it after I take your Seal?',
       'Honestly, I’m just here because the sand got in my boots and I’m furious.',
     ],
     defeatReplies: [
-      'Dust… perhaps… yet my sun scorched you all the same, {name}…',
-      'Then bear the Seal of the Sun well… the Throne demands heavier steel…',
+      'Then bear the Seal of the Sun well… the Obsidian Throne demands heavier steel, {name}…',
+      'Pawn… my royal visage…? Curse your sticky fingers, {name}…',
       'Four thousand years of majesty… felled by a knave with sandy boots…',
     ],
   },
   'drowned-warden': {
     intro: 'The tide claims every blade, {name}. No exit opens in my nave until one of us sinks into the black silt.',
     choices: [
-      'Lock the doors then. You’re trapped in here with me.',
       'Your century of sorrow ends today. Release the Seal of the Tide.',
+      'Lock the doors all you want—I’m still not tipping the doorman.',
       'Great ambiance—very damp. Do you validate parking for sunken ships?',
     ],
     defeatReplies: [
-      'The waters… finally still… well fought, {name}…',
-      'Take it… let this drowned cathedral exhale at last…',
+      'Take it… let this drowned cathedral exhale at last, {name}…',
+      'Not even a coin… for the ferryman… typical scoundrel…',
       'Even the abyss… has no patience for your jokes, {name}…',
     ],
   },
   'ignis-ironclad': {
     intro: 'Steel bends and bare knuckles blister, {name}. Step into my crucible and let the Forge judge what you’re made of.',
     choices: [
-      'I’ll quench your furnace myself, Forgemaster.',
-      'The Seal of the Forge belongs to the Ledger, not a pile of slag.',
+      'The Seal of the Forge belongs to the Ledger, not a furnace of ash.',
+      'All that roaring and glowing—compensating for a bad shuffle, Forgemaster?',
       'Could you turn the heat down a notch? My eyebrows are negotiating a truce.',
     ],
     defeatReplies: [
-      'My embers… cooling… you are tempered true, {name}…',
-      'Then carry my fire to the Obsidian Throne, {name}…',
+      'Then carry my fire to the Obsidian Throne… you are tempered true, {name}…',
+      'My shuffle was… impeccable… your luck is simply infuriating, {name}…',
       'Heh… at least your eyebrows survived the crucible, Knave…',
     ],
   },
   'briar-queen': {
     intro: 'Every drop of blood feeds the garden, {name}. My thorns will notch your steel down to splinters.',
     choices: [
-      'Then I’ll prune your crown down to the roots.',
       'The Ossuary has choked the realm long enough. Yield the Seal of the Briar.',
+      'Let’s make this quick—I’ve got two potions left and zero patience for gardening.',
       'Lovely hedges. Ever consider daisies? Much less stabbing.',
     ],
     defeatReplies: [
-      'The roots… part… even winter bows to you, {name}…',
-      'Take the Seal… may the barrow finally sleep in peace…',
+      'Take the Seal… may the ancient barrow finally sleep in peace, {name}…',
+      'Rude… and impatient… yet your blade cut cleanly all the same…',
       'Daisies… how pedestrian… take the Seal and get off my lawn, {name}…',
     ],
   },
   'star-eater': {
     intro: 'Your fate is written in fading light, {name}. Beneath my orbit, every shadow in this spire strikes heavier.',
     choices: [
-      'Then I’ll shatter the stars and write my own fate.',
       'The fifth Seal breaks the Obsidian Gate. Your orbit ends here.',
-      'Big talk for a cosmic void that’s about to lose to a guy with a rusty sword.',
+      'Funny—I never read horoscopes. I just count cards and hit things.',
+      'Big talk for a cosmic void that’s about to lose to a knave with a rusty sword.',
     ],
     defeatReplies: [
-      'The orbit… breaks… light returns to the spire, {name}…',
-      'The Obsidian Gate awaits… let us see if your hand holds…',
-      'Impossible… devoured constellations… undone by sheer audacity…',
+      'The Obsidian Gate awaits… let us see if your hand holds, {name}…',
+      'A gambler outwits the constellations… take the fifth Seal, {name}…',
+      'Impossible… devoured galaxies… undone by sheer audacity…',
     ],
   },
   'crimson-scoundrel': {
     intro: 'Counted your potions, {name}? Most of us forget by the twelfth encounter. Show me what your hand is worth.',
     choices: [
-      'Your shift on the Obsidian Throne ends tonight.',
-      'Five Seals are united. It’s time to answer for shattering the Sovereign Deck.',
+      'Five Seals are united. Your shift on the Obsidian Throne ends tonight.',
+      'Nice throne, terrible hospitality. Mind if I cut the deck one last time?',
       'Wait—are we wearing the same coat? One of us has to change.',
     ],
     defeatReplies: [
-      'At last… the mask cracks… the northern gate is yours now, {name}…',
-      'The Deck was never mine to break… look north, {name}… see who really dealt…',
+      'At last… the mask cracks… look north, {name}—see who really dealt the Deck…',
+      'Cut clean to the bone… ha… I knew you’d beat my hand, {name}…',
       'Hah… keep the coat, {name}… you wear it better than I ever did…',
     ],
   },
   'oathbreaker-knight': {
     intro: 'No vow survives the Eclipse Road, {name}. Turn back to the warm crypts before my blade claims your name.',
     choices: [
-      'I didn’t climb the Throne to turn back at a frozen gate.',
       'Vesper inked my name in the Ledger. I’m walking the Eclipse Road.',
+      'You’ve been standing in the snow guarding a door for centuries. Take a sick day.',
       'Relax, tin man—I didn’t swear any oaths, so technically I’m immune.',
     ],
     defeatReplies: [
-      'My watch… broken… walk the Eclipse Road if you dare, {name}…',
-      'The Ledger still lives…? Then march north, {name}…',
+      'The Ledger still lives…? Then march north to the Citadel, {name}…',
+      'A sick day… after three hundred winters… perhaps you have a point, {name}…',
       'A loophole… beaten by a scoundrel’s technicality…',
     ],
   },
   'inquisitor-malakor': {
     intro: 'Every hand dealt is a sentence, {name}. Here on the Hollowed Causeway, steel and nerve are weighed in ash.',
     choices: [
-      'Pass your verdict then—I’ll appeal with steel.',
       'The Dealer’s court has no authority over the living. Step aside.',
+      'Save the sermon, Inquisitor—I only came to cross the bridge and ruin your week.',
       'Objection, Your Honor! The deck is clearly stacked and I want a mistrial.',
     ],
     defeatReplies: [
-      'The scales… tip in your favor, {name}… the Citadel awaits…',
-      'Then carry your defiance to the Citadel… see if the Dealer listens…',
+      'The scales… tip in your favor, {name}… see if the Dealer listens…',
+      'Consider my week… thoroughly ruined… pass to the Citadel, {name}…',
       'Overruled… yet somehow… you still won the appeal, {name}…',
     ],
   },
   'bell-toller-seraph': {
     intro: 'Hear the tolling, {name}—your final turn approaches. The Aegis of the Silent Bell yields only to the unbroken.',
     choices: [
-      'Ring it for yourself, Seraph. I claim the Aegis.',
       'I’ll carry the Silent Bell’s ward to break the Dealer’s cycle.',
+      'Less dramatic ringing, more dropping the shiny Relic, please.',
       'Do you ring that thing every hour? The neighbors in the crypt must hate you.',
     ],
     defeatReplies: [
-      'Silence… at last… bear the Aegis with a steady heart, {name}…',
-      'May its chime steady your hand atop the Citadel, {name}…',
+      'Silence… at last… may its chime steady your hand atop the Citadel, {name}…',
+      'So crass… yet undeniably unbroken… take the Aegis, {name}…',
       'Even the heavens… cannot silence a smart-mouthed knave…',
     ],
   },
   'vaelen-soulsmith': {
     intro: 'Show me steel worthy of the Sovereign, {name}. The First King’s Whetstone does not suffer dull hands.',
     choices: [
-      'Watch closely—I’ll test my edge against your anvil.',
       'I seek the First King’s Whetstone to shatter the Citadel’s reign.',
+      'Hey, don’t knock my blade—I found it in a dungeon five minutes ago.',
       'Great, because my sword is basically a butter knife with high ambitions.',
     ],
     defeatReplies: [
-      'Magnificent… a true edge at last… take the Whetstone, {name}…',
-      'Hone your blades well… the Dealer’s table forgives no dullness…',
+      'Hone your blades well… the Dealer’s table forgives no dullness, {name}…',
+      'Five minutes old… and it still broke my anvil… take the Whetstone, {name}…',
       'Heh… a butter knife with ambition… the First King would’ve bought you a drink…',
     ],
   },
   'dealer-of-fates': {
     intro: 'You played my forty-four cards well, {name}. Now sit beneath the frozen stars—and wager everything.',
     choices: [
-      'No more rigged decks. I’m breaking the house tonight.',
       'The Sovereign Deck belongs to the realm, not your obsidian wheel.',
+      'All in, Dealer. Hope you kept the receipt on this rigged table.',
       'Before we start—is there a complimentary buffet at this table, or just doom?',
     ],
     defeatReplies: [
-      'The wheel… cracks… for the first time in an age, the hand is yours, {name}…',
-      'Take the realm then… yet eight burned cards still smolder beyond the horizon…',
+      'The wheel… cracks… take the realm, {name}—yet eight burned cards still smolder…',
+      'No refunds… and you still cleaned out the house… well played, {name}…',
       'Only doom, {name}… and somehow you still left a tip… well played…',
     ],
   },
@@ -181,13 +181,13 @@ export function getBossDialogue(bossId, bossName = 'Dungeon Boss', fallbackQuote
   return {
     intro: fallbackQuote || 'Your fate is sealed, {name}.',
     choices: [
-      `Step aside, ${bossName}. I’m taking this vault.`,
-      'The Sovereign Deck must be restored—draw your steel.',
+      `Step aside, ${bossName}. The Sovereign Deck must be restored.`,
+      'Let’s keep this brief—my luck’s hot and my blade’s barely holding together.',
       'Quick question: if I win, do I get to keep your dramatic lighting?',
     ],
     defeatReplies: [
-      'Stronger than I judged… well fought, {name}…',
-      'Then carry the Ledger forward, {name}…',
+      'Stronger than I judged… carry the Ledger forward, {name}…',
+      'Barely holding together… and still enough to best me, {name}…',
       'Take the lighting… you’ve earned the spotlight, {name}…',
     ],
   };
