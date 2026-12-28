@@ -1208,13 +1208,13 @@ function executeCard(cardId, options) {
     spawnFloatingCallout(x, y, 'REFORGED!', 'weapon');
   } else if (ev?.type === 'weapon') {
     playSfx('weapon', appState.profile.soundEnabled);
-    triggerHaptic(22, appState.profile.hapticsEnabled);
+    triggerHaptic(35, appState.profile.hapticsEnabled);
     pulseWeapon();
     fx.spawnBurst(x, y, 'weapon');
     spawnFloatingCallout(x, y, `DEF/ATK ${ev.card.value}`, 'weapon');
   } else if (ev?.type === 'potion') {
     playSfx('potion', appState.profile.soundEnabled);
-    triggerHaptic(24, appState.profile.hapticsEnabled);
+    triggerHaptic(35, appState.profile.hapticsEnabled);
     fx.spawnBurst(x, y, 'potion');
     if (ev.deltaHp > 0) pulseHeal();
     spawnFloatingCallout(x, y, ev.deltaHp > 0 ? `+${ev.deltaHp} HP` : 'FULL HP', 'heal');
@@ -1231,7 +1231,7 @@ function executeCard(cardId, options) {
       pulseDamage(ev.damage >= 8 || ev.isBoss);
       spawnFloatingCallout(x, y, `-${ev.damage} HP${ptsTag}`, 'dmg');
     } else {
-      triggerHaptic(24, appState.profile.hapticsEnabled);
+      triggerHaptic(35, appState.profile.hapticsEnabled);
       spawnFloatingCallout(x, y, ev.vampHeal > 0 ? 'SLAIN · +1 HP!' : `SLAIN!${ptsTag}`, 'safe');
       if (ev.vampHeal > 0) pulseHeal();
     }
@@ -1336,7 +1336,7 @@ let hudShakeTimer = null;
 let hudHealTimer = null;
 let hudWeaponTimer = null;
 function pulseDamage(heavy = false) {
-  triggerHaptic(heavy ? [42, 35, 55] : [30, 28, 30], appState.profile.hapticsEnabled);
+  triggerHaptic(heavy ? [55, 40, 75] : 40, appState.profile.hapticsEnabled);
   dom.hudPanel.classList.remove('shake-hit');
   void dom.hudPanel.offsetWidth;
   dom.hudPanel.classList.add('shake-hit');
@@ -2110,7 +2110,7 @@ function renderPopupMenu() {
         saveProfile(appState.profile);
         let pulsed = false;
         if (appState.profile.hapticsEnabled) {
-          pulsed = triggerHaptic(32, true);
+          pulsed = triggerHaptic([60, 45, 60], true);
         }
         renderPopupMenu();
         showToast(
