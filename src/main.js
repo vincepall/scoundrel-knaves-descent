@@ -1235,11 +1235,17 @@ function bankPendingBestiaryKills(runState) {
 }
 
 let heavyHitTimer = null;
+let hudShakeTimer = null;
+let hudHealTimer = null;
 function pulseDamage(heavy = false) {
   triggerHaptic(heavy ? [40, 35, 50] : [28, 30, 28], appState.profile.hapticsEnabled);
   dom.hudPanel.classList.remove('shake-hit');
   void dom.hudPanel.offsetWidth;
   dom.hudPanel.classList.add('shake-hit');
+  clearTimeout(hudShakeTimer);
+  hudShakeTimer = setTimeout(() => {
+    dom.hudPanel?.classList.remove('shake-hit');
+  }, 360);
   if (heavy && dom.gameView) {
     dom.gameView.classList.remove('heavy-hit-flash');
     void dom.gameView.offsetWidth;
@@ -1255,6 +1261,10 @@ function pulseHeal() {
   dom.hudPanel.classList.remove('pulse-heal');
   void dom.hudPanel.offsetWidth;
   dom.hudPanel.classList.add('pulse-heal');
+  clearTimeout(hudHealTimer);
+  hudHealTimer = setTimeout(() => {
+    dom.hudPanel?.classList.remove('pulse-heal');
+  }, 650);
 }
 
 function animateCardsToDeck(onDone) {

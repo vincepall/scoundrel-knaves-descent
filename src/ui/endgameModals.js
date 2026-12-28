@@ -1,6 +1,7 @@
 // Endgame Modals: Daily Deal + Calendar, Weekly Bounties, Knave Archetypes, Mastery Contracts & Career Stats
 import { DUNGEONS, getDungeonById } from '../data/catalog.js';
 import { CODEX_ENTRIES, getCodexRarity } from '../data/codexLore.js';
+import { STORY_SEALS } from '../data/storyLore.js';
 import {
   ARCHETYPES,
   isArchetypeUnlocked,
@@ -358,7 +359,10 @@ export function renderCareerStatsModal({ bodyEl, profile }) {
   ).length;
   const masteredCount = CODEX_ENTRIES.filter((e) => {
     if (e.category !== 'monsters') return false;
-    const kills = (profile.defeatedMonsters || {})[e.id] || 0;
+    const kills = Math.max(
+      (profile.defeatedMonsters || {})[e.id] || 0,
+      e.bossId && defeatedBossSet.has(e.bossId) ? 1 : 0
+    );
     return kills >= getMasteryTarget(getCodexRarity(e));
   }).length;
 
