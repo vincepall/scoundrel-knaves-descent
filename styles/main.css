@@ -2146,6 +2146,19 @@ body[data-deck="borderless-canvas"] .play-card {
   gap: 8px;
 }
 
+.result-stats-grid.is-four-col {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.result-stats-grid.is-four-col .result-stat-cell {
+  padding: 9px 4px;
+}
+
+.rstat-val.rstat-gold {
+  color: #f5ca69;
+}
+
 .result-stat-cell {
   padding: 10px 8px;
   border-radius: 12px;

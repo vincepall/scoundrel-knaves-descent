@@ -1486,9 +1486,6 @@ function handleRunFinished(runState) {
   const goldEarned = calculateGoldReward(runState);
   if (goldEarned > 0) {
     appState.profile.gold = (appState.profile.gold || 0) + goldEarned;
-    if (runState.status === 'won') {
-      setTimeout(() => showToast(`+${goldEarned} Gold earned for Vesper’s Shop!`), 650);
-    }
   }
   const newContracts = evaluateContracts(appState.profile, runState, dungeonObj);
   const weeklyResult = evaluateWeeklyBounties(appState.profile, runState, dungeonObj);
@@ -1548,6 +1545,7 @@ function handleRunFinished(runState) {
         renderResultModal({
           bodyEl: dom.modalBody,
           runState,
+          goldEarned,
           newUnlocks,
           newContracts,
           weeklyResult,

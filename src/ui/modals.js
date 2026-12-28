@@ -794,6 +794,7 @@ export function renderShrineModal({
 export function renderResultModal({
   bodyEl,
   runState,
+  goldEarned = 0,
   newUnlocks,
   newContracts = [],
   weeklyResult = null,
@@ -904,8 +905,9 @@ export function renderResultModal({
     : `${runState.cardsCleared || 0}/44`;
   const thirdStatLbl = runState.isEndless ? 'Depth' : 'Cleared';
 
+  const showGoldCell = !runState.isTutorial;
   const statsGridHtml = `
-    <div class="result-stats-grid">
+    <div class="result-stats-grid ${showGoldCell ? 'is-four-col' : ''}">
       <div class="result-stat-cell">
         <span class="rstat-val ${won || isNewEndlessRecord ? 'rstat-win' : 'rstat-score'}">${runState.score.toLocaleString()}</span>
         <span class="rstat-lbl">${isNewEndlessRecord ? 'New Record!' : 'Score'}</span>
@@ -918,6 +920,14 @@ export function renderResultModal({
         <span class="rstat-val">${thirdStatVal}</span>
         <span class="rstat-lbl">${thirdStatLbl}</span>
       </div>
+      ${
+        showGoldCell
+          ? `<div class="result-stat-cell">
+               <span class="rstat-val rstat-gold">+${Number(goldEarned || 0).toLocaleString()}</span>
+               <span class="rstat-lbl">Gold</span>
+             </div>`
+          : ''
+      }
     </div>
     <div class="result-seed-strip">
       <span>Seed: <strong>${esc(seed)}</strong></span>
