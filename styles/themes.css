@@ -185,8 +185,8 @@ body[data-deck="ivory-tarot"] {
 body[data-deck="wrought-iron"] {
   --deck-frame-img: url('../assets/art/deck-wrought-iron.webp');
   --deck-frame-inset: -1%;
-  --card-border: #8d93a1;
-  --card-inner-border: rgba(160, 168, 184, 0.44);
+  --card-border: #c5cede;
+  --card-inner-border: rgba(197, 206, 222, 0.5);
   --card-text: #f2f4f8;
   --card-suit-monster: #e6e9f0;
   --card-suit-weapon: #e5b864;
