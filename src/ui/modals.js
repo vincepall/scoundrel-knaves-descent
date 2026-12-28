@@ -1043,6 +1043,10 @@ export function renderResultModal({
   }
 
   // Show a clear scroll cue if the Result modal overflows vertically
+  if (typeof bodyEl._resultScrollCleanup === 'function') {
+    bodyEl._resultScrollCleanup();
+    bodyEl._resultScrollCleanup = null;
+  }
   requestAnimationFrame(() => {
     if (bodyEl.scrollHeight <= bodyEl.clientHeight + 20) return;
     const cue = document.createElement('button');
@@ -1054,10 +1058,15 @@ export function renderResultModal({
     });
     bodyEl.appendChild(cue);
     const syncCue = () => {
+      if (!cue.isConnected) {
+        bodyEl.removeEventListener('scroll', syncCue);
+        return;
+      }
       const nearBottom = bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 24;
       cue.classList.toggle('is-hidden', nearBottom);
     };
     bodyEl.addEventListener('scroll', syncCue, { passive: true });
+    bodyEl._resultScrollCleanup = () => bodyEl.removeEventListener('scroll', syncCue);
     syncCue();
   });
 }

@@ -1,5 +1,5 @@
 // Offline-First Service Worker for Scroundrel (GitHub Pages subpath-safe)
-const CACHE_NAME = 'scroundrel-v124';
+const CACHE_NAME = 'scroundrel-v125';
 const ASSETS = [
   './',
   './index.html',
@@ -79,7 +79,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match('./index.html'));
+        .catch(() => new Response('', { status: 404, statusText: 'Offline asset unavailable' }));
     })
   );
 });

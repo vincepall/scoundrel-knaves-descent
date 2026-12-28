@@ -27,6 +27,8 @@ export class ScroundrelFX {
     this.lastAmbientTs = 0;
     this.fxDirty = false;
     this.paused = false;
+    this.overlayPaused = false;
+    this.batterySaver = false;
     this.reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 
     if (this.bgCtx && this.fxCtx) {
@@ -120,6 +122,35 @@ export class ScroundrelFX {
         color: kind === 'boss' ? '#ffd86b' : '#fff0c2',
       });
     }
+    // Wake the rAF loop on demand if idle (e.g. Battery Saver / Reduced Motion)
+    if (!this.paused && !this.overlayPaused && this.rafId === null) {
+      this.start();
+    }
+  }
+
+  setBatterySaver(enabled) {
+    this.batterySaver = Boolean(enabled);
+    if (this.batterySaver && this.bgCtx) {
+      this.bgCtx.clearRect(0, 0, this.width, this.height);
+    } else if (!this.batterySaver && !this.paused && !this.overlayPaused && this.rafId === null) {
+      this.start();
+    }
+  }
+
+  setOverlayPaused(isOverlayOpen) {
+    const next = Boolean(isOverlayOpen);
+    if (this.overlayPaused === next) return;
+    this.overlayPaused = next;
+    if (next) {
+      if (this.rafId !== null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+    } else if (!this.paused && !document.hidden) {
+      this.lastFrameTs = 0;
+      this.lastAmbientTs = 0;
+      this.start();
+    }
   }
 
   pause() {
@@ -135,33 +166,41 @@ export class ScroundrelFX {
     this.paused = false;
     this.lastFrameTs = 0;
     this.lastAmbientTs = 0;
-    this.start();
+    if (!this.overlayPaused) this.start();
   }
 
   start() {
-    if (this.rafId !== null || this.paused) return;
+    if (this.rafId !== null || this.paused || this.overlayPaused) return;
     const loop = (ts) => {
-      if (this.paused || document.hidden) {
+      if (this.paused || this.overlayPaused || document.hidden) {
         this.rafId = null;
         return;
       }
       const dt = this.lastFrameTs ? Math.min(0.05, (ts - this.lastFrameTs) / 1000) : 0.016;
       this.lastFrameTs = ts;
 
-      // Ambient embers run at ~30 FPS (halves mobile GPU/battery draw with zero visual loss)
-      if (!this.reducedMotion && ts - this.lastAmbientTs >= 32) {
-        this.time += Math.min(0.05, (ts - (this.lastAmbientTs || ts)) / 1000) || 0.033;
+      const allowAmbient = !this.reducedMotion && !this.batterySaver;
+      // Ambient embers run at ~25 FPS (cuts mobile GPU/battery draw with smooth drift)
+      if (allowAmbient && ts - this.lastAmbientTs >= 40) {
+        this.time += Math.min(0.05, (ts - (this.lastAmbientTs || ts)) / 1000) || 0.04;
         this.lastAmbientTs = ts;
         this.drawAmbient();
       }
 
       // Combat FX canvas only renders/clears when bursts or slashes are actually active
-      if (this.bursts.length > 0 || this.slashes.length > 0) {
+      const hasCombatFx = this.bursts.length > 0 || this.slashes.length > 0;
+      if (hasCombatFx) {
         this.fxDirty = true;
         this.drawBursts(dt);
       } else if (this.fxDirty && this.fxCtx) {
         this.fxCtx.clearRect(0, 0, this.width, this.height);
         this.fxDirty = false;
+      }
+
+      // If ambient is off (Battery Saver / Reduced Motion) and no bursts are active, stop waking rAF completely!
+      if (!allowAmbient && !hasCombatFx && !this.fxDirty) {
+        this.rafId = null;
+        return;
       }
 
       this.rafId = requestAnimationFrame(loop);

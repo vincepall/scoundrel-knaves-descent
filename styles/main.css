@@ -2903,8 +2903,8 @@ body[data-deck="borderless-canvas"] .play-card {
 }
 
 @keyframes lethalBreathe {
-  0%, 100% { box-shadow: inset 0 0 0 1px rgba(255, 92, 118, 0.35), inset 0 0 12px rgba(220, 38, 68, 0.22); }
-  50% { box-shadow: inset 0 0 0 1px rgba(255, 122, 144, 0.72), inset 0 0 18px rgba(232, 48, 78, 0.44); }
+  0%, 100% { opacity: 0.86; }
+  50% { opacity: 1; }
 }
 
 /* ==================== LAST-PICK PIP PULSE ==================== */
@@ -5777,19 +5777,43 @@ body[data-deck="borderless-canvas"] .play-card {
   text-shadow: 0 2px 12px rgba(234, 185, 92, 0.9), 0 0 22px rgba(196, 120, 16, 0.75);
 }
 
-/* Boss Room Atmosphere & Breathing Boss Aura */
+/* Boss Room Atmosphere & GPU-Composited Breathing Boss Aura */
 @keyframes bossChipPulse {
-  0%, 100% { box-shadow: 0 0 0 rgba(232, 68, 92, 0); }
-  50% { box-shadow: 0 0 10px rgba(232, 68, 92, 0.65); }
+  0%, 100% { opacity: 0.82; }
+  50% { opacity: 1; }
 }
 
-@keyframes bossCardAura {
-  0%, 100% { box-shadow: 0 0 18px rgba(232, 68, 92, 0.38), 0 10px 24px rgba(0, 0, 0, 0.72); }
-  50% { box-shadow: 0 0 32px rgba(234, 185, 92, 0.62), 0 0 18px rgba(232, 68, 92, 0.55); }
+@keyframes bossCardAuraOpacity {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.95; }
 }
 
 .play-card.is-boss {
-  animation: bossCardAura 2.8s ease-in-out infinite;
+  box-shadow: 0 0 16px rgba(232, 68, 92, 0.35), 0 10px 24px rgba(0, 0, 0, 0.72);
+}
+
+.play-card.is-boss::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 26px rgba(234, 185, 92, 0.58), 0 0 16px rgba(232, 68, 92, 0.52);
+  animation: bossCardAuraOpacity 2.8s ease-in-out infinite;
+}
+
+/* Battery Saver Mode — disables idle ambient animations while keeping combat snappy */
+body.battery-saver .bg-canvas {
+  display: none;
+}
+
+body.battery-saver .play-card,
+body.battery-saver .play-card.is-boss::after,
+body.battery-saver .card-foil-glint,
+body.battery-saver .card-act-btn.is-lethal,
+body.battery-saver .boss-passive-chip,
+body.battery-saver .map-travel-arrow {
+  animation: none !important;
 }
 
 .game-view[data-boss-aura] {

@@ -200,6 +200,8 @@ function applyCosmetics() {
   document.body.dataset.deck = validDeck;
   document.body.dataset.bg = validBg;
   document.body.dataset.hud = validHud;
+  document.body.classList.toggle('battery-saver', Boolean(appState.profile.batterySaver));
+  fx.setBatterySaver(Boolean(appState.profile.batterySaver));
   fx.setTheme(validBg);
   if (appState.menuOpen) renderPopupMenu();
 }
@@ -1677,6 +1679,11 @@ function renderPopupMenu() {
         <span>Boss Cinematics</span>
         <span class="menu-pill ${appState.profile.bossCinematicsEnabled !== false ? 'is-on' : ''}">${appState.profile.bossCinematicsEnabled !== false ? 'On' : 'Banner'}</span>
       </button>
+      <button type="button" class="popup-item popup-toggle" data-menu="battery-saver">
+        ${iconSvg('sparkle', 'menu-ico')}
+        <span>Battery Saver</span>
+        <span class="menu-pill ${appState.profile.batterySaver ? 'is-on' : ''}">${appState.profile.batterySaver ? 'On' : 'Off'}</span>
+      </button>
       <div class="popup-divider"></div>
       <button type="button" class="popup-item" data-menu="backup">
         ${iconSvg('save', 'menu-ico')}
@@ -1827,6 +1834,18 @@ function renderPopupMenu() {
         );
         return;
       }
+      if (action === 'battery-saver') {
+        appState.profile.batterySaver = !appState.profile.batterySaver;
+        saveProfile(appState.profile);
+        applyCosmetics();
+        renderPopupMenu();
+        showToast(
+          appState.profile.batterySaver
+            ? 'Battery Saver On: Ambient embers & idle animations paused'
+            : 'Battery Saver Off: Full visual effects restored'
+        );
+        return;
+      }
       if (action === 'face-cards') {
         appState.profile.numericFaceCards = !appState.profile.numericFaceCards;
         saveProfile(appState.profile);
@@ -1914,6 +1933,7 @@ function openModal(id, title, renderFn) {
   dom.modalBody.classList.toggle('is-pinned-layout', id === 'customize');
   renderFn();
   dom.modalBackdrop.classList.add('open');
+  fx.setOverlayPaused(true);
 }
 
 function closeModal() {
@@ -1922,6 +1942,7 @@ function closeModal() {
   dom.modalBackdrop.classList.remove('open');
   dom.modalBackdrop.classList.remove('is-centered');
   dom.modalBody.classList.remove('is-pinned-layout');
+  fx.setOverlayPaused(false);
 }
 
 function dismissModal() {
@@ -2816,9 +2837,6 @@ function wireEvents() {
   window.addEventListener('resize', syncViewportHeight, { passive: true });
   window.visualViewport?.addEventListener('resize', syncViewportHeight, { passive: true });
   window.addEventListener('orientationchange', () => setTimeout(syncViewportHeight, 120), { passive: true });
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') setTimeout(syncViewportHeight, 80);
-  });
   dom.btnMenuToggle.innerHTML = iconSvg('menu', 'fab-ico');
   dom.modalClose.innerHTML = iconSvg('close', 'btn-ico');
   if (dom.btnTableUndo) {
@@ -2939,9 +2957,14 @@ function wireEvents() {
       stopBackgroundMusic();
       suspendAudio();
     } else {
+      setTimeout(syncViewportHeight, 80);
       requestWakeLock();
       if (appState.profile.musicEnabled) {
-        startBackgroundMusic();
+        const resumeTrack =
+          appState.view === 'game'
+            ? appState.musicOverride || getCurrentDefaultMusicTrack()
+            : 'crypt';
+        startBackgroundMusic(resumeTrack);
       }
     }
   });

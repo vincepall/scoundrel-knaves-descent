@@ -1238,7 +1238,7 @@ export function startBackgroundMusic(biome = null) {
     const barSec = (stepMs * 6) / 1000;
 
     const tick = () => {
-      if (!musicState.playing || !audioCtx || audioCtx.state !== 'running') return;
+      if (document.hidden || !musicState.playing || !audioCtx || audioCtx.state !== 'running') return;
       const barData = score.bars[musicState.bar % score.bars.length];
       const stepInBar = musicState.step % 6;
 
