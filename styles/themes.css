@@ -11,6 +11,12 @@ body[data-bg="torchlit-vault"] {
   --table-border: rgba(234, 185, 92, 0.34);
 }
 
+body[data-bg="starry-night"] {
+  --bg-base: #020306;
+  --bg-layer: url('../assets/art/bg-starry-night.webp');
+  --table-border: rgba(212, 188, 148, 0.34);
+}
+
 body[data-bg="velvet-tavern"] {
   --bg-base: #091d15;
   --bg-layer: url('../assets/art/bg-velvet-tavern.webp');

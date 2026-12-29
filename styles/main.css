@@ -9020,3 +9020,58 @@ body.graphics-mode .slide-chevrons span:nth-child(3) { animation-delay: 0.4s; }
   padding-right: 10px;
   animation: eventTicker var(--ticker-dur, 6.5s) ease-in-out infinite;
 }
+
+/* Starry Night Background: subtle GPU-composited twinkling star overlays in Graphics Mode only */
+@keyframes starTwinkleA {
+  0%, 100% { opacity: 0.18; }
+  50% { opacity: 0.92; }
+}
+
+@keyframes starTwinkleB {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 0.14; }
+}
+
+body.graphics-mode[data-bg="starry-night"]::before,
+body.graphics-mode[data-bg="starry-night"]::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  will-change: opacity;
+}
+
+body.graphics-mode[data-bg="starry-night"]::before {
+  background-image:
+    radial-gradient(1.5px 1.5px at 11% 14%, #ffffff 70%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 27% 68%, #dceaff 70%, transparent 100%),
+    radial-gradient(2px 2px at 43% 23%, #fff5dc 65%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 62% 81%, #ffffff 70%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 78% 19%, #dceaff 65%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 89% 54%, #ffffff 70%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 18% 88%, #fff5dc 70%, transparent 100%),
+    radial-gradient(2px 2px at 54% 46%, #ffffff 65%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 93% 12%, #dceaff 70%, transparent 100%),
+    radial-gradient(1.6px 1.6px at 34% 39%, #ffffff 70%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 71% 34%, #fff5dc 70%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 8% 49%, #ffffff 65%, transparent 100%);
+  animation: starTwinkleA 3.9s ease-in-out infinite;
+}
+
+body.graphics-mode[data-bg="starry-night"]::after {
+  background-image:
+    radial-gradient(1.5px 1.5px at 19% 29%, #dceaff 70%, transparent 100%),
+    radial-gradient(2px 2px at 38% 76%, #ffffff 65%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 51% 11%, #fff5dc 70%, transparent 100%),
+    radial-gradient(1.6px 1.6px at 67% 62%, #ffffff 70%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 84% 38%, #dceaff 70%, transparent 100%),
+    radial-gradient(2px 2px at 14% 61%, #fff5dc 65%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 76% 87%, #ffffff 70%, transparent 100%),
+    radial-gradient(1.6px 1.6px at 91% 74%, #dceaff 70%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 46% 91%, #ffffff 70%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 6% 8%, #fff5dc 65%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 59% 28%, #ffffff 70%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 29% 51%, #dceaff 70%, transparent 100%);
+  animation: starTwinkleB 5.3s ease-in-out infinite;
+}

@@ -627,6 +627,14 @@ export const BACKGROUNDS = [
     swatch: ['#1a1410', '#4a2e1b', '#d98a3c'],
   },
   {
+    id: 'starry-night',
+    name: 'Starry Night',
+    tagline: 'Deep midnight black dusted with starlight (twinkles in Graphics Mode)',
+    bgImg: './assets/art/bg-starry-night.webp',
+    unlock: { type: 'starter' },
+    swatch: ['#020306', '#0c1020', '#f5f0e2'],
+  },
+  {
     id: 'velvet-tavern',
     name: 'Velvet Tavern Table',
     tagline: 'Worn emerald baize & carved oak trim',
