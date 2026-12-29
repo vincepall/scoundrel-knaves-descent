@@ -7997,3 +7997,78 @@ body.graphics-mode .slide-chevrons span:nth-child(3) { animation-delay: 0.4s; }
     margin: -4px 0 -4px 2px;
   }
 }
+
+/* Dock Encounter Progress Pips (between Undo and Slide to Flee) & HUD Active Modifiers Quick-Glance */
+.dock-pips {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+
+.dock-pips .meta-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dock-pips .enc-pip {
+  width: 9px;
+  height: 9px;
+}
+
+.slide-flee {
+  margin-left: 0;
+}
+
+.weapon-header-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.hud-mods-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(234, 185, 92, 0.34);
+  background: rgba(20, 15, 28, 0.86);
+  color: #bfb096;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.hud-mods-btn.has-mods {
+  border-color: rgba(94, 234, 212, 0.62);
+  background: rgba(18, 68, 62, 0.72);
+  color: #7df5e2;
+  box-shadow: 0 0 8px rgba(45, 212, 191, 0.22);
+}
+
+.hud-mods-btn .inline-ico {
+  width: 10px;
+  height: 10px;
+}
+
+@media (max-width: 395px) {
+  .dock-pips .meta-pips {
+    gap: 5px;
+  }
+
+  .dock-pips .enc-pip {
+    width: 8px;
+    height: 8px;
+  }
+
+  .slide-flee {
+    width: min(176px, 46vw);
+  }
+}

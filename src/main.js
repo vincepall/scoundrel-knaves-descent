@@ -190,6 +190,7 @@ const dom = {
   slideFleeLabel: document.getElementById('slide-flee-label'),
   slideFleeThumb: document.getElementById('slide-flee-thumb'),
   btnTableUndo: document.getElementById('btn-table-undo'),
+  dockPips: document.getElementById('dock-pips'),
   btnMenuToggle: document.getElementById('btn-menu-toggle'),
   popupBackdrop: document.getElementById('popup-menu-backdrop'),
   popupMenu: document.getElementById('popup-menu'),
@@ -456,6 +457,7 @@ function renderGameTable() {
       const base = run.weapon.card.baseValue ?? run.weapon.card.value;
       openModifierBreakdownModal(run, 'weapon', base, true);
     },
+    onInspectAllMods: () => openRunModifiersModal(run),
   });
 
   const coach = getTutorialCoach(run);
@@ -521,25 +523,25 @@ function renderGameTable() {
     ? 'type="button" class="meta-chip is-deck-btn" data-action="inspect-deck" title="View remaining cards in Draw Pile"'
     : 'class="meta-chip"';
 
+  if (dom.dockPips) {
+    dom.dockPips.innerHTML = pipsHtml;
+  }
+
   dom.encounterMeta.innerHTML = run.isEndless
     ? `
       ${bossPassiveChipHtml}
-      ${boonChipHtml}
       ${activeModChipHtml}
       ${gamblerPeekHtml}
       <span class="meta-chip endless-score-chip">${iconSvg('trophy', 'meta-ico')} ${Number(run.score || 0).toLocaleString()}</span>
       <button type="button" class="meta-chip is-deck-btn" data-action="inspect-journal" title="Open Dungeon Journal">Enc ${run.roomNumber}</button>
       <${deckChipTag} ${deckChipAttrs} id="deck-stack-chip">${iconSvg('infinity', 'meta-ico')} W${run.waveNumber || 1}</${deckChipTag}>
-      ${pipsHtml}
     `
     : `
       ${bossPassiveChipHtml}
-      ${boonChipHtml}
       ${activeModChipHtml}
       ${gamblerPeekHtml}
       <button type="button" class="meta-chip is-deck-btn" data-action="inspect-journal" title="Open Dungeon Journal">Enc ${run.roomNumber}</button>
       <${deckChipTag} ${deckChipAttrs} id="deck-stack-chip">${iconSvg('cards', 'meta-ico')} ${run.deck.length}</${deckChipTag}>
-      ${pipsHtml}
     `;
 
   dom.encounterMeta.querySelectorAll('[data-action="inspect-run-mods"]').forEach((el) => {
@@ -1515,10 +1517,10 @@ function animateCardsToDeck(onDone) {
 
 function handleFlee() {
   if (!appState.activeRun) return;
-  const prevSnapshot = JSON.parse(JSON.stringify(appState.activeRun));
   const res = fleeRoom(appState.activeRun);
   if (!res.ok) return;
-  appState.undoSnapshot = prevSnapshot;
+  // Disallow undoing a Flee so players cannot peek at the next 4 cards and rewind!
+  appState.undoSnapshot = null;
   playSfx('flee', appState.profile.soundEnabled);
   triggerHaptic(14, appState.profile.hapticsEnabled);
   fx.spawnBurst(window.innerWidth / 2, window.innerHeight * 0.55, 'flee');

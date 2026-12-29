@@ -4,7 +4,7 @@ import { getCardFlavorName } from './cardArt.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
 
-export function renderHud(container, runState, { numericFaceCards = false, onReforge, onInspectChain, onInspectWeaponMods } = {}) {
+export function renderHud(container, runState, { numericFaceCards = false, onReforge, onInspectChain, onInspectWeaponMods, onInspectAllMods } = {}) {
   const hpPct = Math.max(0, Math.min(100, (runState.hp / runState.maxHp) * 100));
 
   const hasWeapon = Boolean(runState.weapon);
@@ -21,6 +21,11 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
   const showModChip = hasWeapon && (flatMod !== 0 || hasConditionalMod);
   const modLabel = flatMod > 0 ? `+${flatMod}` : flatMod < 0 ? `${flatMod}` : '+2*';
   const modToneCls = flatMod < 0 ? 'is-neg' : 'is-pos';
+  const totalModSources =
+    runSkills.length +
+    (!runState.puristMode && Array.isArray(runState.activeBoons) ? runState.activeBoons.length : 0) +
+    (hasWeapon && (runState.weapon.card.shrineReforgeBonus || 0) > 0 ? 1 : 0) +
+    (runState.isDailyDeal && runState.dailyModifier ? 1 : 0);
   const maxTarget = hasWeapon ? getWeaponMaxTarget(runState.weapon, runState.archetypeId, runState) : null;
   const capNum = !hasWeapon
     ? '—'
@@ -107,11 +112,16 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
       <div class="hud-col hud-col-weapon">
         <div class="weapon-header-row">
           <div class="weapon-name-full" title="${esc(weaponName)}">${esc(weaponName)}</div>
-          ${
-            canReforge
-              ? `<button type="button" class="hud-reforge-btn" data-action="reforge-weapon" title="Runesmith: Reset MAX to ANY (once per run)">${iconSvg('flame', 'inline-ico')} Reforge</button>`
-              : ''
-          }
+          <div class="weapon-header-btns">
+            ${
+              canReforge
+                ? `<button type="button" class="hud-reforge-btn" data-action="reforge-weapon" title="Runesmith: Reset MAX to ANY (once per run)">${iconSvg('flame', 'inline-ico')} Reforge</button>`
+                : ''
+            }
+            <button type="button" class="hud-mods-btn ${totalModSources > 0 ? 'has-mods' : ''}" data-action="inspect-all-mods" title="View all active modifiers, skills & boons">
+              ${iconSvg('sparkle', 'inline-ico')}<span>${totalModSources > 0 ? totalModSources : '0'}</span>
+            </button>
+          </div>
         </div>
         <div class="weapon-twin-row">
           <div class="atk-crest ${hasWeapon ? 'active' : ''}" title="Weapon attack & damage blocked">
@@ -144,6 +154,14 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
     modBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       onInspectWeaponMods();
+    });
+  }
+
+  const allModsBtn = container.querySelector('[data-action="inspect-all-mods"]');
+  if (allModsBtn && onInspectAllMods) {
+    allModsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      onInspectAllMods();
     });
   }
   const chainBtn = container.querySelector('[data-action="inspect-chain"]');
