@@ -156,16 +156,16 @@ export function buildKnaveSkillTreeHtml({
           <span class="st-root-edit">${showPortraitPicker ? 'Close' : 'Portrait'}</span>
         </button>
         <div class="st-inspector-inline">
-          <div class="st-inspector-top">
-            <div class="st-inspector-title-wrap">
-              <span class="skill-tier-pill">${esc(selBranch.name)} · T${selectedSkill.tier}</span>
-              <strong>${esc(selectedSkill.name)}</strong>
-            </div>
-            ${inspectActionHtml}
+          <div class="st-inspector-head-line">
+            <span class="skill-tier-pill">${esc(selBranch.name)} · T${selectedSkill.tier}</span>
+            <strong class="st-inspector-name">${esc(selectedSkill.name)}</strong>
           </div>
           <div class="skill-tradeoff-lines">
             <div class="skill-pro"><span>+</span> ${esc(selectedSkill.pro)}</div>
             <div class="skill-con"><span>−</span> ${esc(selectedSkill.con)}</div>
+          </div>
+          <div class="st-inspector-action-row">
+            ${inspectActionHtml}
           </div>
         </div>
       </div>

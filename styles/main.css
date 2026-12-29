@@ -7761,10 +7761,10 @@ body.battery-saver .boss-cine-overlay {
   color: #fda4af;
 }
 
-/* Portrait Left + Selected Skill Inspector Right (Always visible, zero scroll jump) */
+/* Portrait Left + Selected Skill Inspector Right (Always visible, zero overlap) */
 .st-hero-inspect-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   padding: 9px 10px;
   border-radius: 12px;
@@ -7774,9 +7774,10 @@ body.battery-saver .boss-cine-overlay {
 }
 
 .st-hero-inspect-row .st-root-portrait {
-  flex: 0 0 58px;
-  width: 58px;
-  height: 58px;
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  margin-top: 2px;
 }
 
 .st-inspector-inline {
@@ -7787,14 +7788,69 @@ body.battery-saver .boss-cine-overlay {
   gap: 5px;
 }
 
+.st-inspector-head-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.st-inspector-head-line .skill-tier-pill {
+  white-space: nowrap;
+}
+
+.st-inspector-name {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff3da;
+  line-height: 1.2;
+}
+
 .st-inspector-inline .skill-tradeoff-lines {
   font-size: 11px;
   line-height: 1.32;
 }
 
+.st-inspector-action-row {
+  display: flex;
+  margin-top: 2px;
+}
+
+.st-inspector-action-row .skill-node-btn {
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 10px;
+  font-size: 11px;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .st-trunk-compact {
-  height: 18px;
+  height: 16px;
   margin-top: 0;
+}
+
+.st-wrap .skill-slot-chip {
+  padding: 3px 7px;
+  font-size: 10.5px;
+}
+
+.st-wrap .st-vert-line {
+  height: 10px;
+}
+
+.st-wrap .st-node-orb {
+  width: 36px;
+  height: 36px;
+}
+
+.st-wrap .st-node-ico {
+  width: 16px;
+  height: 16px;
 }
 
 /* Compact Combat Table HUD & Dock Scaling for 360px-class Phones */
