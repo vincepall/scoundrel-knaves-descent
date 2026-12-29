@@ -44,6 +44,7 @@ export function getDefaultProfile() {
     allowUndo: true,
     deckTrackerEnabled: true,
     bossCinematicsEnabled: true,
+    visualMode: 'performance',
     ambientEmbers: false,
     batterySaver: false,
     discoveredArt: [],

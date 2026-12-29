@@ -74,7 +74,7 @@ function getMasterOutput(ctx) {
 
   const dcBlock = ctx.createBiquadFilter();
   dcBlock.type = 'highpass';
-  dcBlock.frequency.value = 45;
+  dcBlock.frequency.value = 95;
   dcBlock.Q.value = 0.7;
 
   const limiter = ctx.createDynamicsCompressor();
@@ -891,6 +891,7 @@ function triggerCelticFlute(ctx, master, reverbInput, freq, durSec) {
   amp.connect(revSend);
   revSend.connect(reverbInput);
 
+  autoDisconnect(osc1, osc1, osc2, vib, vibGain, g2, filt, amp, breath, bFilt, bAmp, revSend);
   osc1.start(now);
   osc2.start(now);
   vib.start(now);
@@ -1011,38 +1012,37 @@ function triggerSoloCello(ctx, master, reverbInput, freq, durSec) {
   vib.stop(now + durSec + 0.22);
 }
 
-// Golden Ethereal Vocal Choir Pad (Warm Major-Key Formant Swell)
+// Golden Ethereal Vocal Choir Pad (Warm, lightweight triangle formant swell — zero sawtooth buzz)
 function triggerChoirSwell(ctx, master, reverbInput, notes, barSec) {
   const now = ctx.currentTime;
   const bus = ctx.createGain();
   bus.gain.setValueAtTime(0.0001, now);
-  bus.gain.linearRampToValueAtTime(0.075, now + barSec * 0.38);
-  bus.gain.linearRampToValueAtTime(0.055, now + barSec * 0.78);
-  bus.gain.exponentialRampToValueAtTime(0.0001, now + barSec + 0.4);
+  bus.gain.linearRampToValueAtTime(0.048, now + barSec * 0.38);
+  bus.gain.linearRampToValueAtTime(0.036, now + barSec * 0.78);
+  bus.gain.exponentialRampToValueAtTime(0.0001, now + barSec + 0.35);
 
   const f1 = ctx.createBiquadFilter();
   f1.type = 'bandpass';
   f1.frequency.setValueAtTime(720, now);
-  f1.Q.value = 3.0;
+  f1.Q.value = 2.0;
 
   const f2 = ctx.createBiquadFilter();
   f2.type = 'bandpass';
   f2.frequency.setValueAtTime(1320, now);
-  f2.Q.value = 3.8;
+  f2.Q.value = 2.2;
 
   let lastOsc = null;
+  const oscs = [];
   notes.forEach((freq) => {
-    [-6, 6].forEach((cents) => {
-      const osc = ctx.createOscillator();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(freq, now);
-      osc.detune.setValueAtTime(cents, now);
-      osc.connect(f1);
-      osc.connect(f2);
-      osc.start(now);
-      osc.stop(now + barSec + 0.5);
-      lastOsc = osc;
-    });
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.connect(f1);
+    osc.connect(f2);
+    osc.start(now);
+    osc.stop(now + barSec + 0.45);
+    oscs.push(osc);
+    lastOsc = osc;
   });
 
   f1.connect(bus);
@@ -1050,25 +1050,26 @@ function triggerChoirSwell(ctx, master, reverbInput, notes, barSec) {
   bus.connect(master);
 
   const revSend = ctx.createGain();
-  revSend.gain.value = 0.85;
+  revSend.gain.value = 0.45;
   bus.connect(revSend);
   revSend.connect(reverbInput);
-  autoDisconnect(lastOsc, f1, f2, bus, revSend);
+  autoDisconnect(lastOsc, ...oscs, f1, f2, bus, revSend);
 }
 
 function triggerDeepBass(ctx, master, reverbInput, freq, barSec) {
   const now = ctx.currentTime;
+  const safeFreq = freq < 95 ? freq * 2 : freq; // Keep above phone-speaker rattle zone
   const osc = ctx.createOscillator();
   const filt = ctx.createBiquadFilter();
   const amp = ctx.createGain();
 
   osc.type = 'triangle';
-  osc.frequency.setValueAtTime(freq, now);
+  osc.frequency.setValueAtTime(safeFreq, now);
   filt.type = 'lowpass';
-  filt.frequency.setValueAtTime(240, now);
+  filt.frequency.setValueAtTime(280, now);
 
   amp.gain.setValueAtTime(0.0001, now);
-  amp.gain.linearRampToValueAtTime(0.135, now + 0.22);
+  amp.gain.linearRampToValueAtTime(0.075, now + 0.22);
   amp.gain.exponentialRampToValueAtTime(0.0001, now + barSec + 0.15);
 
   osc.connect(filt);
@@ -1338,8 +1339,12 @@ export function startBackgroundMusic(biome = null) {
     const stepMs = bossTensionActive ? Math.max(165, Math.round(score.stepMs * 0.78)) : score.stepMs;
     const barSec = (stepMs * 6) / 1000;
 
+    let lastTickMs = 0;
     const tick = () => {
       if (document.hidden || !musicState.playing || !audioCtx || audioCtx.state !== 'running') return;
+      const nowMs = performance.now();
+      if (lastTickMs && nowMs - lastTickMs < stepMs * 0.65) return; // Prevent stacked burst ticks after UI hiccups
+      lastTickMs = nowMs;
       const barData = score.bars[musicState.bar % score.bars.length];
       const stepInBar = musicState.step % 6;
 

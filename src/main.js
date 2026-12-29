@@ -227,9 +227,11 @@ function applyCosmetics() {
   document.body.dataset.deck = validDeck;
   document.body.dataset.bg = validBg;
   document.body.dataset.hud = validHud;
-  document.body.classList.toggle('battery-saver', Boolean(appState.profile.batterySaver));
-  fx.setBatterySaver(Boolean(appState.profile.batterySaver) || !appState.profile.ambientEmbers);
-  setAudioBatterySaver(Boolean(appState.profile.batterySaver));
+  const isGraphics = appState.profile.visualMode === 'graphics';
+  document.body.classList.toggle('graphics-mode', isGraphics);
+  document.body.classList.toggle('battery-saver', !isGraphics);
+  fx.setBatterySaver(!isGraphics);
+  setAudioBatterySaver(!isGraphics);
   fx.setTheme(validBg);
   if (appState.menuOpen) renderPopupMenu();
 }
@@ -2033,15 +2035,10 @@ function renderPopupMenu() {
         <span>Boss Cinematics</span>
         <span class="menu-pill ${appState.profile.bossCinematicsEnabled !== false ? 'is-on' : ''}">${appState.profile.bossCinematicsEnabled !== false ? 'On' : 'Banner'}</span>
       </button>
-      <button type="button" class="popup-item popup-toggle" data-menu="ambient-embers">
-        ${iconSvg('flame', 'menu-ico')}
-        <span>Ambient Embers</span>
-        <span class="menu-pill ${appState.profile.ambientEmbers ? 'is-on' : ''}">${appState.profile.ambientEmbers ? 'On' : 'Off'}</span>
-      </button>
-      <button type="button" class="popup-item popup-toggle" data-menu="battery-saver">
+      <button type="button" class="popup-item popup-toggle" data-menu="visual-mode">
         ${iconSvg('sparkle', 'menu-ico')}
-        <span>Battery Saver</span>
-        <span class="menu-pill ${appState.profile.batterySaver ? 'is-on' : ''}">${appState.profile.batterySaver ? 'On' : 'Off'}</span>
+        <span>Visual Mode</span>
+        <span class="menu-pill ${appState.profile.visualMode === 'graphics' ? 'is-on' : 'is-gold'}">${appState.profile.visualMode === 'graphics' ? 'Graphics' : 'Performance'}</span>
       </button>
       <div class="popup-divider"></div>
       <button type="button" class="popup-item" data-menu="vesper">
@@ -2298,27 +2295,17 @@ function renderPopupMenu() {
         );
         return;
       }
-      if (action === 'ambient-embers') {
-        appState.profile.ambientEmbers = !appState.profile.ambientEmbers;
+      if (action === 'visual-mode') {
+        appState.profile.visualMode = appState.profile.visualMode === 'graphics' ? 'performance' : 'graphics';
+        appState.profile.batterySaver = appState.profile.visualMode !== 'graphics';
+        appState.profile.ambientEmbers = appState.profile.visualMode === 'graphics';
         saveProfile(appState.profile);
         applyCosmetics();
         renderPopupMenu();
         showToast(
-          appState.profile.ambientEmbers
-            ? 'Ambient Embers ON (floating backdrop particles)'
-            : 'Ambient Embers OFF (cooler battery · combat bursts stay ON)'
-        );
-        return;
-      }
-      if (action === 'battery-saver') {
-        appState.profile.batterySaver = !appState.profile.batterySaver;
-        saveProfile(appState.profile);
-        applyCosmetics();
-        renderPopupMenu();
-        showToast(
-          appState.profile.batterySaver
-            ? 'Battery Saver On: Ambient embers & idle animations paused'
-            : 'Battery Saver Off: Full visual effects restored'
+          appState.profile.visualMode === 'graphics'
+            ? 'Graphics Mode: Breathing cards, foil glints & ambient embers ON'
+            : 'Performance Mode: Cool battery & 0% idle GPU (combat FX stay ON)'
         );
         return;
       }
