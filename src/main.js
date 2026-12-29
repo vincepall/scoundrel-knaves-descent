@@ -430,12 +430,16 @@ function formatEventText(ev, run) {
   }
   if (ev.type === 'potion-wasted') return `${name} wasted — 1 potion per encounter.`;
   if (ev.type === 'combat-weapon') {
+    if (ev.gritTriggered) return `Scoundrel’s Grit defied a lethal blow from ${name} — clung to life at 1 HP!`;
     const wName = run.weapon ? getCardFlavorName(run.weapon.card) : 'weapon';
     return ev.damage === 0
       ? `Cleanly slew ${name} with ${wName}!`
       : `Slew ${name} with ${wName} (-${ev.damage} HP).`;
   }
-  if (ev.type === 'combat-bare') return `Fought ${name} barehanded (-${ev.damage} HP).`;
+  if (ev.type === 'combat-bare') {
+    if (ev.gritTriggered) return `Scoundrel’s Grit defied a lethal blow from ${name} — clung to life at 1 HP!`;
+    return `Fought ${name} barehanded (-${ev.damage} HP).`;
+  }
   return ev.text || 'Choose a card from the encounter.';
 }
 
@@ -1015,9 +1019,9 @@ function updateSlideFleeState(fleeAllowed, run) {
     dom.slideFleeLabel.innerHTML = `<span>${reason}</span>`;
   }
 
-  // Sync 1-Step Undo Dock Button (respects menu toggle)
+  // Sync 1-Step Undo Dock Button (respects Hardcore lock & menu toggle)
   if (dom.btnTableUndo) {
-    const allowUndo = appState.profile.allowUndo !== false;
+    const allowUndo = !run.hardcoreRun && appState.profile.allowUndo !== false;
     dom.btnTableUndo.style.display = allowUndo ? '' : 'none';
     dom.btnTableUndo.disabled = !allowUndo || !appState.undoSnapshot || run.status !== 'playing';
   }
@@ -1162,8 +1166,8 @@ function triggerBossDefeatCinematic(bossCard, run, onDone) {
 }
 
 function handleUndo() {
-  if (appState.profile.allowUndo === false || !appState.undoSnapshot) return;
   if (!appState.activeRun || appState.activeRun.status !== 'playing') return;
+  if (appState.activeRun.hardcoreRun || appState.profile.allowUndo === false || !appState.undoSnapshot) return;
   appState.activeRun = { ...appState.undoSnapshot, usedUndo: true };
   appState.undoSnapshot = null;
   saveLastPlayed(appState.activeRun);
@@ -1303,7 +1307,8 @@ function executeCard(cardId, options) {
   const result = resolveCard(run, cardId, options);
   if (!result.ok) return;
 
-  appState.undoSnapshot = result.state.status === 'playing' ? prevSnapshot : null;
+  // Disallow undoing after a room advances (3rd card deals 3 new cards — prevents peek-and-rewind cheese!)
+  appState.undoSnapshot = result.state.status === 'playing' && !result.roomAdvanced ? prevSnapshot : null;
   appState.activeRun = result.state;
   // Equipping a new weapon resets stance back to Armed
   if (result.state.lastEvent?.type === 'weapon') {
@@ -1360,7 +1365,13 @@ function executeCard(cardId, options) {
       if (ev.vampHeal > 0) pulseHeal();
     }
     if (ev.gritTriggered) {
-      setTimeout(() => spawnFloatingCallout(x, Math.max(90, y - 38), 'GRIT · 1 HP!', 'chain'), 120);
+      fx.spawnBurst(x, y, 'boss');
+      setTimeout(() => {
+        playSfx('unlock', appState.profile.soundEnabled);
+        triggerHaptic([35, 50, 70], appState.profile.hapticsEnabled);
+        spawnFloatingCallout(x, Math.max(90, y - 40), 'SCOUNDREL’S GRIT · 1 HP!', 'chain');
+        showToast('Scoundrel’s Grit defied a lethal blow — survived at 1 HP!');
+      }, 110);
     }
     if (ev.chainBonus > 0 && ev.weaponChain >= 2) {
       setTimeout(() => {
@@ -1376,10 +1387,18 @@ function executeCard(cardId, options) {
   } else if (ev?.type === 'combat-bare') {
     recordMonsterDefeat(ev.card);
     playSfx('hit', appState.profile.soundEnabled);
-    fx.spawnBurst(x, y, 'hit');
+    fx.spawnBurst(x, y, ev.gritTriggered ? 'boss' : 'hit');
     pulseDamage(ev.damage >= 8 || ev.isBoss);
     const ptsTag = result.state.isEndless && ev.killPoints ? ` · +${ev.killPoints}` : '';
     spawnFloatingCallout(x, y, `-${ev.damage} HP${ptsTag}`, 'dmg');
+    if (ev.gritTriggered) {
+      setTimeout(() => {
+        playSfx('unlock', appState.profile.soundEnabled);
+        triggerHaptic([35, 50, 70], appState.profile.hapticsEnabled);
+        spawnFloatingCallout(x, Math.max(90, y - 40), 'SCOUNDREL’S GRIT · 1 HP!', 'chain');
+        showToast('Scoundrel’s Grit defied a lethal blow — survived at 1 HP!');
+      }, 110);
+    }
   }
 
   if (result.state.isEndless && result.state.hp > 0 && (result.state.waveNumber || 1) > prevWave) {
@@ -1819,8 +1838,12 @@ function renderPopupMenu() {
   const undoOn = appState.profile.allowUndo !== false;
   const puristOn = Boolean(appState.profile.puristMode);
   const numericOn = Boolean(appState.profile.numericFaceCards);
-  const canQuickSave = Boolean(appState.activeRun && appState.activeRun.status === 'playing');
-  const hasQuickSave = Boolean(loadQuickSave());
+  const inActiveDungeon = Boolean(appState.activeRun && appState.activeRun.status === 'playing');
+  const strictNoQuickSave = Boolean(
+    inActiveDungeon && (appState.activeRun.isDailyDeal || appState.activeRun.hardcoreRun)
+  );
+  const canQuickSave = inActiveDungeon && !strictNoQuickSave;
+  const hasQuickSave = Boolean(loadQuickSave()) && !strictNoQuickSave;
   const tab = ['knave', 'play', 'progress', 'customize', 'settings'].includes(appState.menuTab)
     ? appState.menuTab
     : 'knave';
@@ -1858,6 +1881,8 @@ function renderPopupMenu() {
       profile: appState.profile,
       selectedSkillId: appState.selectedSkillId || 'heavy-hand',
       showPortraitPicker: Boolean(appState.showPortraitPicker),
+      inActiveDungeon,
+      activeRunSkills: inActiveDungeon ? appState.activeRun.activeSkills || [] : null,
     });
   } else if (tab === 'play') {
     bodyHtml = `
@@ -2136,17 +2161,25 @@ function renderPopupMenu() {
         appState.profile.unlockedSkills.push(skillId);
         const prog = getLevelProgress(appState.profile.xp || 0);
         if (!Array.isArray(appState.profile.equippedSkills)) appState.profile.equippedSkills = [];
-        if (appState.profile.equippedSkills.length < prog.maxActiveSlots) {
+        if (!inActiveDungeon && appState.profile.equippedSkills.length < prog.maxActiveSlots) {
           appState.profile.equippedSkills.push(skillId);
         }
         saveProfile(appState.profile);
         updateDockPortraitButton();
         renderCurrentView();
         playSfx('unlock', appState.profile.soundEnabled);
-        showToast(`Unlocked ${sk?.name || 'Skill'}!`);
+        showToast(
+          inActiveDungeon
+            ? `Unlocked ${sk?.name || 'Skill'} — equip at the Crossroads!`
+            : `Unlocked ${sk?.name || 'Skill'}!`
+        );
         renderPopupMenu();
       },
       onToggleEquipSkill: (skillId) => {
+        if (inActiveDungeon) {
+          showToast('Vault-Bound Oath: Return to the Crossroads to alter equipped skills.');
+          return;
+        }
         const prog = getLevelProgress(appState.profile.xp || 0);
         if (!Array.isArray(appState.profile.equippedSkills)) appState.profile.equippedSkills = [];
         const idx = appState.profile.equippedSkills.indexOf(skillId);
@@ -2596,6 +2629,10 @@ function openSavesModal(mode = 'both') {
         showToast('Resumed Last Played run');
       },
       onLoadQuickSave: () => {
+        if (appState.activeRun?.status === 'playing' && (appState.activeRun.isDailyDeal || appState.activeRun.hardcoreRun)) {
+          showToast('Quick Load is disabled during Daily Deals and Hardcore descents.');
+          return;
+        }
         const qs = loadQuickSave();
         if (!qs) return;
         appState.activeRun = qs;

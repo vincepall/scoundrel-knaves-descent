@@ -17,13 +17,17 @@ export function buildKnaveSkillTreeHtml({
   profile,
   selectedSkillId = 'heavy-hand',
   showPortraitPicker = false,
+  inActiveDungeon = false,
+  activeRunSkills = null,
 }) {
   const prog = getLevelProgress(profile?.xp || 0);
   const unspentSp = getUnspentSkillPoints(profile);
   const unlockedSet = new Set(Array.isArray(profile?.unlockedSkills) ? profile.unlockedSkills : []);
-  const equipped = (Array.isArray(profile?.equippedSkills) ? profile.equippedSkills : [])
-    .filter((id) => unlockedSet.has(id))
-    .slice(0, prog.maxActiveSlots);
+  const equipped = inActiveDungeon && Array.isArray(activeRunSkills)
+    ? activeRunSkills.filter((id) => Boolean(getSkillById(id)))
+    : (Array.isArray(profile?.equippedSkills) ? profile.equippedSkills : [])
+        .filter((id) => unlockedSet.has(id))
+        .slice(0, prog.maxActiveSlots);
   const equippedSet = new Set(equipped);
   const portrait = getKnavePortrait(profile?.selectedPortrait);
 
@@ -46,6 +50,13 @@ export function buildKnaveSkillTreeHtml({
            }</span>
          </div>`;
 
+  const vaultLockBannerHtml = inActiveDungeon
+    ? `<div class="st-vault-lock-banner" role="note">
+         <div class="st-vault-lock-title">${iconSvg('lock', 'inline-ico')} Vault-Bound Oath</div>
+         <p class="st-vault-lock-copy">The Sovereign Deck seals a delver’s stance at the threshold. Return to the Crossroads to alter your equipped skills.</p>
+       </div>`
+    : '';
+
   // Compact active loadout bar
   const loadoutHtml =
     prog.maxActiveSlots === 0
@@ -53,22 +64,26 @@ export function buildKnaveSkillTreeHtml({
            <span><strong>Skill Slots unlock at Lv. 3</strong> (Currently Lv. ${prog.level})</span>
            <span class="st-sp-pill">${unspentSp} SP</span>
          </div>`
-      : `<div class="st-loadout-bar">
+      : `<div class="st-loadout-bar ${inActiveDungeon ? 'is-vault-locked' : ''}">
            <div class="st-loadout-top">
-             <span>Active Loadout (${equipped.length}/${prog.maxActiveSlots})</span>
+             <span>${inActiveDungeon ? 'Locked Run Loadout' : 'Active Loadout'} (${equipped.length}/${prog.maxActiveSlots})</span>
              <span class="st-sp-pill ${unspentSp > 0 ? 'has-sp' : ''}">${unspentSp} SP Available</span>
            </div>
            <div class="skill-slot-row">
              ${Array.from({ length: prog.maxActiveSlots }, (_, idx) => {
                const sid = equipped[idx];
                const sk = sid ? getSkillById(sid) : null;
-               return sk
-                 ? `<button type="button" class="skill-slot-chip is-filled" data-unequip-skill="${esc(sk.id)}" title="Tap to unequip">
+               if (!sk) return `<span class="skill-slot-chip is-empty">Empty Slot</span>`;
+               return inActiveDungeon
+                 ? `<span class="skill-slot-chip is-filled is-locked" title="Locked until this descent ends">
+                      ${iconSvg(sk.icon || 'sparkle', 'inline-ico')}
+                      <span>${esc(sk.name)}</span>
+                    </span>`
+                 : `<button type="button" class="skill-slot-chip is-filled" data-unequip-skill="${esc(sk.id)}" title="Tap to unequip">
                       ${iconSvg(sk.icon || 'sparkle', 'inline-ico')}
                       <span>${esc(sk.name)}</span>
                       <em aria-hidden="true">×</em>
-                    </button>`
-                 : `<span class="skill-slot-chip is-empty">Empty Slot</span>`;
+                    </button>`;
              }).join('')}
            </div>
            ${focusPillHtml}
@@ -149,6 +164,10 @@ export function buildKnaveSkillTreeHtml({
   if (selUnlocked) {
     if (prog.maxActiveSlots === 0) {
       inspectActionHtml = `<span class="cosmetic-status">Slot at Lv. 3</span>`;
+    } else if (inActiveDungeon) {
+      inspectActionHtml = `<button type="button" class="metal-btn skill-node-btn" disabled title="Return to the Crossroads to alter equipped skills">
+        ${iconSvg('lock', 'inline-ico')} ${selEquipped ? 'Active (Locked in Vault)' : 'Locked in Vault'}
+      </button>`;
     } else if (selEquipped) {
       inspectActionHtml = `<button type="button" class="metal-btn skill-node-btn is-equipped" data-toggle-skill="${esc(selectedSkill.id)}">Unequip</button>`;
     } else {
@@ -162,6 +181,7 @@ export function buildKnaveSkillTreeHtml({
 
   return `
     <div class="st-wrap">
+      ${vaultLockBannerHtml}
       ${loadoutHtml}
       ${portraitPickerHtml}
       <div class="st-hero-inspect-row" style="--branch-accent:${selBranch.accent};">
