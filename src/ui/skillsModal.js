@@ -8,6 +8,7 @@ import {
   canUnlockSkill,
   getKnavePortrait,
   getSkillById,
+  getSkillFocusInfo,
 } from '../data/skills.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
@@ -32,6 +33,18 @@ export function buildKnaveSkillTreeHtml({
   const selEquipped = equippedSet.has(selectedSkill.id);
   const selCheck = canUnlockSkill(selectedSkill.id, profile);
   const slotsFull = equipped.length >= prog.maxActiveSlots;
+  const focusInfo = getSkillFocusInfo(equipped);
+  const focusPillHtml =
+    focusInfo.mode === 'none'
+      ? ''
+      : `<div class="st-focus-row">
+           <span class="st-focus-pill ${focusInfo.isMulticlass ? 'is-multi' : 'is-pure'}">${esc(focusInfo.label)}</span>
+           <span class="st-focus-hint">${
+             focusInfo.isMulticlass
+               ? 'Mixing branches splits focus (scaled Pros, full Cons).'
+               : 'Single branch mastery keeps 100% full skill Pros.'
+           }</span>
+         </div>`;
 
   // Compact active loadout bar
   const loadoutHtml =
@@ -58,6 +71,7 @@ export function buildKnaveSkillTreeHtml({
                  : `<span class="skill-slot-chip is-empty">Empty Slot</span>`;
              }).join('')}
            </div>
+           ${focusPillHtml}
          </div>`;
 
   // Optional inline Portrait Picker drawer
@@ -161,7 +175,13 @@ export function buildKnaveSkillTreeHtml({
             <strong class="st-inspector-name">${esc(selectedSkill.name)}</strong>
           </div>
           <div class="skill-tradeoff-lines">
-            <div class="skill-pro"><span>+</span> ${esc(selectedSkill.pro)}</div>
+            ${
+              focusInfo.isMulticlass && selectedSkill.multiPro
+                ? `<div class="skill-pro is-split"><span>+</span> ${esc(selectedSkill.multiPro)} <em>(Split Focus)</em></div>
+                   <div class="skill-multi-note">Pure Path: ${esc(selectedSkill.pro)}</div>`
+                : `<div class="skill-pro"><span>+</span> ${esc(selectedSkill.pro)}</div>
+                   ${selectedSkill.multiPro ? `<div class="skill-multi-note">Multiclass: ${esc(selectedSkill.multiPro)}</div>` : ''}`
+            }
             <div class="skill-con"><span>−</span> ${esc(selectedSkill.con)}</div>
           </div>
           <div class="st-inspector-action-row">

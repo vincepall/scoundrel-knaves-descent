@@ -67,6 +67,7 @@ import {
   getEffectiveMonsterPower,
   getDeckBreakdown,
   getShrineBoonOffers,
+  isMulticlassState,
   recordJournalBossDialogue,
   recordJournalBossDefeat,
 } from './game/engine.js';
@@ -747,22 +748,25 @@ function renderGameTable() {
         statHtml = `${iconSvg('sparkle', 'badge-ico')} Choose Blessing`;
       } else if (card.type === 'weapon') {
         const runSkills = !run.puristMode && (!run.isDailyDeal || run.dailyFeaturedSkill) ? run.activeSkills || [] : [];
+        const isMulti = isMulticlassState(run);
         if (runSkills.includes('iron-knuckles')) {
           statTone = 'tone-heal';
-          statHtml = `${iconSvg('fist', 'badge-ico')} Shatter (+2 HP)`;
+          statHtml = `${iconSvg('fist', 'badge-ico')} Shatter (+${isMulti ? 1 : 2} HP)`;
         } else {
-          const forgeBonus = runSkills.includes('bloodforged-edge') ? 2 : 0;
+          const forgeBonus = runSkills.includes('bloodforged-edge') ? (isMulti ? 1 : 2) : 0;
           const netWepMod = forgeBonus;
           const hasHeavy = runSkills.includes('heavy-hand');
+          const heavyTag = isMulti ? '+1*' : '+2*';
           const modChipHtml =
             netWepMod !== 0 || hasHeavy
-              ? `<span class="mod-chip ${netWepMod < 0 ? 'is-neg' : 'is-pos'}" role="button" tabindex="0" data-mod-kind="weapon" data-mod-base="${card.value}" title="Tap to see modifier source">${netWepMod > 0 ? `+${netWepMod}` : netWepMod < 0 ? `${netWepMod}` : '+2*'}</span>`
+              ? `<span class="mod-chip ${netWepMod < 0 ? 'is-neg' : 'is-pos'}" role="button" tabindex="0" data-mod-kind="weapon" data-mod-base="${card.value}" title="Tap to see modifier source">${netWepMod > 0 ? `+${netWepMod}` : netWepMod < 0 ? `${netWepMod}` : heavyTag}</span>`
               : '';
           statTone = 'tone-equip';
           statHtml = `${iconSvg('sword', 'badge-ico')} Equip · ${card.value}${modChipHtml}`;
         }
       } else if (card.type === 'potion') {
         const runSkills = !run.puristMode && (!run.isDailyDeal || run.dailyFeaturedSkill) ? run.activeSkills || [] : [];
+        const isMulti = isMulticlassState(run);
         const maxPotions = run.archetypeId === 'alchemist' || runSkills.includes('double-draught') ? 2 : 1;
         if (run.potionUsedThisRoom) {
           statTone = 'tone-wasted';
@@ -770,7 +774,8 @@ function renderGameTable() {
         } else {
           const archHealDelta = run.archetypeId === 'alchemist' ? -2 : 0;
           const skillHealDelta =
-            (runSkills.includes('bitter-tonic') ? 3 : 0) + (runSkills.includes('bloodforged-edge') ? -2 : 0);
+            (runSkills.includes('bitter-tonic') ? (isMulti ? 2 : 3) : 0) +
+            (runSkills.includes('bloodforged-edge') ? -2 : 0);
           const chaliceBonus = !run.puristMode && (run.activeBoons || []).includes('boon-sovereign-chalice') ? 2 : 0;
           const dailyHealBonus = run.dailyModifier?.potionBonus || 0;
           const bossPotionDelta = activeBossPassive?.potionDelta || 0;
@@ -779,9 +784,10 @@ function renderGameTable() {
             ? 1 + chaliceBonus
             : Math.max(1, card.value + totalPotMod);
           const healAmt = Math.min(run.maxHp - run.hp, rawHeal);
+          const shieldCap = isMulti ? 4 : 6;
           const overflowAmt =
             runSkills.includes('overflow-elixir') && run.hp + rawHeal > run.maxHp
-              ? Math.min(6 - (run.overhealShield || 0), run.hp + rawHeal - run.maxHp)
+              ? Math.min(shieldCap - (run.overhealShield || 0), run.hp + rawHeal - run.maxHp)
               : 0;
           const potModChip =
             !activeBossPassive?.suppressPotions && totalPotMod !== 0
@@ -1251,9 +1257,9 @@ function handleCardTap(cardId, mode = 'weapon') {
           playSfx('card', appState.profile.soundEnabled);
           renderShrine();
         },
-        onChoose: (shrineChoice, boonId) => {
+        onChoose: (shrineChoice, boonId, replaceBoonId = null) => {
           closeModal();
-          executeCard(cardId, { shrineChoice, boonId });
+          executeCard(cardId, { shrineChoice, boonId, replaceBoonId });
         },
       });
     };
@@ -3032,16 +3038,21 @@ function openDailyDealModal() {
 function openModifierBreakdownModal(run, kind, baseVal, isEquipped = false) {
   playSfx('card', appState.profile.soundEnabled);
   const runSkills = !run.puristMode && (!run.isDailyDeal || run.dailyFeaturedSkill) ? run.activeSkills || [] : [];
+  const isMulti = isMulticlassState(run);
   const activeBossPassive = getActiveRoomBossPassive(run);
   const rows = [];
   let total = baseVal;
 
   if (kind === 'weapon') {
     rows.push({ label: 'Base Weapon Power', val: `${baseVal}`, tone: 'neutral' });
-    const bloodforgedVal = runSkills.includes('bloodforged-edge') ? 2 : 0;
+    const bloodforgedVal = runSkills.includes('bloodforged-edge') ? (isMulti ? 1 : 2) : 0;
     if (bloodforgedVal > 0) {
-      rows.push({ label: 'Bloodforged Edge (Fighter Skill)', val: '+2', tone: 'pos' });
-      total += 2;
+      rows.push({
+        label: `Bloodforged Edge (${isMulti ? 'Split Focus' : 'Fighter Skill'})`,
+        val: `+${bloodforgedVal}`,
+        tone: 'pos',
+      });
+      total += bloodforgedVal;
     }
     if (isEquipped && run.weapon) {
       const shrineBonus =
@@ -3059,13 +3070,22 @@ function openModifierBreakdownModal(run, kind, baseVal, isEquipped = false) {
       total += 2;
     }
     if (runSkills.includes('heavy-hand')) {
-      rows.push({ label: 'Heavy Hand (Fighter Skill)', val: '+2 vs. 10+', tone: 'pos' });
+      rows.push({
+        label: `Heavy Hand (${isMulti ? 'Split Focus' : 'Fighter Skill'})`,
+        val: `+${isMulti ? 1 : 2} vs. 10+`,
+        tone: 'pos',
+      });
     }
   } else {
     rows.push({ label: 'Base Potion Heal', val: `+${baseVal} HP`, tone: 'neutral' });
     if (runSkills.includes('bitter-tonic')) {
-      rows.push({ label: 'Bitter Tonic (Healer Skill)', val: '+3', tone: 'pos' });
-      total += 3;
+      const btVal = isMulti ? 2 : 3;
+      rows.push({
+        label: `Bitter Tonic (${isMulti ? 'Split Focus' : 'Healer Skill'})`,
+        val: `+${btVal}`,
+        tone: 'pos',
+      });
+      total += btVal;
     }
     if (runSkills.includes('bloodforged-edge')) {
       rows.push({ label: 'Bloodforged Edge (Fighter Con)', val: '-2', tone: 'neg' });

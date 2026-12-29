@@ -42,6 +42,8 @@ import {
   VAULT_UPGRADES,
   RUN_PROVISIONS,
   PATRON_TITHE_COST,
+  MAX_ACTIVE_BOONS,
+  getBoonById,
   getPatronRank,
   getProvisionCost,
 } from '../data/boons.js';
@@ -721,12 +723,19 @@ export function renderShrineModal({
     ? `${curBaseAtk}${curAtkMod > 0 ? ` +${curAtkMod}` : curAtkMod < 0 ? ` ${curAtkMod}` : ''}`
     : 'Unarmed';
 
+  const activeBoons = Array.isArray(runState.activeBoons) ? runState.activeBoons : [];
+  const boonsFull = activeBoons.length >= MAX_ACTIVE_BOONS;
+
   const boonsHtml =
     Array.isArray(boonOffers) && boonOffers.length > 0
       ? `
         <div class="shrine-boon-section">
           <div class="shrine-boon-head">
-            <span>${iconSvg('sparkle', 'inline-ico')} Or Claim a Run Boon</span>
+            <span>${iconSvg('sparkle', 'inline-ico')} ${
+              boonsFull
+                ? `Boon Slots Full (${activeBoons.length}/${MAX_ACTIVE_BOONS}) — Tap to Swap`
+                : `Or Claim a Run Boon (${activeBoons.length}/${MAX_ACTIVE_BOONS})`
+            }</span>
             ${
               rerollsLeft > 0
                 ? `<button type="button" class="shrine-reroll-btn" data-shrine-reroll>
@@ -742,7 +751,7 @@ export function renderShrineModal({
                   <button type="button" class="shrine-boon-card" data-shrine-boon="${esc(b.id)}">
                     <span class="shrine-boon-ico">${iconSvg(b.icon || 'sparkle', 'btn-ico')}</span>
                     <span class="shrine-boon-body">
-                      <strong>${esc(b.name)}</strong>
+                      <strong>${esc(b.name)}${boonsFull ? ' <em class="shrine-swap-tag">Swap</em>' : ''}</strong>
                       <small>${esc(b.desc)}</small>
                     </span>
                   </button>
@@ -750,6 +759,7 @@ export function renderShrineModal({
               )
               .join('')}
           </div>
+          <div class="shrine-swap-box" data-shrine-swap-box hidden></div>
         </div>
       `
       : '';
@@ -805,10 +815,52 @@ export function renderShrineModal({
   `;
 
   bodyEl.querySelectorAll('[data-shrine]').forEach((btn) => {
-    btn.addEventListener('click', () => onChoose(btn.dataset.shrine, null));
+    btn.addEventListener('click', () => onChoose(btn.dataset.shrine, null, null));
   });
+  const swapBox = bodyEl.querySelector('[data-shrine-swap-box]');
   bodyEl.querySelectorAll('[data-shrine-boon]').forEach((btn) => {
-    btn.addEventListener('click', () => onChoose('boon', btn.dataset.shrineBoon));
+    btn.addEventListener('click', () => {
+      const nextBoonId = btn.dataset.shrineBoon;
+      if (!boonsFull) {
+        onChoose('boon', nextBoonId, null);
+        return;
+      }
+      if (!swapBox) return;
+      const incoming = getBoonById(nextBoonId);
+      swapBox.hidden = false;
+      swapBox.innerHTML = `
+        <div class="shrine-swap-head">
+          <span>Replace one active Boon with <strong>${esc(incoming?.name || 'New Boon')}</strong>:</span>
+          <button type="button" class="shrine-reroll-btn" data-swap-cancel>Cancel</button>
+        </div>
+        <div class="shrine-swap-list">
+          ${activeBoons
+            .map((oldId) => {
+              const oldB = getBoonById(oldId);
+              if (!oldB) return '';
+              return `
+                <button type="button" class="shrine-boon-card is-swap-target" data-replace-boon="${esc(oldB.id)}">
+                  <span class="shrine-boon-ico">${iconSvg(oldB.icon || 'sparkle', 'btn-ico')}</span>
+                  <span class="shrine-boon-body">
+                    <strong>Replace: ${esc(oldB.name)}</strong>
+                    <small>${esc(oldB.desc)}</small>
+                  </span>
+                </button>
+              `;
+            })
+            .join('')}
+        </div>
+      `;
+      swapBox.querySelector('[data-swap-cancel]')?.addEventListener('click', () => {
+        swapBox.hidden = true;
+      });
+      swapBox.querySelectorAll('[data-replace-boon]').forEach((repBtn) => {
+        repBtn.addEventListener('click', () => {
+          onChoose('boon', nextBoonId, repBtn.dataset.replaceBoon);
+        });
+      });
+      swapBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
   });
   bodyEl.querySelector('[data-shrine-reroll]')?.addEventListener('click', () => {
     if (onRerollBoons) onRerollBoons();

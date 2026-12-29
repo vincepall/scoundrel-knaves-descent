@@ -91,6 +91,7 @@ export const SKILLS = [
     name: 'Heavy Hand',
     icon: 'sword',
     pro: 'Weapons deal +2 Power vs. Monsters 10+.',
+    multiPro: 'Weapons deal +1 Power vs. Monsters 10+.',
     con: 'Weapons degrade 1 lower after each kill.',
   },
   {
@@ -101,8 +102,9 @@ export const SKILLS = [
     req: 'heavy-hand',
     name: 'Iron Knuckles',
     icon: 'shield',
-    pro: 'Barehanded takes -4 damage & double unarmed score.',
-    con: 'Cannot equip weapons (diamonds shatter for +2 HP).',
+    pro: 'Barehanded takes -3 damage & double unarmed score.',
+    multiPro: 'Barehanded takes -2 damage & double unarmed score.',
+    con: 'Cannot equip weapons (diamonds shatter for +2 HP; +1 HP Multiclass).',
   },
   {
     id: 'runesmith-reforge',
@@ -124,6 +126,7 @@ export const SKILLS = [
     name: 'Bloodforged Edge',
     icon: 'flame',
     pro: 'Every equipped weapon gains +2 Power.',
+    multiPro: 'Every equipped weapon gains +1 Power.',
     con: 'Potions heal -2 less HP (min 1).',
   },
 
@@ -147,6 +150,7 @@ export const SKILLS = [
     name: 'Bitter Tonic',
     icon: 'heart',
     pro: 'Every Potion heals +3 extra HP.',
+    multiPro: 'Every Potion heals +2 extra HP.',
     con: 'Max HP -2.',
   },
   {
@@ -158,6 +162,7 @@ export const SKILLS = [
     name: 'Overflow Elixir',
     icon: 'shield',
     pro: 'Excess Potion healing becomes Overheal Shield (up to +6).',
+    multiPro: 'Excess Potion healing becomes Overheal Shield (up to +4).',
     con: 'Monsters 12+ deal +1 extra damage.',
   },
   {
@@ -169,6 +174,7 @@ export const SKILLS = [
     name: 'Crimson Alchemist',
     icon: 'skull',
     pro: 'Slaying a Face Card (J/Q/K/A) or Boss heals +3 HP.',
+    multiPro: 'Slaying a Face Card (J/Q/K/A) or Boss heals +2 HP.',
     con: 'Max HP -3.',
   },
 
@@ -181,6 +187,7 @@ export const SKILLS = [
     name: 'Cutpurse',
     icon: 'crown',
     pro: 'Earn +35% Gold & +25% XP from every run.',
+    multiPro: 'Earn +20% Gold & +15% XP from every run.',
     con: 'Max HP -2.',
   },
   {
@@ -192,6 +199,7 @@ export const SKILLS = [
     name: 'Sleight of Hand',
     icon: 'flee',
     pro: 'Fleeing restores +3 HP (max 3× per dungeon).',
+    multiPro: 'Fleeing restores +2 HP (max 3× per dungeon).',
     con: 'First barehanded hit each room deals +1 extra damage.',
   },
   {
@@ -203,6 +211,7 @@ export const SKILLS = [
     name: 'Loaded Dice',
     icon: 'dice',
     pro: '20% chance to Critical-Slay any monster for 0 damage.',
+    multiPro: '15% chance to Critical-Slay any monster for 0 damage.',
     con: 'Potions have a 25% chance to fizzle for half healing.',
   },
   {
@@ -214,12 +223,39 @@ export const SKILLS = [
     name: 'High Roller',
     icon: 'sparkle',
     pro: 'Flee back-to-back once per 4 rooms & +50% Gold on Victory.',
+    multiPro: 'Flee back-to-back once per 4 rooms & +25% Gold on Victory.',
     con: 'Start each dungeon at -4 HP (healable).',
   },
 ];
 
 export function getSkillById(id) {
   return SKILLS.find((s) => s.id === id) || null;
+}
+
+export function isMulticlassSkills(activeSkills = []) {
+  if (!Array.isArray(activeSkills) || activeSkills.length < 2) return false;
+  const branches = new Set(
+    activeSkills.map((id) => getSkillById(id)?.branch).filter(Boolean)
+  );
+  return branches.size >= 2;
+}
+
+export function getSkillFocusInfo(activeSkills = []) {
+  const list = Array.isArray(activeSkills) ? activeSkills.filter((id) => Boolean(getSkillById(id))) : [];
+  if (list.length === 0) {
+    return { isMulticlass: false, mode: 'none', label: 'No Skills Equipped', branchId: null };
+  }
+  const branches = Array.from(new Set(list.map((id) => getSkillById(id)?.branch).filter(Boolean)));
+  if (branches.length >= 2) {
+    return { isMulticlass: true, mode: 'multiclass', label: 'Multiclass · Split Focus', branchId: null };
+  }
+  const b = SKILL_BRANCHES.find((x) => x.id === branches[0]);
+  return {
+    isMulticlass: false,
+    mode: 'pure',
+    label: `Pure ${b ? b.name : 'Path'} · Full Focus`,
+    branchId: branches[0] || null,
+  };
 }
 
 export function getSpentSkillPoints(profile) {
@@ -282,6 +318,12 @@ export function calculateRunXp(run) {
   const waveBonus = run.isEndless ? Math.max(0, (run.wave || 1) - 1) * 35 : 0;
   const chapterMult = run.isChapter2 || (run.isEndless && (run.wave || 1) >= 2) ? 1.25 : 1;
   const activeSkills = Array.isArray(run.activeSkills) ? run.activeSkills : [];
-  const cutpurseMult = !run.puristMode && !run.isDailyDeal && activeSkills.includes('cutpurse') ? 1.25 : 1;
+  const multi = isMulticlassSkills(activeSkills);
+  const cutpurseMult =
+    !run.puristMode && !run.isDailyDeal && activeSkills.includes('cutpurse')
+      ? multi
+        ? 1.15
+        : 1.25
+      : 1;
   return Math.max(0, Math.round((baseMonsterXp + clearBonus + waveBonus) * chapterMult * cutpurseMult));
 }

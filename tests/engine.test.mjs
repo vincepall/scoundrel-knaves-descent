@@ -625,20 +625,28 @@ test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree wor
   assert.equal(canUnlockSkill('heavy-hand', lv3Profile).ok, true);
   assert.equal(canUnlockSkill('iron-knuckles', lv3Profile).ok, false); // Requires heavy-hand
 
-  // Multiclass skill effects: Heavy Hand + Bloodforged Edge + Cutpurse
+  // Pure Path vs. Multiclass Split Focus:
+  // Pure Fighter (Heavy Hand + Bloodforged Edge) keeps full +2/+2 Pros
+  const pureFighterRun = createNewRun('whispering-crypt', 'SKILLP', {
+    activeSkills: ['heavy-hand', 'bloodforged-edge'],
+  });
+  assert.equal(pureFighterRun.weapon.card.value, 6); // 4 starter + 2 (Pure Bloodforged Edge)
+  const m10 = { id: 'm10', suit: 'spades', value: 10, rank: '10', type: 'monster' };
+  assert.equal(previewMonsterDamage(pureFighterRun, m10, true), 2); // 10 - (6 + 2 Heavy Hand) = 2
+
+  // Multiclass (Fighter + Rogue: Heavy Hand + Bloodforged Edge + Cutpurse) applies Split Focus (+1/+1)
   const skRun = createNewRun('whispering-crypt', 'SKILL1', {
     activeSkills: ['heavy-hand', 'bloodforged-edge', 'cutpurse'],
   });
   assert.equal(skRun.maxHp, 22); // 24 - 2 (Cutpurse)
-  assert.equal(skRun.weapon.card.value, 6); // 4 starter + 2 (Bloodforged Edge)
-  const m10 = { id: 'm10', suit: 'spades', value: 10, rank: '10', type: 'monster' };
-  // Heavy Hand gives +2 vs Monsters >= 10 -> 6 + 2 = 8 weapon atk -> 10 - 8 = 2 dmg
-  assert.equal(previewMonsterDamage(skRun, m10, true), 2);
-  // Heavy Hand degrades weapon MAX 1 extra lower (slaying 10 -> MAX 8 instead of 9)
+  assert.equal(skRun.weapon.card.value, 5); // 4 starter + 1 (Split Focus Bloodforged Edge)
+  // Heavy Hand Split Focus gives +1 vs Monsters >= 10 -> 5 + 1 = 6 weapon atk -> 10 - 6 = 4 dmg
+  assert.equal(previewMonsterDamage(skRun, m10, true), 4);
+  // Heavy Hand still degrades weapon MAX 1 extra lower (slaying 10 -> MAX 8 instead of 9)
   const heavyWorn = { card: { value: 6 }, slain: [{ value: 10 }] };
   assert.equal(getWeaponMaxTarget(heavyWorn, 'scoundrel', skRun), 8);
 
-  // Iron Knuckles disables weapon equipping (shatters for +2 HP) & blocks 4 barehanded
+  // Pure Iron Knuckles disables weapon equipping (shatters for +2 HP) & blocks 3 barehanded
   const bRun = createNewRun('whispering-crypt', 'BRAWL1', { activeSkills: ['iron-knuckles'] });
   assert.equal(bRun.weapon, null);
   bRun.hp = 18;
@@ -646,6 +654,15 @@ test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree wor
   const shattered = resolveCard(bRun, 'w7');
   assert.equal(shattered.state.weapon, null);
   assert.equal(shattered.state.hp, 20);
+
+  // Multiclass Iron Knuckles + Bitter Tonic: diamond shatter drops to +1 HP & barehanded block caps at -3
+  const multiBrawl = createNewRun('whispering-crypt', 'MBRAWL1', {
+    activeSkills: ['iron-knuckles', 'bitter-tonic'],
+  });
+  multiBrawl.hp = 18;
+  multiBrawl.room = [{ id: 'w7', suit: 'diamonds', value: 7, rank: '7', type: 'weapon' }, null, null, null];
+  const multiShattered = resolveCard(multiBrawl, 'w7');
+  assert.equal(multiShattered.state.hp, 19); // +1 HP under Split Focus
 
   // Purist Mode disables all skills cleanly
   const pureRun = createNewRun('whispering-crypt', 'PURE1', {
@@ -655,7 +672,7 @@ test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree wor
   assert.deepEqual(pureRun.activeSkills, []);
   assert.equal(pureRun.maxHp, 20);
 
-  // Cutpurse boosts both Gold (+35%) and XP (+25%)
+  // Cutpurse boosts both Gold (+35% Pure) and XP (+25% Pure)
   const xpNormal = calculateRunXp({ runXpFromMonsters: 200, status: 'won', activeSkills: [] });
   const xpCutpurse = calculateRunXp({ runXpFromMonsters: 200, status: 'won', activeSkills: ['cutpurse'] });
   assert.equal(xpNormal, 225);
@@ -667,11 +684,24 @@ test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree wor
   assert.ok(getProvisionCost(tonic, 10) > getProvisionCost(tonic, 2));
   assert.ok(getProvisionCost(tonic, 20) > getProvisionCost(tonic, 10));
 
-  // Anti-cheese: Iron Knuckles (-4) + Iron Guard (-2) caps at -5 barehanded damage reduction
+  // Anti-cheese: Pure Iron Knuckles (-3) + Iron Guard (-2) caps at -4 barehanded damage reduction
   const capRun = createNewRun('whispering-crypt', 'CAP1', { activeSkills: ['iron-knuckles'] });
   capRun.activeBoons = ['boon-iron-knuckles'];
   const m9 = { id: 'm9', suit: 'spades', value: 9, rank: '9', type: 'monster' };
-  assert.equal(previewMonsterDamage(capRun, m9, false), 4); // 9 - 5 = 4 (not 9 - 6 = 3)
+  assert.equal(previewMonsterDamage(capRun, m9, false), 5); // 9 - 4 = 5 (not 9 - 5 = 4)
+
+  // Hard 3-Boon Cap + Swap at Sanctuary Shrines
+  const boonCapRun = createNewRun('infinite-abyss', 'BOONCAP', {});
+  boonCapRun.activeBoons = ['boon-vampiric-fang', 'boon-first-strike', 'boon-iron-knuckles'];
+  boonCapRun.room = [{ id: 'shrine-cap', suit: 'shrine', type: 'shrine', value: 0 }, null, null, null];
+  const swapped = resolveCard(boonCapRun, 'shrine-cap', {
+    shrineChoice: 'boon',
+    boonId: 'boon-blood-pact',
+    replaceBoonId: 'boon-first-strike',
+  });
+  assert.equal(swapped.state.activeBoons.length, 3);
+  assert.ok(swapped.state.activeBoons.includes('boon-blood-pact'));
+  assert.ok(!swapped.state.activeBoons.includes('boon-first-strike'));
 
   // Anti-cheese: Sleight of Hand flee heal caps at 3x per dungeon
   const fleeRun = createNewRun('whispering-crypt', 'FLEE3', { activeSkills: ['sleight-of-hand'] });

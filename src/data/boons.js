@@ -1,4 +1,7 @@
 // Roguelite Shrine Boons, Gold Economy, Single-Run Provisions & Patron Treasury
+import { isMulticlassSkills } from './skills.js';
+
+export const MAX_ACTIVE_BOONS = 3;
 
 export const SHRINE_BOONS = [
   // 4 Starter Boons (available in Shrine pool from Run 1)
@@ -174,7 +177,8 @@ export function calculateGoldReward(runState) {
       ? runState.activeSkills
       : [];
   let mult = 1;
-  if (skills.includes('cutpurse')) mult += 0.35;
-  if (skills.includes('high-roller') && runState.status === 'won') mult += 0.5;
+  const multi = isMulticlassSkills(skills);
+  if (skills.includes('cutpurse')) mult += multi ? 0.2 : 0.35;
+  if (skills.includes('high-roller') && runState.status === 'won') mult += multi ? 0.25 : 0.5;
   return Math.round(base * mult);
 }
