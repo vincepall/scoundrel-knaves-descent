@@ -1150,7 +1150,7 @@ body {
 
 .weapon-twin-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.92fr);
   gap: 5px;
   min-width: 0;
 }
@@ -1161,14 +1161,34 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 4px 6px;
+  gap: 3px;
+  padding: 4px 5px;
   border-radius: 4px;
   background: linear-gradient(180deg, rgba(18, 14, 22, 0.92), rgba(9, 7, 13, 0.96));
   border: 1px solid rgba(180, 162, 134, 0.24);
   box-shadow: inset 0 1px 0 rgba(255, 238, 200, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.55);
   color: #9e9386;
   white-space: nowrap;
+  overflow: hidden;
+  font-family: inherit;
+}
+
+.atk-crest.is-clickable {
+  cursor: pointer;
+  transition: filter 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+
+.atk-crest.is-clickable:hover {
+  filter: brightness(1.1);
+  border-color: rgba(234, 185, 92, 0.78);
+}
+
+.atk-crest.is-clickable:active {
+  transform: scale(0.97);
+}
+
+.atk-crest:disabled {
+  cursor: default;
 }
 
 .atk-crest.active {
@@ -1200,18 +1220,27 @@ body {
 }
 
 .atk-label {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 900;
-  letter-spacing: 0.06em;
-  opacity: 0.92;
+  letter-spacing: 0.03em;
+  opacity: 0.88;
 }
 
 .atk-num,
 .cap-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 900;
   line-height: 1;
+}
+
+.atk-crest .mod-chip {
+  margin-left: 1px;
+  padding: 1px 4px;
+  font-size: 9.5px;
 }
 
 .weapon-sub-info {

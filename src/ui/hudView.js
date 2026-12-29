@@ -118,22 +118,28 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
                 ? `<button type="button" class="hud-reforge-btn" data-action="reforge-weapon" title="Runesmith: Reset MAX to ANY (once per run)">${iconSvg('flame', 'inline-ico')} Reforge</button>`
                 : ''
             }
-            <button type="button" class="hud-mods-btn ${totalModSources > 0 ? 'has-mods' : ''}" data-action="inspect-all-mods" title="View all active modifiers, skills & boons">
-              ${iconSvg('sparkle', 'inline-ico')}<span>${totalModSources > 0 ? totalModSources : '0'}</span>
+            <button type="button" class="hud-mods-btn ${totalModSources > 0 ? 'has-mods' : ''}" data-action="inspect-all-mods" title="View all active buffs, skills & shrine boons">
+              ${iconSvg('sparkle', 'inline-ico')}<span>${totalModSources > 0 ? `Buffs · ${totalModSources}` : 'Buffs'}</span>
             </button>
           </div>
         </div>
         <div class="weapon-twin-row">
-          <div class="atk-crest ${hasWeapon ? 'active' : ''}" title="Weapon attack & damage blocked">
+          <button
+            type="button"
+            class="atk-crest ${hasWeapon ? 'active is-clickable' : ''}"
+            data-action="inspect-weapon-mods"
+            ${hasWeapon ? '' : 'disabled'}
+            title="Tap to inspect weapon modifiers"
+          >
             <span class="atk-label">DEF/ATK</span>
             <span class="atk-num">
               ${hasWeapon ? weaponBaseAtk : 0}${
                 showModChip
-                  ? `<button type="button" class="mod-chip ${modToneCls}" data-action="inspect-weapon-mods" title="Tap to see weapon modifiers">${esc(modLabel)}</button>`
+                  ? `<span class="mod-chip ${modToneCls}">${esc(modLabel)}</span>`
                   : ''
               }
             </span>
-          </div>
+          </button>
           <div class="cap-crest ${capState}" title="Max monster strength this weapon can still strike">
             <span class="atk-label">MAX</span>
             <span class="cap-num">${esc(capNum)}</span>
