@@ -1162,40 +1162,41 @@ body {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 4px 5px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.44);
-  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(18, 14, 22, 0.92), rgba(9, 7, 13, 0.96));
+  border: 1px solid rgba(180, 162, 134, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 238, 200, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.55);
   color: #9e9386;
   white-space: nowrap;
 }
 
 .atk-crest.active {
-  background: linear-gradient(180deg, rgba(240, 186, 82, 0.28), rgba(124, 72, 14, 0.42));
-  border-color: #ffd875;
-  color: #ffe8a3;
-  box-shadow: 0 0 10px rgba(234, 185, 92, 0.25);
+  background: linear-gradient(180deg, rgba(48, 34, 18, 0.92), rgba(22, 15, 10, 0.96));
+  border-color: rgba(212, 168, 92, 0.56);
+  color: #f2dfb3;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 176, 0.16), 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
 .cap-crest.cap-fresh {
-  background: linear-gradient(180deg, rgba(63, 212, 146, 0.22), rgba(16, 86, 56, 0.36));
-  border-color: #6ef5b5;
-  color: #8cf7c6;
-  box-shadow: 0 0 10px rgba(63, 212, 146, 0.22);
+  background: linear-gradient(180deg, rgba(24, 38, 32, 0.92), rgba(12, 20, 18, 0.96));
+  border-color: rgba(132, 178, 148, 0.48);
+  color: #c2dec9;
+  box-shadow: inset 0 1px 0 rgba(210, 240, 220, 0.1), 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
 .cap-crest.cap-active {
-  background: linear-gradient(180deg, rgba(124, 183, 255, 0.24), rgba(28, 62, 118, 0.4));
-  border-color: #7cb7ff;
-  color: #cfe6ff;
-  box-shadow: 0 0 10px rgba(124, 183, 255, 0.24);
+  background: linear-gradient(180deg, rgba(24, 30, 44, 0.92), rgba(12, 16, 24, 0.96));
+  border-color: rgba(146, 168, 198, 0.44);
+  color: #cbd8ea;
+  box-shadow: inset 0 1px 0 rgba(210, 225, 245, 0.1), 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
 .cap-crest.cap-low {
-  background: linear-gradient(180deg, rgba(232, 62, 87, 0.28), rgba(118, 20, 36, 0.44));
-  border-color: #ff6b81;
-  color: #ffc2cc;
-  box-shadow: 0 0 10px rgba(232, 62, 87, 0.28);
+  background: linear-gradient(180deg, rgba(52, 18, 24, 0.92), rgba(24, 9, 13, 0.96));
+  border-color: rgba(196, 88, 98, 0.54);
+  color: #eab2b8;
+  box-shadow: inset 0 1px 0 rgba(255, 196, 204, 0.12), 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
 .atk-label {
@@ -8287,28 +8288,28 @@ body.battery-saver .boss-cine-overlay {
   align-items: center;
   justify-content: center;
   margin-left: 4px;
-  padding: 1px 6px;
-  border-radius: 6px;
+  padding: 1px 5px;
+  border-radius: 3px;
   font-family: var(--font-display);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
-  line-height: 1.3;
+  line-height: 1.25;
   cursor: pointer;
   vertical-align: middle;
   transition: transform 0.12s ease, filter 0.12s ease;
 }
 
 .mod-chip.is-pos {
-  border: 1px solid rgba(94, 234, 212, 0.65);
-  background: rgba(20, 83, 75, 0.72);
-  color: #7df5e2;
-  box-shadow: 0 0 8px rgba(45, 212, 191, 0.25);
+  border: 1px solid rgba(212, 168, 92, 0.55);
+  background: linear-gradient(180deg, rgba(72, 52, 24, 0.88), rgba(34, 24, 12, 0.94));
+  color: #f3d799;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 176, 0.16);
 }
 
 .mod-chip.is-neg {
-  border: 1px solid rgba(251, 113, 133, 0.65);
-  background: rgba(110, 20, 38, 0.78);
-  color: #fda4af;
+  border: 1px solid rgba(196, 88, 98, 0.54);
+  background: linear-gradient(180deg, rgba(74, 22, 28, 0.88), rgba(38, 12, 16, 0.94));
+  color: #e8a4ab;
 }
 
 .mod-chip:active {
@@ -8757,9 +8758,9 @@ body.graphics-mode .slide-chevrons span:nth-child(3) { animation-delay: 0.4s; }
   align-items: center;
   gap: 3px;
   padding: 2px 6px;
-  border-radius: 6px;
-  border: 1px solid rgba(234, 185, 92, 0.34);
-  background: rgba(20, 15, 28, 0.86);
+  border-radius: 4px;
+  border: 1px solid rgba(212, 168, 92, 0.34);
+  background: linear-gradient(180deg, rgba(24, 18, 28, 0.9), rgba(12, 9, 16, 0.96));
   color: #bfb096;
   font-family: var(--font-display);
   font-size: 10px;
@@ -8769,10 +8770,10 @@ body.graphics-mode .slide-chevrons span:nth-child(3) { animation-delay: 0.4s; }
 }
 
 .hud-mods-btn.has-mods {
-  border-color: rgba(94, 234, 212, 0.62);
-  background: rgba(18, 68, 62, 0.72);
-  color: #7df5e2;
-  box-shadow: 0 0 8px rgba(45, 212, 191, 0.22);
+  border-color: rgba(212, 168, 92, 0.58);
+  background: linear-gradient(180deg, rgba(56, 40, 20, 0.92), rgba(24, 17, 11, 0.96));
+  color: #f2d594;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 176, 0.15);
 }
 
 .hud-mods-btn .inline-ico {

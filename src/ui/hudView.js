@@ -1,5 +1,5 @@
 // Panoramic Painted HUD Renderer: Clean Two-Column Health & Weapon Status (No Redundant Stance Switch)
-import { getWeaponMaxTarget } from '../game/engine.js';
+import { getWeaponMaxTarget, isMulticlassState } from '../game/engine.js';
 import { getCardFlavorName } from './cardArt.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
@@ -18,7 +18,8 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
     (isFreshWeapon && !runState.puristMode && (runState.activeBoons || []).includes('boon-first-strike') ? 2 : 0);
   const hasConditionalMod = hasWeapon && runSkills.includes('heavy-hand');
   const showModChip = hasWeapon && (flatMod !== 0 || hasConditionalMod);
-  const modLabel = flatMod > 0 ? `+${flatMod}` : flatMod < 0 ? `${flatMod}` : '+2*';
+  const heavyTag = isMulticlassState(runState) ? '+1*' : '+2*';
+  const modLabel = flatMod > 0 ? `+${flatMod}` : flatMod < 0 ? `${flatMod}` : heavyTag;
   const modToneCls = flatMod < 0 ? 'is-neg' : 'is-pos';
   const totalModSources =
     runSkills.length +
