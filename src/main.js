@@ -1911,17 +1911,7 @@ function renderPopupMenu() {
       </button>
     `;
   } else if (tab === 'progress') {
-    const lvProgMenu = getLevelProgress(appState.profile.xp || 0);
-    const unspentMenuSp = getUnspentSkillPoints(appState.profile);
-    const skillsReady = isSkillsUnlocked(appState.profile);
     bodyHtml = `
-      <button type="button" class="popup-item" data-menu="skills">
-        ${iconSvg('sparkle', 'menu-ico')}
-        <span>${skillsReady ? 'Knave Skill Tree' : 'Knave Profile &amp; Skills'}</span>
-        <span class="menu-pill ${unspentMenuSp > 0 ? 'is-on' : 'is-gold'}">${
-          unspentMenuSp > 0 ? `${unspentMenuSp} SP Ready` : skillsReady ? `Lv. ${lvProgMenu.level}` : 'Unlocks Lv. 3'
-        }</span>
-      </button>
       <button type="button" class="popup-item" data-menu="contracts">
         ${iconSvg('trophy', 'menu-ico')}
         <span>Mastery Contracts</span>
