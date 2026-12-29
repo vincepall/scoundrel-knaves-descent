@@ -111,7 +111,7 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
       <!-- Right Column: Equipped Weapon with Equal Twin DEF/ATK & MAX Crests -->
       <div class="hud-col hud-col-weapon">
         <div class="weapon-header-row">
-          <div class="weapon-name-full" title="${esc(weaponName)}">${esc(weaponName)}</div>
+          <div class="weapon-name-full" title="${esc(weaponName)}"><span class="weapon-name-inner">${esc(weaponName)}</span></div>
           <div class="weapon-header-btns">
             ${
               canReforge
@@ -173,5 +173,20 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
   const chainBtn = container.querySelector('[data-action="inspect-chain"]');
   if (chainBtn && onInspectChain) {
     chainBtn.addEventListener('click', () => onInspectChain());
+  }
+
+  // Auto-scroll long weapon names smoothly like the journal/event bar when they overflow
+  const wNameWrap = container.querySelector('.weapon-name-full');
+  const wNameInner = wNameWrap?.querySelector('.weapon-name-inner');
+  if (wNameWrap && wNameInner) {
+    wNameWrap.classList.remove('is-scrolling');
+    requestAnimationFrame(() => {
+      const overflow = wNameInner.scrollWidth - wNameWrap.clientWidth;
+      if (overflow > 3) {
+        wNameWrap.style.setProperty('--ticker-dist', `-${overflow + 8}px`);
+        wNameWrap.style.setProperty('--ticker-dur', `${Math.max(4.8, Math.min(10, 3.0 + overflow / 28)).toFixed(2)}s`);
+        wNameWrap.classList.add('is-scrolling');
+      }
+    });
   }
 }
