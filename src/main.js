@@ -1794,11 +1794,8 @@ function renderPopupMenu() {
     ? appState.menuTab
     : 'knave';
 
-  const rawKnaveTabName = (appState.profile.playerName || '').trim() || 'Knave';
-  const knaveTabLabel = rawKnaveTabName.length > 9 ? `${rawKnaveTabName.slice(0, 8)}…` : rawKnaveTabName;
-
   const menuTabsHtml = [
-    { id: 'knave', label: knaveTabLabel },
+    { id: 'knave', label: 'Skills' },
     { id: 'play', label: 'Play' },
     { id: 'progress', label: 'Progress' },
     { id: 'customize', label: 'Customize' },
