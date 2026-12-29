@@ -472,11 +472,17 @@ function renderGameTable() {
 
   const remaining = getCardsRemainingCount(run);
   const clearedCount = Math.min(run.resolvedInRoom, 3);
-  const isLastPick = clearedCount === 2 && run.deck.length > 0 && run.status === 'playing';
+  const cardsLeftToPlay = Math.max(0, 3 - clearedCount);
+  const isLastPick = cardsLeftToPlay === 1 && run.deck.length > 0 && run.status === 'playing';
   const pipsHtml =
     run.deck.length > 0
-      ? `<span class="meta-pips" title="Clear 3 cards to advance">${[0, 1, 2]
-          .map((i) => `<span class="enc-pip ${i < clearedCount ? 'filled' : ''} ${isLastPick && i === 2 ? 'is-last-pick' : ''}"></span>`)
+      ? `<span class="meta-pips" title="${cardsLeftToPlay} card${cardsLeftToPlay === 1 ? '' : 's'} left to resolve in this encounter">${[0, 1, 2]
+          .map(
+            (i) =>
+              `<span class="enc-pip ${i < cardsLeftToPlay ? 'filled' : ''} ${
+                isLastPick && i === 0 ? 'is-last-pick' : ''
+              }"></span>`
+          )
           .join('')}</span>`
       : `<span class="meta-chip" style="color:var(--gold)">Final</span>`;
   const baseEventMsg = formatEventText(run.lastEvent, run);
