@@ -853,12 +853,26 @@ export function renderResultModal({
           ${newContracts
             .map(
               (c) => `
-                <button type="button" class="result-contract-line is-clickable" data-inspect-contract="${esc(c.id)}" title="Tap to view Mastery Contract details">
-                  <span><strong>${esc(c.name)}</strong>${
-                    c.reward ? ` <span class="result-contract-reward">→ ${esc(c.reward)}</span>` : ''
-                  }</span>
-                  <span class="result-contract-chevron" aria-hidden="true">▸</span>
-                </button>
+                <div class="result-contract-accordion" data-contract-accordion="${esc(c.id)}">
+                  <button type="button" class="result-contract-line is-clickable" data-toggle-contract="${esc(c.id)}" aria-expanded="false">
+                    <span><strong>${esc(c.name)}</strong>${
+                      c.reward ? ` <span class="result-contract-reward">→ ${esc(c.reward)}</span>` : ''
+                    }</span>
+                    <span class="result-contract-chevron" aria-hidden="true">▸</span>
+                  </button>
+                  <div class="result-contract-detail" hidden>
+                    <div class="result-contract-detail-head">
+                      <span class="result-contract-detail-label">Challenge</span>
+                      ${c.tier ? `<span class="contract-tier-tag">${esc(c.tier)}</span>` : ''}
+                    </div>
+                    <p class="result-contract-detail-desc">${esc(c.desc || 'Mastery challenge completed.')}</p>
+                    ${
+                      c.reward
+                        ? `<div class="result-contract-detail-reward">${iconSvg('gift', 'inline-ico')} Unlocked: ${esc(c.reward)}</div>`
+                        : ''
+                    }
+                  </div>
+                </div>
               `
             )
             .join('')}
@@ -1142,14 +1156,20 @@ export function renderResultModal({
   if (journalBtn && onOpenJournal) {
     journalBtn.addEventListener('click', () => onOpenJournal());
   }
-  if (onInspectContract) {
-    bodyEl.querySelectorAll('[data-inspect-contract]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const c = newContracts.find((item) => item.id === btn.dataset.inspectContract);
-        if (c) onInspectContract(c);
-      });
+  bodyEl.querySelectorAll('[data-toggle-contract]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const wrap = btn.closest('.result-contract-accordion');
+      const detail = wrap?.querySelector('.result-contract-detail');
+      if (!wrap || !detail) return;
+      const opening = detail.hidden;
+      detail.hidden = !opening;
+      wrap.classList.toggle('is-open', opening);
+      btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      if (typeof bodyEl._syncResultScrollFade === 'function') {
+        requestAnimationFrame(() => bodyEl._syncResultScrollFade());
+      }
     });
-  }
+  });
 
   // Subtle bottom fade-out mask whenever the Result modal has more content below
   if (typeof bodyEl._resultScrollCleanup === 'function') {
@@ -1157,12 +1177,17 @@ export function renderResultModal({
     bodyEl._resultScrollCleanup = null;
   }
   bodyEl.classList.remove('has-scroll-fade');
+  const syncFade = () => {
+    if (bodyEl.scrollHeight <= bodyEl.clientHeight + 16) {
+      bodyEl.classList.remove('has-scroll-fade');
+      return;
+    }
+    const nearBottom = bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 20;
+    bodyEl.classList.toggle('has-scroll-fade', !nearBottom);
+  };
+  bodyEl._syncResultScrollFade = syncFade;
   requestAnimationFrame(() => {
     if (bodyEl.scrollHeight <= bodyEl.clientHeight + 16) return;
-    const syncFade = () => {
-      const nearBottom = bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 20;
-      bodyEl.classList.toggle('has-scroll-fade', !nearBottom);
-    };
     bodyEl.addEventListener('scroll', syncFade, { passive: true });
     bodyEl._resultScrollCleanup = () => {
       bodyEl.removeEventListener('scroll', syncFade);
