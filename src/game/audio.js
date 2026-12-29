@@ -5,6 +5,7 @@
 let audioCtx = null;
 let noiseBuffer = null;
 let hallReverb = null;
+let masterBus = null;
 let idleSuspendTimer = null;
 let audioBatterySaver = false;
 
@@ -65,7 +66,32 @@ function getNoiseBuffer(ctx) {
   return buf;
 }
 
-// Lean 1.25s Stereo Cathedral / Tavern Hall Convolution Reverb (cuts mobile audio CPU >55%)
+// Master Output Bus: 45Hz Sub-Bass Highpass + Brickwall Limiter (prevents speaker clipping/bass blowup!)
+function getMasterOutput(ctx) {
+  if (masterBus && masterBus.context === ctx) return masterBus.input;
+  const input = ctx.createGain();
+  input.gain.value = 0.92;
+
+  const dcBlock = ctx.createBiquadFilter();
+  dcBlock.type = 'highpass';
+  dcBlock.frequency.value = 45;
+  dcBlock.Q.value = 0.7;
+
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -10;
+  limiter.knee.value = 12;
+  limiter.ratio.value = 12;
+  limiter.attack.value = 0.003;
+  limiter.release.value = 0.16;
+
+  input.connect(dcBlock);
+  dcBlock.connect(limiter);
+  limiter.connect(ctx.destination);
+  masterBus = { input, context: ctx };
+  return input;
+}
+
+// Lean 1.25s Stereo Cathedral / Tavern Hall Convolution Reverb (220Hz highpass prevents sub-bass buildup)
 function getHallReverb(ctx) {
   if (hallReverb && hallReverb.context === ctx) return hallReverb;
   const rate = ctx.sampleRate;
@@ -79,16 +105,23 @@ function getHallReverb(ctx) {
       const decay = Math.pow(1 - t, 2.7);
       const white = Math.random() * 2 - 1;
       lp = lp * 0.72 + white * 0.28;
-      data[i] = lp * decay * 0.54;
+      data[i] = lp * decay * 0.42;
     }
   }
+  const revIn = ctx.createBiquadFilter();
+  revIn.type = 'highpass';
+  revIn.frequency.value = 220;
+  revIn.Q.value = 0.7;
+
   const convolver = ctx.createConvolver();
   convolver.buffer = ir;
   const wetGain = ctx.createGain();
-  wetGain.gain.value = 0.46;
+  wetGain.gain.value = 0.26;
+
+  revIn.connect(convolver);
   convolver.connect(wetGain);
-  wetGain.connect(ctx.destination);
-  hallReverb = { input: convolver, context: ctx };
+  wetGain.connect(getMasterOutput(ctx));
+  hallReverb = { input: revIn, context: ctx };
   return hallReverb;
 }
 
@@ -122,7 +155,7 @@ function playFilteredNoise({
 
   src.connect(filter);
   filter.connect(amp);
-  amp.connect(ctx.destination);
+  amp.connect(getMasterOutput(ctx));
 
   if (reverb > 0 && !audioBatterySaver) {
     const send = ctx.createGain();
@@ -169,7 +202,7 @@ function playTone({
 
   osc.connect(filt);
   filt.connect(amp);
-  amp.connect(ctx.destination);
+  amp.connect(getMasterOutput(ctx));
 
   if (reverb > 0 && !audioBatterySaver) {
     const send = ctx.createGain();
@@ -888,11 +921,6 @@ function triggerBodhranTap(ctx, master, reverbInput, accented = false) {
   osc.connect(amp);
   amp.connect(master);
 
-  const revSend = ctx.createGain();
-  revSend.gain.value = 0.22;
-  amp.connect(revSend);
-  revSend.connect(reverbInput);
-
   osc.start(now);
   osc.stop(now + 0.16);
 }
@@ -1010,11 +1038,6 @@ function triggerDeepBass(ctx, master, reverbInput, freq, barSec) {
   osc.connect(filt);
   filt.connect(amp);
   amp.connect(master);
-
-  const revSend = ctx.createGain();
-  revSend.gain.value = 0.35;
-  amp.connect(revSend);
-  revSend.connect(reverbInput);
 
   osc.start(now);
   osc.stop(now + barSec + 0.25);
@@ -1239,11 +1262,7 @@ export function setBossMusicTension(active) {
   const next = Boolean(active);
   if (bossTensionActive === next) return;
   bossTensionActive = next;
-  if (musicState.playing) {
-    const curBiome = musicState.biome || 'crypt';
-    stopBackgroundMusic();
-    startBackgroundMusic(curBiome);
-  }
+  // Let the current sequencer naturally pick up the calm/tense pattern without abruptly double-firing bar 0
 }
 
 export function setMusicBiome(biome = 'crypt') {
@@ -1271,9 +1290,13 @@ export function startBackgroundMusic(biome = null) {
     const master = ctx.createGain();
     master.gain.setValueAtTime(0.0001, ctx.currentTime);
     master.gain.linearRampToValueAtTime(0.38, ctx.currentTime + 1.2);
-    master.connect(ctx.destination);
+    master.connect(getMasterOutput(ctx));
 
-    const reverbInput = getHallReverb(ctx).input;
+    // Music reverb send passes through its own gain tied to music volume so it fades cleanly on stop
+    const musicReverbBus = ctx.createGain();
+    musicReverbBus.gain.value = 0.38;
+    musicReverbBus.connect(getHallReverb(ctx).input);
+    const reverbInput = musicReverbBus;
     const stepMs = bossTensionActive ? Math.max(165, Math.round(score.stepMs * 0.78)) : score.stepMs;
     const barSec = (stepMs * 6) / 1000;
 
@@ -1335,6 +1358,7 @@ export function startBackgroundMusic(biome = null) {
     musicState = {
       playing: true,
       masterGain: master,
+      reverbGain: musicReverbBus,
       timer: setInterval(tick, stepMs),
       bar: 0,
       step: 0,
@@ -1351,10 +1375,16 @@ export function stopBackgroundMusic() {
   if (!musicState.playing) return;
   try {
     clearInterval(musicState.timer);
-    if (musicState.masterGain && audioCtx) {
+    if (audioCtx) {
       const now = audioCtx.currentTime;
-      musicState.masterGain.gain.cancelScheduledValues(now);
-      musicState.masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.45);
+      if (musicState.masterGain) {
+        musicState.masterGain.gain.cancelScheduledValues(now);
+        musicState.masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.45);
+      }
+      if (musicState.reverbGain) {
+        musicState.reverbGain.gain.cancelScheduledValues(now);
+        musicState.reverbGain.gain.linearRampToValueAtTime(0.0001, now + 0.45);
+      }
     }
   } catch {
     // Ignore
@@ -1362,6 +1392,7 @@ export function stopBackgroundMusic() {
   musicState = {
     playing: false,
     masterGain: null,
+    reverbGain: null,
     timer: null,
     bar: 0,
     step: 0,
