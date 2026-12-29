@@ -974,9 +974,9 @@ export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
     const weaponAtk = Math.max(0, state.weapon.card.value + oilBonus + heavyBonus);
     return Math.max(0, effPower + overflowPen - weaponAtk);
   }
-  const brawlerBlock = hasSkill(state, 'iron-knuckles') ? (multi ? 2 : 3) : state.archetypeId === 'brawler' ? 3 : 0;
+  const brawlerBlock = hasSkill(state, 'iron-knuckles') ? (multi ? 3 : 4) : state.archetypeId === 'brawler' ? 3 : 0;
   const boonBlock = hasBoon(state, 'boon-iron-knuckles') ? 2 : 0;
-  const totalBareBlock = Math.min(multi ? 3 : 4, brawlerBlock + boonBlock);
+  const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock);
   const sleightPen = hasSkill(state, 'sleight-of-hand') && (state.barehandedThisRoom || 0) === 0 ? 1 : 0;
   const dailyPen = state.dailyModifier?.barehandedPenalty || 0;
   const bossPassive = monsterCard.isBoss ? getActiveRoomBossPassive(state) : null;
@@ -1296,9 +1296,9 @@ export function resolveCard(state, cardId, options = {}) {
         }
       }
     } else {
-      const brawlerBlock = hasSkill(next, 'iron-knuckles') ? (multi ? 2 : 3) : next.archetypeId === 'brawler' ? 3 : 0;
+      const brawlerBlock = hasSkill(next, 'iron-knuckles') ? (multi ? 3 : 4) : next.archetypeId === 'brawler' ? 3 : 0;
       const boonBlock = hasBoon(next, 'boon-iron-knuckles') ? 2 : 0;
-      const totalBareBlock = Math.min(multi ? 3 : 4, brawlerBlock + boonBlock);
+      const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock);
       const sleightPen = hasSkill(next, 'sleight-of-hand') && (next.barehandedThisRoom || 0) === 0 ? 1 : 0;
       const dailyPen = next.dailyModifier?.barehandedPenalty || 0;
       const bossBarePen = card.isBoss ? activeBossPassive?.barehandedBonusDmg || 0 : 0;

@@ -684,11 +684,15 @@ test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree wor
   assert.ok(getProvisionCost(tonic, 10) > getProvisionCost(tonic, 2));
   assert.ok(getProvisionCost(tonic, 20) > getProvisionCost(tonic, 10));
 
-  // Anti-cheese: Pure Iron Knuckles (-3) + Iron Guard (-2) caps at -4 barehanded damage reduction
+  // Anti-cheese: Pure Iron Knuckles (-4) + Iron Guard (-2) caps at -5 barehanded damage reduction
   const capRun = createNewRun('whispering-crypt', 'CAP1', { activeSkills: ['iron-knuckles'] });
   capRun.activeBoons = ['boon-iron-knuckles'];
   const m9 = { id: 'm9', suit: 'spades', value: 9, rank: '9', type: 'monster' };
-  assert.equal(previewMonsterDamage(capRun, m9, false), 5); // 9 - 4 = 5 (not 9 - 5 = 4)
+  assert.equal(previewMonsterDamage(capRun, m9, false), 4); // 9 - 5 = 4 (not 9 - 6 = 3)
+  // Multiclass Iron Knuckles (-3) + Iron Guard (-2) caps at -4 barehanded damage reduction
+  const multiCapRun = createNewRun('whispering-crypt', 'MCAP1', { activeSkills: ['iron-knuckles', 'bitter-tonic'] });
+  multiCapRun.activeBoons = ['boon-iron-knuckles'];
+  assert.equal(previewMonsterDamage(multiCapRun, m9, false), 5); // 9 - 4 = 5
 
   // Hard 3-Boon Cap + Swap at Sanctuary Shrines
   const boonCapRun = createNewRun('infinite-abyss', 'BOONCAP', {});

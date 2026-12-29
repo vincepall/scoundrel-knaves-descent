@@ -102,8 +102,8 @@ export const SKILLS = [
     req: 'heavy-hand',
     name: 'Iron Knuckles',
     icon: 'shield',
-    pro: 'Barehanded takes -3 damage & double unarmed score.',
-    multiPro: 'Barehanded takes -2 damage & double unarmed score.',
+    pro: 'Barehanded takes -4 damage & double unarmed score.',
+    multiPro: 'Barehanded takes -3 damage & double unarmed score.',
     con: 'Cannot equip weapons (diamonds shatter for +2 HP; +1 HP Multiclass).',
   },
   {
