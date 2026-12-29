@@ -209,10 +209,12 @@ let lastTapCoords = { x: window.innerWidth / 2, y: window.innerHeight * 0.52 };
 let toastTimer = null;
 
 function showToast(msg) {
-  dom.toast.textContent = msg;
+  const text = String(msg || '');
+  dom.toast.textContent = text;
   dom.toast.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => dom.toast.classList.remove('show'), 2400);
+  const duration = text.length > 52 ? 3400 : 2400;
+  toastTimer = setTimeout(() => dom.toast.classList.remove('show'), duration);
 }
 
 function applyCosmetics() {

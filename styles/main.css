@@ -2840,18 +2840,19 @@ body[data-deck="borderless-canvas"] .play-card {
   background: rgba(20, 15, 28, 0.96);
   border: 1.5px solid var(--gold);
   color: #fff3da;
-  padding: 8px 16px;
-  border-radius: 999px;
+  padding: 9px 15px;
+  border-radius: 14px;
   font-size: 12px;
   font-weight: 700;
-  white-space: nowrap;
+  line-height: 1.38;
+  white-space: normal;
+  overflow-wrap: break-word;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
   z-index: 200;
-  max-width: 92vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  width: max-content;
+  max-width: min(92vw, 400px);
   text-align: center;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7);
 }
