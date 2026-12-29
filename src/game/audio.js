@@ -1296,17 +1296,60 @@ export function getSoundtrackById(id) {
 }
 
 let bossTensionActive = false;
+let bgAudioEl = null;
+let bgFadeTimer = null;
+const BG_MUSIC_TARGET_VOL = 0.42;
+
+function getTrackUrl(trackId) {
+  const valid = SOUNDTRACKS.some((s) => s.id === trackId) ? trackId : 'crypt';
+  return `./assets/audio/${valid}.mp3`;
+}
+
+function fadeBgVolume(el, targetVol, durationMs = 350, onDone = null) {
+  if (bgFadeTimer) {
+    clearInterval(bgFadeTimer);
+    bgFadeTimer = null;
+  }
+  if (!el) {
+    if (onDone) onDone();
+    return;
+  }
+  const steps = 10;
+  const stepMs = Math.max(16, Math.round(durationMs / steps));
+  const startVol = el.volume;
+  let i = 0;
+  bgFadeTimer = setInterval(() => {
+    i += 1;
+    const t = Math.min(1, i / steps);
+    try {
+      el.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * t));
+    } catch {
+      // Ignore volume errors
+    }
+    if (i >= steps) {
+      clearInterval(bgFadeTimer);
+      bgFadeTimer = null;
+      if (onDone) onDone();
+    }
+  }, stepMs);
+}
 
 export function setBossMusicTension(active) {
   const next = Boolean(active);
   if (bossTensionActive === next) return;
   bossTensionActive = next;
-  // Let the current sequencer naturally pick up the calm/tense pattern without abruptly double-firing bar 0
+  if (bgAudioEl && musicState.playing) {
+    try {
+      bgAudioEl.playbackRate = bossTensionActive ? 1.06 : 1.0;
+    } catch {
+      // Ignore playbackRate errors on older browsers
+    }
+  }
 }
 
 export function setMusicBiome(biome = 'crypt') {
   const mapped = biome === 'eclipse' ? 'citadel' : biome;
-  const target = BIOME_SCORES[mapped] ? mapped : 'crypt';
+  const target = SOUNDTRACKS.some((s) => s.id === mapped) ? mapped : 'crypt';
   if (musicState.biome === target) return;
   musicState.biome = target;
   if (musicState.playing) {
@@ -1316,98 +1359,49 @@ export function setMusicBiome(biome = 'crypt') {
 }
 
 export function startBackgroundMusic(biome = null) {
-  if (biome && BIOME_SCORES[biome]) {
-    musicState.biome = biome;
+  if (biome) {
+    const mapped = biome === 'eclipse' ? 'citadel' : biome;
+    if (SOUNDTRACKS.some((s) => s.id === mapped)) {
+      musicState.biome = mapped;
+    }
   }
-  if (musicState.playing) return;
-  const ctx = getCtx();
-  if (!ctx) return;
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
+  const activeBiome = SOUNDTRACKS.some((s) => s.id === musicState.biome) ? musicState.biome : 'crypt';
+  const url = getTrackUrl(activeBiome);
+
+  if (musicState.playing && bgAudioEl && bgAudioEl.dataset?.trackId === activeBiome) {
+    if (bgAudioEl.paused && !document.hidden) {
+      bgAudioEl.play().catch(() => {});
+    }
+    return;
+  }
 
   try {
-    const activeBiome = BIOME_SCORES[musicState.biome] ? musicState.biome : 'crypt';
-    const score = BIOME_SCORES[activeBiome];
-    const master = ctx.createGain();
-    master.gain.setValueAtTime(0.0001, ctx.currentTime);
-    master.gain.linearRampToValueAtTime(0.38, ctx.currentTime + 1.2);
-    master.connect(getMasterOutput(ctx));
-
-    // Music reverb send passes through its own gain tied to music volume so it fades cleanly on stop
-    const musicReverbBus = ctx.createGain();
-    musicReverbBus.gain.value = 0.38;
-    musicReverbBus.connect(getHallReverb(ctx).input);
-    const reverbInput = musicReverbBus;
-    const stepMs = bossTensionActive ? Math.max(165, Math.round(score.stepMs * 0.78)) : score.stepMs;
-    const barSec = (stepMs * 6) / 1000;
-
-    let lastTickMs = 0;
-    const tick = () => {
-      if (document.hidden || !musicState.playing || !audioCtx || audioCtx.state !== 'running') return;
-      const nowMs = performance.now();
-      if (lastTickMs && nowMs - lastTickMs < stepMs * 0.65) return; // Prevent stacked burst ticks after UI hiccups
-      lastTickMs = nowMs;
-      const barData = score.bars[musicState.bar % score.bars.length];
-      const stepInBar = musicState.step % 6;
-
-      if (stepInBar === 0) {
-        triggerDeepBass(audioCtx, master, reverbInput, barData.bass, barSec);
-        if (barData.bodhran || bossTensionActive) {
-          triggerBodhranTap(audioCtx, master, reverbInput, true);
-        }
-        if (barData.anvil || bossTensionActive) {
-          triggerAnvilChime(audioCtx, master, reverbInput);
-        }
-        if (barData.celesta) {
-          triggerCelestaChime(audioCtx, master, reverbInput, barData.celesta);
-        }
-        if (barData.harp) {
-          triggerHarpSparkle(audioCtx, master, reverbInput, barData.harp);
-        }
-        if (barData.choir) {
-          triggerChoirSwell(audioCtx, master, reverbInput, barData.choir, barSec);
-        }
-      } else if (stepInBar === 3) {
-        if (barData.bodhran || bossTensionActive) {
-          triggerBodhranTap(audioCtx, master, reverbInput, false);
-        }
-        if (barData.anvil) {
-          triggerAnvilChime(audioCtx, master, reverbInput);
-        }
-      } else if (bossTensionActive && (stepInBar === 2 || stepInBar === 5)) {
-        triggerBodhranTap(audioCtx, master, reverbInput, false);
-      }
-
-      const gFreq = barData.guitar[stepInBar];
-      const baseVel = barData.guitarVel || 0.14;
-      const vel = stepInBar === 0 ? baseVel : stepInBar === 3 ? baseVel * 0.82 : baseVel * 0.6;
-      const jitter = Math.random() * 0.015;
-      triggerNylonGuitar(audioCtx, master, reverbInput, gFreq, vel, jitter);
-
-      const fluteNote = (barData.flute || []).find((n) => n.step === stepInBar);
-      if (fluteNote) {
-        triggerCelticFlute(audioCtx, master, reverbInput, fluteNote.freq, fluteNote.dur);
-      }
-
-      const celloNote = (barData.cello || []).find((n) => n.step === stepInBar);
-      if (celloNote) {
-        triggerSoloCello(audioCtx, master, reverbInput, celloNote.freq, celloNote.dur);
-      }
-
-      musicState.step += 1;
-      if (musicState.step % 6 === 0) {
-        musicState.bar += 1;
-      }
-    };
-
+    if (!bgAudioEl) {
+      bgAudioEl = new Audio();
+      bgAudioEl.loop = true;
+      bgAudioEl.preload = 'auto';
+    }
+    if (bgAudioEl.dataset?.trackId !== activeBiome) {
+      bgAudioEl.pause();
+      bgAudioEl.src = url;
+      bgAudioEl.dataset.trackId = activeBiome;
+      bgAudioEl.currentTime = 0;
+    }
+    bgAudioEl.playbackRate = bossTensionActive ? 1.06 : 1.0;
+    bgAudioEl.volume = 0.01;
     musicState = {
       playing: true,
-      masterGain: master,
-      reverbGain: musicReverbBus,
-      timer: setInterval(tick, stepMs),
+      masterGain: null,
+      reverbGain: null,
+      timer: null,
       bar: 0,
       step: 0,
       biome: activeBiome,
     };
-    tick();
+    const p = bgAudioEl.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+    fadeBgVolume(bgAudioEl, BG_MUSIC_TARGET_VOL, 600);
   } catch {
     // Ignore audio errors
   }
@@ -1415,23 +1409,6 @@ export function startBackgroundMusic(biome = null) {
 
 export function stopBackgroundMusic() {
   const prevBiome = musicState.biome || 'crypt';
-  if (!musicState.playing) return;
-  try {
-    clearInterval(musicState.timer);
-    if (audioCtx) {
-      const now = audioCtx.currentTime;
-      if (musicState.masterGain) {
-        musicState.masterGain.gain.cancelScheduledValues(now);
-        musicState.masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.45);
-      }
-      if (musicState.reverbGain) {
-        musicState.reverbGain.gain.cancelScheduledValues(now);
-        musicState.reverbGain.gain.linearRampToValueAtTime(0.0001, now + 0.45);
-      }
-    }
-  } catch {
-    // Ignore
-  }
   musicState = {
     playing: false,
     masterGain: null,
@@ -1441,6 +1418,18 @@ export function stopBackgroundMusic() {
     step: 0,
     biome: prevBiome,
   };
+  if (bgAudioEl) {
+    const el = bgAudioEl;
+    fadeBgVolume(el, 0, 260, () => {
+      if (!musicState.playing) {
+        try {
+          el.pause();
+        } catch {
+          // Ignore
+        }
+      }
+    });
+  }
   scheduleIdleSuspend(1200);
 }
 
