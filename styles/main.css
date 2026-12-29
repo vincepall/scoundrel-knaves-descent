@@ -7959,3 +7959,41 @@ body.graphics-mode .slide-chevrons span {
 
 body.graphics-mode .slide-chevrons span:nth-child(2) { animation-delay: 0.2s; }
 body.graphics-mode .slide-chevrons span:nth-child(3) { animation-delay: 0.4s; }
+
+/* Ensure Map Banner + Daily + Weekly + Portrait NEVER push Portrait offscreen on 360px phones */
+@media (max-width: 395px) {
+  .map-banner {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .map-stats {
+    gap: 9px;
+    font-size: 9px;
+    letter-spacing: 0.03em;
+    min-width: 0;
+  }
+
+  .map-stats strong {
+    font-size: 13px;
+  }
+
+  .map-daily-btn,
+  .map-weekly-btn {
+    padding: 4px 7px !important;
+    min-height: 32px !important;
+    font-size: 10px !important;
+    gap: 3px !important;
+  }
+
+  .map-menu-btn.portrait-menu-btn {
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    min-height: 42px !important;
+    max-width: 42px !important;
+    max-height: 42px !important;
+    flex: 0 0 42px !important;
+    margin: -4px 0 -4px 2px;
+  }
+}

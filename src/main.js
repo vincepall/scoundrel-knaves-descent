@@ -3031,9 +3031,20 @@ function openModifierBreakdownModal(run, kind, baseVal, isEquipped = false) {
 
   if (kind === 'weapon') {
     rows.push({ label: 'Base Weapon Power', val: `${baseVal}`, tone: 'neutral' });
-    if (runSkills.includes('bloodforged-edge')) {
+    const bloodforgedVal = runSkills.includes('bloodforged-edge') ? 2 : 0;
+    if (bloodforgedVal > 0) {
       rows.push({ label: 'Bloodforged Edge (Fighter Skill)', val: '+2', tone: 'pos' });
       total += 2;
+    }
+    if (isEquipped && run.weapon) {
+      const shrineBonus =
+        typeof run.weapon.card.shrineReforgeBonus === 'number'
+          ? run.weapon.card.shrineReforgeBonus
+          : Math.max(0, run.weapon.card.value - baseVal - bloodforgedVal);
+      if (shrineBonus > 0) {
+        rows.push({ label: 'Sanctuary Shrine Reforge', val: `+${shrineBonus}`, tone: 'pos' });
+        total += shrineBonus;
+      }
     }
     if (runSkills.includes('double-draught')) {
       rows.push({ label: 'Double Draught (Healer Con)', val: '-1', tone: 'neg' });

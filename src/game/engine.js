@@ -1166,7 +1166,13 @@ export function resolveCard(state, cardId, options = {}) {
       };
     } else if (options.shrineChoice === 'reforge') {
       if (next.weapon) {
-        const boosted = Math.min(10, next.weapon.card.value + 2);
+        const prevVal = next.weapon.card.value;
+        const boosted = Math.min(10, prevVal + 2);
+        const gain = Math.max(0, boosted - prevVal);
+        if (typeof next.weapon.card.baseValue !== 'number') {
+          next.weapon.card.baseValue = prevVal;
+        }
+        next.weapon.card.shrineReforgeBonus = (next.weapon.card.shrineReforgeBonus || 0) + gain;
         next.weapon.card.value = boosted;
         next.weapon.card.rank = String(boosted);
         next.weapon.slain = []; // Reset durability CAP back to ANY!
