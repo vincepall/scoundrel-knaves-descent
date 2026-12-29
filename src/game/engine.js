@@ -272,6 +272,111 @@ export function shuffle(cards, rng = Math.random) {
   return arr;
 }
 
+/**
+ * Deterministic Anti-Clump Deck Pacing (used outside Purist Mode).
+ * Keeps seeds 100% deterministic and preserves scary 4-monster ambush rooms,
+ * while preventing mathematically dead RNG brick-walls:
+ *  1) Opening 8 cards (Encounters 1–2) always contain >= 1 Weapon and >= 1 Potion.
+ *  2) Never deals more than 6 consecutive Monsters anywhere in the deck.
+ *  3) Never displaces a Boss card from its final-third placement.
+ */
+export function smoothDeckClumps(cards) {
+  const arr = [...cards];
+  if (arr.length < 12) return arr;
+
+  const isMonster = (c) => c && c.type === 'monster';
+
+  // 1) Guarantee >= 1 Weapon and >= 1 Potion within the opening 7 cards
+  // (so even after a Sanctuary Shrine is spliced at index >= 5, both stay in the opening 8 cards!)
+  for (const neededType of ['weapon', 'potion']) {
+    const hasInOpening = arr.slice(0, 7).some((c) => c && c.type === neededType);
+    if (!hasInOpening) {
+      const donorIdx = arr.findIndex((c, idx) => idx >= 7 && c && c.type === neededType);
+      if (donorIdx !== -1) {
+        let targetIdx = -1;
+        for (let k = 6; k >= 0; k--) {
+          if (isMonster(arr[k]) && !arr[k].isBoss) {
+            targetIdx = k;
+            break;
+          }
+        }
+        if (targetIdx !== -1) {
+          [arr[targetIdx], arr[donorIdx]] = [arr[donorIdx], arr[targetIdx]];
+        }
+      }
+    }
+  }
+
+  // Helper: check if removing non-monster at idx would create a >6 monster streak around idx
+  const isSafeDonor = (idx, protectOpening) => {
+    const c = arr[idx];
+    if (!c || isMonster(c)) return false;
+    if (protectOpening && idx < 7) {
+      const sameCount = arr.slice(0, 7).filter((x) => x && x.type === c.type).length;
+      if (sameCount <= 1) return false;
+    }
+    let leftM = 0;
+    for (let k = idx - 1; k >= 0 && isMonster(arr[k]); k--) leftM++;
+    let rightM = 0;
+    for (let k = idx + 1; k < arr.length && isMonster(arr[k]); k++) rightM++;
+    return leftM + 1 + rightM <= 6;
+  };
+
+  // 2) Break any run of > 6 consecutive Monsters (up to 3 passes for cascading swaps)
+  for (let pass = 0; pass < 3; pass++) {
+    let changed = false;
+    let streak = 0;
+    for (let i = 0; i < arr.length; i++) {
+      if (isMonster(arr[i])) {
+        streak++;
+        if (streak > 6) {
+          let mIdx = !arr[i].isBoss ? i : i - 1;
+          while (mIdx > i - 6 && arr[mIdx]?.isBoss) mIdx--;
+          if (mIdx < 0 || arr[mIdx]?.isBoss) continue;
+
+          let donorIdx = -1;
+          for (let dist = 1; dist < arr.length; dist++) {
+            const fwd = mIdx + dist;
+            if (fwd < arr.length && isSafeDonor(fwd, true)) {
+              donorIdx = fwd;
+              break;
+            }
+            const bwd = mIdx - dist;
+            if (bwd >= 0 && isSafeDonor(bwd, true)) {
+              donorIdx = bwd;
+              break;
+            }
+          }
+          if (donorIdx === -1) {
+            for (let dist = 1; dist < arr.length; dist++) {
+              const fwd = mIdx + dist;
+              if (fwd < arr.length && !isMonster(arr[fwd]) && fwd >= 8) {
+                donorIdx = fwd;
+                break;
+              }
+              const bwd = mIdx - dist;
+              if (bwd >= 8 && !isMonster(arr[bwd])) {
+                donorIdx = bwd;
+                break;
+              }
+            }
+          }
+          if (donorIdx !== -1) {
+            [arr[mIdx], arr[donorIdx]] = [arr[donorIdx], arr[mIdx]];
+            changed = true;
+            streak = 0;
+          }
+        }
+      } else {
+        streak = 0;
+      }
+    }
+    if (!changed) break;
+  }
+
+  return arr;
+}
+
 function makeCard(suit, value, artVariant = 0) {
   return {
     id: `${suit}-${value}`,
@@ -509,6 +614,11 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     deck.splice(insertPos, 0, bossCard);
   } else {
     deck = shuffle(deck, rng);
+  }
+
+  // Deterministic Anti-Clump Pacing (disabled in Purist Mode for raw classic shuffles)
+  if (!puristMode) {
+    deck = smoothDeckClumps(deck);
   }
 
   // Insert deterministic Sanctuary Shrine cards in Adventure mode (never in Encounter 1)
@@ -1523,6 +1633,9 @@ export function appendEndlessWave(state) {
   const minPos = Math.max(0, waveDeck.length - 12);
   const insertPos = minPos + Math.floor(rng() * (waveDeck.length - minPos + 1));
   waveDeck.splice(insertPos, 0, bossCard);
+  if (!state.puristMode) {
+    waveDeck = smoothDeckClumps(waveDeck);
+  }
   state.boss = { ...cfg.boss };
 
   const waveShrines = state.puristMode ? 0 : typeof state.shrinePerWave === 'number' ? state.shrinePerWave : 2;

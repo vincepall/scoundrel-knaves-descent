@@ -715,3 +715,38 @@ test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree wor
   assert.equal(fledCapped.ok, true);
   assert.equal(fledCapped.state.hp, 10); // No 4th flee heal!
 });
+
+test('deterministic anti-clump shuffle prevents dead openings and >6 monster streaks outside purist mode', () => {
+  for (let i = 0; i < 200; i++) {
+    const seed = `CLUMP${i}`;
+    const run = createNewRun('obsidian-throne', seed, {});
+    const fullOrder = [...run.room.filter(Boolean), ...run.deck];
+    const opening8 = fullOrder.slice(0, 8);
+    assert.ok(opening8.some((c) => c.type === 'weapon'), `Seed ${seed} missing weapon in opening 8`);
+    assert.ok(opening8.some((c) => c.type === 'potion'), `Seed ${seed} missing potion in opening 8`);
+
+    let maxStreak = 0;
+    let cur = 0;
+    for (const c of fullOrder) {
+      if (c.type === 'monster') {
+        cur++;
+        if (cur > maxStreak) maxStreak = cur;
+      } else {
+        cur = 0;
+      }
+    }
+    assert.ok(maxStreak <= 6, `Seed ${seed} had ${maxStreak} consecutive monsters`);
+
+    // Boss still stays in the final third of the deck
+    const bossPos = fullOrder.findIndex((c) => c.isBoss);
+    assert.ok(bossPos >= fullOrder.length - 16, `Seed ${seed} boss moved too early (${bossPos})`);
+  }
+
+  // Same seed still produces identical smoothed order (100% deterministic)
+  const r1 = createNewRun('obsidian-throne', 'DET99', {});
+  const r2 = createNewRun('obsidian-throne', 'DET99', {});
+  assert.deepEqual(
+    [...r1.room, ...r1.deck].map((c) => c?.id),
+    [...r2.room, ...r2.deck].map((c) => c?.id)
+  );
+});
