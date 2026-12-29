@@ -9100,6 +9100,23 @@ body.graphics-mode .slide-chevrons span:nth-child(3) { animation-delay: 0.4s; }
   animation: eventTicker var(--ticker-dur, 6s) ease-in-out infinite;
 }
 
+/* Fully Transparent HUD Theme (mobile, tablet & PC) */
+body[data-hud="transparent-veil"] .hud-panel {
+  background: transparent !important;
+  background-image: none !important;
+  border-bottom: 1px solid rgba(234, 185, 92, 0.24);
+  box-shadow: none !important;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+body[data-hud="transparent-veil"] .atk-crest,
+body[data-hud="transparent-veil"] .cap-crest,
+body[data-hud="transparent-veil"] .hud-mods-btn {
+  background: rgba(8, 6, 14, 0.34);
+}
+
 /* Smooth auto-scroll ticker for long HUD weapon names when overflowing */
 .weapon-name-full.is-scrolling {
   text-overflow: clip;

@@ -740,6 +740,14 @@ export const HUD_THEMES = [
     swatch: ['#16171c', '#5e6370', '#c99b49'],
   },
   {
+    id: 'transparent-veil',
+    name: 'Transparent Veil',
+    tagline: 'Pure frameless transparent HUD — lets your background shine straight through',
+    hudImg: './assets/art/hud-transparent.webp',
+    unlock: { type: 'starter' },
+    swatch: ['#06070c', '#181a24', '#eab95c'],
+  },
+  {
     id: 'druid-wilds',
     name: 'Druid Wilds',
     tagline: 'Mossy oak bark, emerald vines & antler runes',

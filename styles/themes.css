@@ -226,6 +226,18 @@ body[data-hud="heraldic-crest"] {
   --hud-radius: 14px;
 }
 
+body[data-hud="transparent-veil"] {
+  --hud-bg-img: none;
+  --hud-border: rgba(234, 185, 92, 0.24);
+  --hud-text: #fbf2df;
+  --hud-subtext: #cbbda6;
+  --hud-hp-bg: rgba(0, 0, 0, 0.42);
+  --hud-hp-fill: linear-gradient(90deg, #9c1a30, #e63950, #ff6b7d);
+  --hud-weapon-bg: transparent;
+  --hud-accent: #eab95c;
+  --hud-radius: 0px;
+}
+
 body[data-hud="druid-wilds"] {
   --hud-bg-img: url('../assets/art/hud-druid-wilds.webp');
   --hud-border: rgba(102, 212, 138, 0.5);
