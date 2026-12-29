@@ -15,6 +15,8 @@ export function getDefaultProfile() {
     playerName: '',
     vesperGreeted: false,
     vesperSeenStage: '',
+    lastMapChapter: 1,
+    lastMapDungeonId: '',
     pinnedJournals: [],
     bossFinalWords: {},
     gold: 0,
@@ -145,6 +147,8 @@ export function loadProfile() {
         ? stored.bossFinalWords
         : {},
     vesperSeenStage: typeof stored.vesperSeenStage === 'string' ? stored.vesperSeenStage : '',
+    lastMapChapter: Math.max(1, Math.floor(Number(stored.lastMapChapter || 1))),
+    lastMapDungeonId: typeof stored.lastMapDungeonId === 'string' ? stored.lastMapDungeonId : '',
     gold: Math.max(0, Number(stored.gold ?? stored.ashenInk ?? 0)),
     unlockedBoons: Array.isArray(stored.unlockedBoons) ? stored.unlockedBoons : [],
     vaultUpgrades: Array.isArray(stored.vaultUpgrades) ? stored.vaultUpgrades : [],

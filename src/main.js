@@ -145,12 +145,23 @@ import {
 } from './ui/modals.js';
 import { esc } from './ui/domUtils.js';
 
+const initialProfile = loadProfile();
+const initialChapter =
+  initialProfile.lastMapChapter === 2 && isChapter2Unlocked(initialProfile) ? 2 : 1;
+const savedMapDungeon = initialProfile.lastMapDungeonId ? getDungeonById(initialProfile.lastMapDungeonId) : null;
+const initialDungeonId =
+  savedMapDungeon && (savedMapDungeon.chapter || 1) === initialChapter
+    ? savedMapDungeon.id
+    : initialChapter === 2
+    ? 'gate-of-oaths'
+    : 'whispering-crypt';
+
 const appState = {
-  profile: loadProfile(),
+  profile: initialProfile,
   activeRun: null,
   view: 'map', // 'map' | 'game'
-  activeChapter: 1,
-  selectedDungeonId: 'whispering-crypt',
+  activeChapter: initialChapter,
+  selectedDungeonId: initialDungeonId,
   endlessDifficulty: 'adventurer',
   pendingSeed: generateRandomSeed(),
   barehandedMode: false,
@@ -297,12 +308,18 @@ function renderCurrentView() {
       activeRun: appState.activeRun,
       onSelectDungeon: (id) => {
         appState.selectedDungeonId = id;
+        appState.profile.lastMapDungeonId = id;
+        appState.profile.lastMapChapter = appState.activeChapter;
+        saveProfile(appState.profile);
         playSfx('card', appState.profile.soundEnabled);
         renderCurrentView();
       },
       onSwitchChapter: (ch) => {
         appState.activeChapter = ch === 2 && isChapter2Unlocked(appState.profile) ? 2 : 1;
         appState.selectedDungeonId = appState.activeChapter === 2 ? 'gate-of-oaths' : 'whispering-crypt';
+        appState.profile.lastMapChapter = appState.activeChapter;
+        appState.profile.lastMapDungeonId = appState.selectedDungeonId;
+        saveProfile(appState.profile);
         playSfx('card', appState.profile.soundEnabled);
         renderCurrentView();
       },
