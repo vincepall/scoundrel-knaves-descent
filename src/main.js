@@ -2885,13 +2885,35 @@ function openRunModifiersModal(run) {
       </div>
     `);
   }
-  blocks.push(`
-    <div class="rule-block">
-      <h3>${iconSvg(arch.icon, 'inline-ico')} ${run.dailySundayShowcase ? 'Sunday Class Showcase' : 'Active Class'}: ${esc(arch.name)}</h3>
-      <p style="color:#9be8b8; margin-bottom:4px;">+ ${esc(arch.upside)}</p>
-      <p style="color:#e8a4ad;">− ${esc(arch.downside)}</p>
-    </div>
-  `);
+  const activeSkills =
+    !run.puristMode && (!run.isDailyDeal || run.dailyFeaturedSkill) && Array.isArray(run.activeSkills)
+      ? run.activeSkills.map((id) => getSkillById(id)).filter(Boolean)
+      : [];
+  if (activeSkills.length > 0) {
+    blocks.push(`
+      <div class="rule-block">
+        <h3>${iconSvg('sparkle', 'inline-ico')} ${run.dailySundayShowcase ? 'Sunday Skill Showcase' : `Active Knave Skills (${activeSkills.length})`}</h3>
+        ${activeSkills
+          .map(
+            (sk) => `
+              <div style="margin-top:6px;">
+                <strong style="color:#fff2d6;">${esc(sk.name)}</strong>
+                <p style="color:#9be8b8; margin:2px 0;">+ ${esc(sk.pro)}</p>
+                <p style="color:#e8a4ad; margin:0;">− ${esc(sk.con)}</p>
+              </div>
+            `
+          )
+          .join('')}
+      </div>
+    `);
+  } else if (blocks.length === 0) {
+    blocks.push(`
+      <div class="rule-block">
+        <h3>${iconSvg('shield', 'inline-ico')} Standard Descent</h3>
+        <p>No active Shrine Boons or Knave Skills equipped for this run.</p>
+      </div>
+    `);
+  }
   openModal('run-mods', 'Active Run Rules', () => {
     dom.modalBody.innerHTML = blocks.join('');
   });
