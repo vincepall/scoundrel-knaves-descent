@@ -1115,6 +1115,7 @@ export function renderResultModal({
               ? `<div class="defeat-epitaph">Slain by <strong>${esc(killerName)}</strong> on Encounter ${runState.roomNumber}</div>`
               : `<div class="defeat-epitaph">Claimed by the dark on Encounter ${runState.roomNumber}</div>`
           }
+          <div class="defeat-lore-line">The wax seal burned cold—and the Sovereign Deck dealt you back to the Crossroads.</div>
         </div>
       </div>
 
@@ -1657,9 +1658,9 @@ export function renderVesperModal({
   const goldBalance = Math.max(0, Number(profile?.gold || 0));
   const showInput = isFirstGreeting || showNameEditor;
   const speechText = offerTutorial
-    ? 'Another wakes at the Crossroads with a wax seal warm in their palm… Before you brave the vaults, let me guide your hand in the Proving Grounds—or descend straight into the Whispering Crypt to begin reclaiming the Five Seals. First, give me your name and likeness before the ink dries.'
+    ? 'Easy now… another wakes at the Crossroads with Death’s crimson seal warm in their palm. The Sovereign Deck won’t let you stay dead—it drags fallen delvers back here and tries to erase who they were. Give me your name and likeness before the ink dries, so my Ledger anchors your memory—then let me guide your hand in the Proving Grounds, or descend straight into the Whispering Crypt.'
     : isFirstGreeting
-    ? 'Another wakes in the Whispering Crypt with a wax seal warm in their palm… The Sovereign Deck tries to strip every delver of who they were. Give me your name and likeness before the ink dries, so the Ledger remembers.'
+    ? 'Easy now… another wakes at the Crossroads with Death’s crimson seal warm in their palm. The Sovereign Deck won’t let you stay dead—it drags fallen delvers back here and tries to erase who they were. Give me your name and likeness before the ink dries, so my Ledger remembers you.'
     : showNameEditor
     ? 'A scoundrel wears many faces in the dark. Choose your likeness and tell me the name you want inked in the Sovereign Ledger.'
     : getVesperDynamicSpeech(profile, lastRun, visitSeed);

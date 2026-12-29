@@ -202,10 +202,16 @@ export function getVesperMilestoneId(profile) {
   const defeated = new Set(profile?.bossesDefeated || []);
   const seals = ['pharaoh-khepri', 'drowned-warden', 'ignis-ironclad', 'briar-queen', 'star-eater'];
   const sealsClaimed = seals.filter((id) => defeated.has(id)).length;
+  const cleared = Math.max(0, Number(profile?.dungeonsCleared || 0));
+  const played = Math.max(0, Number(profile?.gamesPlayed || 0));
+  const hasFallen = played > cleared;
   if (defeated.has('dealer-of-fates')) return 'ch2-done';
   if (defeated.has('bell-toller-seraph') || defeated.has('vaelen-soulsmith')) return 'ch2-relic';
   if (defeated.has('crimson-scoundrel')) return 'ch1-done';
   if (sealsClaimed >= 5) return 'five-seals';
+  if (sealsClaimed >= 3) return 'three-seals';
+  if (cleared >= 1) return 'crypt-cleared';
+  if (hasFallen) return 'first-defeat';
   return 'intro';
 }
 
@@ -256,21 +262,33 @@ export function getVesperQuestStage(profile) {
   const sealsClaimed = seals.filter((id) => defeated.has(id)).length;
   const ch1Cleared = defeated.has('crimson-scoundrel');
   const ch2Cleared = defeated.has('dealer-of-fates');
+  const hasCh2Relic = defeated.has('bell-toller-seraph') || defeated.has('vaelen-soulsmith');
+  const cleared = Math.max(0, Number(profile?.dungeonsCleared || 0));
+  const played = Math.max(0, Number(profile?.gamesPlayed || 0));
+  const hasFallen = played > cleared;
   const name = (profile?.playerName || '').trim() || 'Knave';
 
   if (ch2Cleared) {
     return {
       kicker: 'CHAPTER II COMPLETE · THE LEDGER IN GOLD',
       goalTitle: 'Master the Unbound Rift & Await the Burned Court',
-      speech: `The Dealer’s wheel lies broken beneath the northern stars, ${name}. Yet the eight burned Red Court cards still smolder beyond the horizon—and the Unbound Rift calls for legends. Keep your steel keen; your name is already inked in gold.`,
+      speech: `The Dealer’s wheel lies shattered beneath the northern stars, ${name}—yet the eight burned Red Court cards still smolder beyond the horizon. Somewhere in the Burned Court, the Grand Croupier is still dealing. Keep your steel sharp in the Unbound Rift until that door opens.`,
       objective: 'Test your skill in The Unbound Rift, Daily Deals, Weekly Bounties, and Mastery Contracts.',
+    };
+  }
+  if (ch1Cleared && hasCh2Relic) {
+    return {
+      kicker: 'CHAPTER II · RELIC CLAIMED',
+      goalTitle: 'March on the Citadel of the First Deal',
+      speech: `An ancient Relic from the Eclipse Road, ${name}—older even than my Ledger. Carry its blessing north; the Dealer of Fates has stacked his Citadel against anyone who dares walk off his table.`,
+      objective: 'Carry your Chapter 2 Relic north and defeat The Dealer of Fates atop the Citadel.',
     };
   }
   if (ch1Cleared) {
     return {
-      kicker: 'CHAPTER II · THE ECLIPSE ROAD',
-      goalTitle: 'Break the Dealer of Fates',
-      speech: `The Crimson Scoundrel’s velvet mask finally fell, ${name}—and behind his throne, the Eclipse Road split open. Walk north, seek the two forgotten Relic Vaults along its flanks if you dare, and break the Dealer of Fates atop the Citadel.`,
+      kicker: 'CHAPTER II · THE MASK CRACKED',
+      goalTitle: 'Walk the Eclipse Road & Break the Dealer of Fates',
+      speech: `The velvet mask finally fell, ${name}—and it was your own scarred face beneath it. You were the Scoundrel who cheated Death and cut the Deck… yet the true architect still sits north along the Eclipse Road. Follow it to the Citadel and break the Dealer of Fates.`,
       objective: 'Use the northern travel arrow on the Map to enter Chapter 2 and defeat The Dealer of Fates.',
     };
   }
@@ -278,14 +296,38 @@ export function getVesperQuestStage(profile) {
     return {
       kicker: 'CHAPTER I FINALE · FIVE SEALS UNITED',
       goalTitle: 'Ascend the Obsidian Throne',
-      speech: `All Five Gilded Seals burn warm in your satchel, ${name}. The wards of the Obsidian Throne have shattered! Climb the citadel peak and deal the Crimson Scoundrel his final hand.`,
+      speech: `All Five Gilded Seals burn warm in your satchel, ${name}! The wards of the Obsidian Throne have shattered. Climb the citadel peak, tear off the Crimson Scoundrel’s mask, and settle the debt that bound you to this table.`,
       objective: 'Enter the Obsidian Throne at the top of the Chapter 1 Map and defeat The Crimson Scoundrel.',
+    };
+  }
+  if (sealsClaimed >= 3) {
+    return {
+      kicker: `CHAPTER I · ${sealsClaimed} / 5 SEALS RECLAIMED`,
+      goalTitle: 'Finish the Remaining Seal Vaults',
+      speech: `Three Seals reclaimed, ${name}, and the ink in my Ledger is warming on its own. The Guardians whisper that whoever wears the Crimson Scoundrel’s mask walks with your stride… finish the remaining vaults and see who waits atop the Throne.`,
+      objective: `Reclaim the remaining ${5 - sealsClaimed} Seal${5 - sealsClaimed === 1 ? '' : 's'} to shatter the Obsidian Throne’s wards.`,
+    };
+  }
+  if (cleared >= 1) {
+    return {
+      kicker: `CHAPTER I · ${sealsClaimed} / 5 SEALS RECLAIMED`,
+      goalTitle: 'Reclaim the Five Gilded Seals',
+      speech: `You conquered the Whispering Crypt, ${name}—and the outer roads have woken. Five cursed vaults hold the Gilded Seals that shattered when the Crimson Scoundrel cheated Death. Claim all five to unlock the Obsidian Throne.`,
+      objective: `Defeat the 5 Realm Guardians (${sealsClaimed}/5 Seals reclaimed) to break the wards of the Obsidian Throne.`,
+    };
+  }
+  if (hasFallen) {
+    return {
+      kicker: 'THE SOVEREIGN DEBT · RE-DEALT',
+      goalTitle: 'Conquer the Whispering Crypt',
+      speech: `Back at the brazier already, ${name}? That crimson wax seal in your palm won’t let Death keep you until the Deck is settled. It tried to wipe your mind on the way back up—good thing your name, scars, Skills, and Gold are inked in my Ledger.`,
+      objective: 'Descend again into the Whispering Crypt to open the five Seal Vaults.',
     };
   }
   return {
     kicker: `CHAPTER I · ${sealsClaimed} / 5 SEALS RECLAIMED`,
     goalTitle: 'Reclaim the Five Gilded Seals',
-    speech: `You woke in the Whispering Crypt with a chipped blade and a wax seal in your palm, ${name}. When the Crimson Scoundrel snapped the Sovereign Deck in two, its Five Gilded Seals scattered to five cursed vaults. Vanquish their Guardians to unlock the Obsidian Throne.`,
-    objective: `Defeat the 5 Realm Guardians (${sealsClaimed}/5 Seals reclaimed) to break the wards of the Obsidian Throne.`,
+    speech: `You woke at the Crossroads with Death’s crimson seal warm in your palm, ${name}. When the Crimson Scoundrel snapped the Sovereign Deck in two, its Five Gilded Seals scattered to five cursed vaults. Clear the Whispering Crypt first to open the roads.`,
+    objective: 'Clear the Whispering Crypt to unlock the 5 Realm Guardian vaults.',
   };
 }

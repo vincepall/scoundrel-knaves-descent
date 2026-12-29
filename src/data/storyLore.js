@@ -93,35 +93,35 @@ export const INTRO_CINEMATIC_SCENES = [
     img: './assets/art/story-scene-0.webp',
     kicker: 'PROLOGUE · THE SOVEREIGN DECK',
     caption:
-      'For centuries, the Sovereign Deck kept the realm in peace—binding ancient horrors beneath Five Gilded Seals.',
+      'For centuries, the Sovereign Deck bound the horrors of the deep vaults behind Five Gilded Seals.',
     pan: 'pan-zoom-in',
   },
   {
     img: './assets/art/story-scene-1.webp',
     kicker: 'ACT I · THE SHATTERING',
     caption:
-      'Atop the Obsidian Throne, the Crimson Scoundrel cheated Death—and snapped the Sovereign Deck in two.',
+      'Atop the Obsidian Throne, the Crimson Scoundrel cheated Death—and snapped the Deck in two, cursing every vault into a shifting hand of 44 cards.',
     pan: 'pan-zoom-out',
   },
   {
     img: './assets/art/story-scene-2.webp',
     kicker: 'ACT II · THE FIVE SEALS',
     caption:
-      'Its Five Gilded Seals streaked across the realm, waking forgotten Guardians and unleashing monsters into every vault.',
+      'The Five Seals scattered to five cursed Guardians—and where the Deck tore apart, an endless Rift opened in the dark.',
     pan: 'pan-left',
   },
   {
     img: './assets/art/story-scene-3.webp',
-    kicker: 'ACT III · THE UNBOUND RIFT',
+    kicker: 'ACT III · DEATH’S SEAL',
     caption:
-      'Where the Deck tore apart, reality never healed—leaving an endless Rift echoing with Mythic beasts and infinite cards.',
+      'You wake on the cold stones of the Crossroads with a crimson wax seal burned into your palm. Death will not let you leave the table until the Deck is paid in full.',
     pan: 'pan-right',
   },
   {
     img: './assets/art/story-scene-4.webp',
-    kicker: "ACT IV · KNAVE'S DESCENT",
+    kicker: 'ACT IV · KEEPER OF THE LEDGER',
     caption:
-      'Reclaim the Five Seals from the Guardians, break the wards of the Obsidian Throne, and deal the Scoundrel his final hand.',
+      'By lantern-light, Vesper the Scribe leans over you with quill and Ledger—ready to ink your name before the Deck erases who you were.',
     pan: 'pan-zoom-in',
   },
 ];
