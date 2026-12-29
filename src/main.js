@@ -881,9 +881,10 @@ function renderGameTable() {
     });
   });
 
-  // Wire Long-Press (450ms) & Desktop Right-Click on any card to inspect Bestiary/Armory Lore & Boss Passive!
+  // Wire Long-Press (380ms) & Desktop Right-Click on any card to inspect Bestiary/Armory Lore & Boss Passive!
   dom.roomStage.querySelectorAll('.play-card[data-card-id]').forEach((cardEl) => {
     let holdTimer = null;
+    let inspectedThisPress = false;
     let startX = 0;
     let startY = 0;
     const cancelHold = () => {
@@ -894,16 +895,20 @@ function renderGameTable() {
       }
     };
     const triggerInspect = () => {
-      cardEl.classList.remove('is-holding');
+      if (inspectedThisPress) return;
+      inspectedThisPress = true;
+      cancelHold();
       const card = (appState.activeRun?.room || []).find((c) => c && c.id === cardEl.dataset.cardId);
       if (!card) return;
-      suppressCardClickUntil = Date.now() + 500;
+      suppressCardClickUntil = Date.now() + 550;
       playSfx('card', appState.profile.soundEnabled);
       triggerHaptic(18, appState.profile.hapticsEnabled);
       openCardInspectModal(card, appState.activeRun);
     };
     cardEl.addEventListener('pointerdown', (e) => {
       if (e.button && e.button !== 0) return;
+      if (e.target.closest('.mod-chip')) return;
+      inspectedThisPress = false;
       startX = e.clientX;
       startY = e.clientY;
       cancelHold();
@@ -911,11 +916,11 @@ function renderGameTable() {
       holdTimer = setTimeout(() => {
         holdTimer = null;
         triggerInspect();
-      }, 450);
+      }, 380);
     });
     cardEl.addEventListener('pointermove', (e) => {
       if (!holdTimer) return;
-      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 18) {
         cancelHold();
       }
     });
@@ -924,10 +929,7 @@ function renderGameTable() {
     cardEl.addEventListener('pointerleave', cancelHold);
     cardEl.addEventListener('contextmenu', (e) => {
       e.preventDefault();
-      cancelHold();
-      if (e.pointerType !== 'touch') {
-        triggerInspect();
-      }
+      triggerInspect();
     });
   });
 

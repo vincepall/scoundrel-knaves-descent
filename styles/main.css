@@ -6306,13 +6306,16 @@ body[data-deck="borderless-canvas"] .play-card {
 }
 
 .play-card {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
   transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.14s ease, box-shadow 0.16s ease;
 }
 
 .play-card.is-holding {
   transform: scale(0.945) translateY(3px);
   filter: brightness(1.08);
-  animation: cardHoldCharge 0.45s ease-out forwards;
+  animation: cardHoldCharge 0.38s ease-out forwards !important;
 }
 
 .meta-chip.is-boss-passive {
@@ -6456,7 +6459,7 @@ body.battery-saver .bg-canvas {
   display: none;
 }
 
-body.battery-saver .play-card,
+body.battery-saver .play-card:not(.is-holding),
 body.battery-saver .play-card.is-boss::after,
 body.battery-saver .card-foil,
 body.battery-saver .card-act-btn.is-lethal,
