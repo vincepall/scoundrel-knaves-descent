@@ -750,8 +750,7 @@ function renderGameTable() {
           statHtml = `${iconSvg('fist', 'badge-ico')} Shatter (+2 HP)`;
         } else {
           const forgeBonus = runSkills.includes('bloodforged-edge') ? 2 : 0;
-          const draughtPen = runSkills.includes('double-draught') ? -1 : 0;
-          const netWepMod = forgeBonus + draughtPen;
+          const netWepMod = forgeBonus;
           const hasHeavy = runSkills.includes('heavy-hand');
           const modChipHtml =
             netWepMod !== 0 || hasHeavy
@@ -780,7 +779,7 @@ function renderGameTable() {
           const healAmt = Math.min(run.maxHp - run.hp, rawHeal);
           const overflowAmt =
             runSkills.includes('overflow-elixir') && run.hp + rawHeal > run.maxHp
-              ? Math.min(4 - (run.overhealShield || 0), run.hp + rawHeal - run.maxHp)
+              ? Math.min(6 - (run.overhealShield || 0), run.hp + rawHeal - run.maxHp)
               : 0;
           const potModChip =
             !activeBossPassive?.suppressPotions && totalPotMod !== 0
@@ -3049,10 +3048,6 @@ function openModifierBreakdownModal(run, kind, baseVal, isEquipped = false) {
         rows.push({ label: 'Sanctuary Shrine Reforge', val: `+${shrineBonus}`, tone: 'pos' });
         total += shrineBonus;
       }
-    }
-    if (runSkills.includes('double-draught')) {
-      rows.push({ label: 'Double Draught (Healer Con)', val: '-1', tone: 'neg' });
-      total = Math.max(0, total - 1);
     }
     const isFresh = isEquipped && run.weapon && (!run.weapon.slain || run.weapon.slain.length === 0);
     if (isFresh && !run.puristMode && (run.activeBoons || []).includes('boon-first-strike')) {

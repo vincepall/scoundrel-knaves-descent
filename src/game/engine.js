@@ -460,6 +460,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
   const archHpDelta = archetypeId === 'alchemist' ? -2 : archetypeId === 'gambler' ? -4 : 0;
   const skillHpDelta =
     (hasInitSkill('runesmith-reforge') ? -2 : 0) +
+    (hasInitSkill('double-draught') ? -2 : 0) +
     (hasInitSkill('bitter-tonic') ? -2 : 0) +
     (hasInitSkill('crimson-alchemist') ? -3 : 0) +
     (hasInitSkill('cutpurse') ? -2 : 0);
@@ -892,9 +893,9 @@ export function fleeRoom(state) {
   next.potionsUsedThisRoom = 0;
   next.turnsTaken += 1;
 
-  // Sleight of Hand restores +2 HP on flee (capped at 3x per dungeon to prevent infinite stalling)
+  // Sleight of Hand restores +3 HP on flee (capped at 3x per dungeon to prevent infinite stalling)
   if (hasSkill(next, 'sleight-of-hand') && (next.sleightHealsUsed || 0) < 3) {
-    next.hp = Math.min(next.maxHp, next.hp + 2);
+    next.hp = Math.min(next.maxHp, next.hp + 3);
     next.sleightHealsUsed = (next.sleightHealsUsed || 0) + 1;
   }
 
@@ -946,19 +947,18 @@ export function canUseWeaponOnMonster(weapon, monsterCard, archetypeId = 'scound
 export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
   if (!monsterCard || monsterCard.type !== 'monster') return 0;
   const effPower = getEffectiveMonsterPower(state, monsterCard);
-  const overflowPen = hasSkill(state, 'overflow-elixir') && effPower >= 11 ? 1 : 0;
+  const overflowPen = hasSkill(state, 'overflow-elixir') && effPower >= 12 ? 1 : 0;
   if (useWeapon && canUseWeaponOnMonster(state.weapon, monsterCard, state.archetypeId, state)) {
     const isFresh = !state.weapon.slain || state.weapon.slain.length === 0;
     const oilBonus = isFresh && hasBoon(state, 'boon-first-strike') ? 2 : 0;
     const heavyBonus = hasSkill(state, 'heavy-hand') && effPower >= 10 ? 2 : 0;
-    const draughtPen = hasSkill(state, 'double-draught') ? -1 : 0;
-    const weaponAtk = Math.max(0, state.weapon.card.value + oilBonus + heavyBonus + draughtPen);
+    const weaponAtk = Math.max(0, state.weapon.card.value + oilBonus + heavyBonus);
     return Math.max(0, effPower + overflowPen - weaponAtk);
   }
   const brawlerBlock = hasSkill(state, 'iron-knuckles') ? 4 : state.archetypeId === 'brawler' ? 3 : 0;
   const boonBlock = hasBoon(state, 'boon-iron-knuckles') ? 2 : 0;
   const totalBareBlock = Math.min(5, brawlerBlock + boonBlock);
-  const sleightPen = hasSkill(state, 'sleight-of-hand') && (state.barehandedThisRoom || 0) === 0 ? 2 : 0;
+  const sleightPen = hasSkill(state, 'sleight-of-hand') && (state.barehandedThisRoom || 0) === 0 ? 1 : 0;
   const dailyPen = state.dailyModifier?.barehandedPenalty || 0;
   const bossPassive = monsterCard.isBoss ? getActiveRoomBossPassive(state) : null;
   const bossBarePen = bossPassive?.barehandedBonusDmg || 0;
@@ -1120,7 +1120,7 @@ export function resolveCard(state, cardId, options = {}) {
       deltaHp = next.hp - prevHp;
       if (hasSkill(next, 'overflow-elixir') && rawNextHp > next.maxHp) {
         const overflow = rawNextHp - next.maxHp;
-        next.overhealShield = Math.min(4, (next.overhealShield || 0) + overflow);
+        next.overhealShield = Math.min(6, (next.overhealShield || 0) + overflow);
       }
       next.potionsUsedThisRoom = usedSoFar + 1;
       next.potionsDrankCount = (next.potionsDrankCount || 0) + 1;
@@ -1223,13 +1223,12 @@ export function resolveCard(state, cardId, options = {}) {
     let vampHeal = 0;
     let gritTriggered = false;
     let critTriggered = false;
-    const overflowPen = hasSkill(next, 'overflow-elixir') && effPower >= 11 ? 1 : 0;
+    const overflowPen = hasSkill(next, 'overflow-elixir') && effPower >= 12 ? 1 : 0;
     if (usedWeapon) {
       const isFresh = !next.weapon.slain || next.weapon.slain.length === 0;
       const oilBonus = isFresh && hasBoon(next, 'boon-first-strike') ? 2 : 0;
       const heavyBonus = hasSkill(next, 'heavy-hand') && effPower >= 10 ? 2 : 0;
-      const draughtPen = hasSkill(next, 'double-draught') ? -1 : 0;
-      const weaponAtk = Math.max(0, next.weapon.card.value + oilBonus + heavyBonus + draughtPen);
+      const weaponAtk = Math.max(0, next.weapon.card.value + oilBonus + heavyBonus);
       damage = Math.max(0, effPower + overflowPen - weaponAtk);
       if (damage > 0 && hasSkill(next, 'loaded-dice') && skillRoll(next, card.id, 'crit') < 0.2) {
         damage = 0;
@@ -1263,7 +1262,7 @@ export function resolveCard(state, cardId, options = {}) {
       const brawlerBlock = hasSkill(next, 'iron-knuckles') ? 4 : next.archetypeId === 'brawler' ? 3 : 0;
       const boonBlock = hasBoon(next, 'boon-iron-knuckles') ? 2 : 0;
       const totalBareBlock = Math.min(5, brawlerBlock + boonBlock);
-      const sleightPen = hasSkill(next, 'sleight-of-hand') && (next.barehandedThisRoom || 0) === 0 ? 2 : 0;
+      const sleightPen = hasSkill(next, 'sleight-of-hand') && (next.barehandedThisRoom || 0) === 0 ? 1 : 0;
       const dailyPen = next.dailyModifier?.barehandedPenalty || 0;
       const bossBarePen = card.isBoss ? activeBossPassive?.barehandedBonusDmg || 0 : 0;
       damage = Math.max(0, effPower + overflowPen - totalBareBlock + sleightPen + dailyPen + bossBarePen);

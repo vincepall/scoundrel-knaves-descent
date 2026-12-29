@@ -136,7 +136,7 @@ export const SKILLS = [
     name: 'Double Draught',
     icon: 'potion',
     pro: 'Drink up to 2 Potions in the same room.',
-    con: 'Weapons deal -1 Power.',
+    con: 'Max HP -2.',
   },
   {
     id: 'bitter-tonic',
@@ -157,8 +157,8 @@ export const SKILLS = [
     req: 'bitter-tonic',
     name: 'Overflow Elixir',
     icon: 'shield',
-    pro: 'Excess Potion healing becomes Overheal Shield (up to +4).',
-    con: 'Monsters 11+ deal +1 extra damage.',
+    pro: 'Excess Potion healing becomes Overheal Shield (up to +6).',
+    con: 'Monsters 12+ deal +1 extra damage.',
   },
   {
     id: 'crimson-alchemist',
@@ -191,8 +191,8 @@ export const SKILLS = [
     req: 'cutpurse',
     name: 'Sleight of Hand',
     icon: 'flee',
-    pro: 'Fleeing restores +2 HP (max 3× per dungeon).',
-    con: 'First barehanded hit each room deals +2 extra damage.',
+    pro: 'Fleeing restores +3 HP (max 3× per dungeon).',
+    con: 'First barehanded hit each room deals +1 extra damage.',
   },
   {
     id: 'loaded-dice',

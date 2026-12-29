@@ -15,7 +15,6 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
   const isFreshWeapon = hasWeapon && (!runState.weapon.slain || runState.weapon.slain.length === 0);
   const flatMod =
     (weaponAtk - weaponBaseAtk) +
-    (runSkills.includes('double-draught') ? -1 : 0) +
     (isFreshWeapon && !runState.puristMode && (runState.activeBoons || []).includes('boon-first-strike') ? 2 : 0);
   const hasConditionalMod = hasWeapon && runSkills.includes('heavy-hand');
   const showModChip = hasWeapon && (flatMod !== 0 || hasConditionalMod);
