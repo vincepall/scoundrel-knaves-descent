@@ -150,36 +150,35 @@ export function buildKnaveSkillTreeHtml({
     <div class="st-wrap">
       ${loadoutHtml}
       ${portraitPickerHtml}
-      <div class="st-canvas">
-        <div class="st-root-wrap">
-          <button type="button" class="st-root-portrait" data-toggle-portraits title="Tap to change Knave Portrait">
-            <img src="${esc(portrait.src)}" alt="" />
-            <span class="st-root-edit">${showPortraitPicker ? 'Close' : 'Portrait'}</span>
-          </button>
-        </div>
-        <svg class="st-trunk-svg" viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M 150 0 L 150 14" stroke="rgba(234,185,92,0.75)" stroke-width="2.2" fill="none" />
-          <path d="M 50 14 L 250 14" stroke="rgba(234,185,92,0.58)" stroke-width="2" fill="none" />
-          <path d="M 50 14 L 50 34" stroke="rgba(224,139,76,0.75)" stroke-width="2" fill="none" />
-          <path d="M 150 14 L 150 34" stroke="rgba(224,88,114,0.75)" stroke-width="2" fill="none" />
-          <path d="M 250 14 L 250 34" stroke="rgba(234,185,92,0.75)" stroke-width="2" fill="none" />
-        </svg>
-        <div class="st-branches-grid">
-          ${columnsHtml}
+      <div class="st-hero-inspect-row" style="--branch-accent:${selBranch.accent};">
+        <button type="button" class="st-root-portrait" data-toggle-portraits title="Tap to change Knave Portrait">
+          <img src="${esc(portrait.src)}" alt="" />
+          <span class="st-root-edit">${showPortraitPicker ? 'Close' : 'Portrait'}</span>
+        </button>
+        <div class="st-inspector-inline">
+          <div class="st-inspector-top">
+            <div class="st-inspector-title-wrap">
+              <span class="skill-tier-pill">${esc(selBranch.name)} · T${selectedSkill.tier}</span>
+              <strong>${esc(selectedSkill.name)}</strong>
+            </div>
+            ${inspectActionHtml}
+          </div>
+          <div class="skill-tradeoff-lines">
+            <div class="skill-pro"><span>+</span> ${esc(selectedSkill.pro)}</div>
+            <div class="skill-con"><span>−</span> ${esc(selectedSkill.con)}</div>
+          </div>
         </div>
       </div>
 
-      <div class="st-inspector" style="--branch-accent:${selBranch.accent};">
-        <div class="st-inspector-top">
-          <div class="st-inspector-title-wrap">
-            <span class="skill-tier-pill">${esc(selBranch.name)} · T${selectedSkill.tier}</span>
-            <strong>${esc(selectedSkill.name)}</strong>
-          </div>
-          ${inspectActionHtml}
-        </div>
-        <div class="skill-tradeoff-lines">
-          <div class="skill-pro"><span>+</span> ${esc(selectedSkill.pro)}</div>
-          <div class="skill-con"><span>−</span> ${esc(selectedSkill.con)}</div>
+      <div class="st-canvas">
+        <svg class="st-trunk-svg st-trunk-compact" viewBox="0 0 300 22" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M 50 4 L 250 4" stroke="rgba(234,185,92,0.58)" stroke-width="2" fill="none" />
+          <path d="M 50 4 L 50 22" stroke="rgba(224,139,76,0.75)" stroke-width="2" fill="none" />
+          <path d="M 150 4 L 150 22" stroke="rgba(224,88,114,0.75)" stroke-width="2" fill="none" />
+          <path d="M 250 4 L 250 22" stroke="rgba(234,185,92,0.75)" stroke-width="2" fill="none" />
+        </svg>
+        <div class="st-branches-grid">
+          ${columnsHtml}
         </div>
       </div>
     </div>

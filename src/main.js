@@ -2056,6 +2056,9 @@ function renderPopupMenu() {
   const headerKnaveName = (appState.profile.playerName || '').trim() || 'Knave';
   const headerGold = Math.max(0, Number(appState.profile.gold || 0));
 
+  const prevMenuTab = dom.popupMenu.dataset.activeTab || '';
+  const prevItemsScroll = prevMenuTab === tab ? dom.popupMenu.querySelector('.popup-items')?.scrollTop || 0 : 0;
+  dom.popupMenu.dataset.activeTab = tab;
   dom.popupMenu.classList.toggle('is-knave-tab', tab === 'knave');
   dom.popupMenu.innerHTML = `
     <div class="popup-header popup-char-header">
@@ -2086,6 +2089,11 @@ function renderPopupMenu() {
       ${bodyHtml}
     </div>
   `;
+
+  if (prevItemsScroll > 0) {
+    const newItemsEl = dom.popupMenu.querySelector('.popup-items');
+    if (newItemsEl) newItemsEl.scrollTop = prevItemsScroll;
+  }
 
   if (tab === 'knave') {
     wireKnaveSkillTreeEvents(dom.popupMenu, {
