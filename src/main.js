@@ -556,13 +556,28 @@ function renderGameTable() {
     }
   }
   const deckTrackerOn = appState.profile.deckTrackerEnabled !== false;
-  const deckChipTag = deckTrackerOn ? 'button' : 'span';
-  const deckChipAttrs = deckTrackerOn
-    ? 'type="button" class="meta-chip is-deck-btn" data-action="inspect-deck" title="View remaining cards in Draw Pile"'
-    : 'class="meta-chip"';
+  const bd = getDeckBreakdown(run);
 
   if (dom.dockPips) {
-    dom.dockPips.innerHTML = pipsHtml;
+    if (deckTrackerOn && !run.isTutorial) {
+      const shrinePart =
+        bd.shrines > 0 || (run.shrinePerWave || 0) > 0
+          ? `<span class="ddc-cell is-shrine" title="Shrines left in deck">✦<b>${bd.shrines}</b></span>`
+          : '';
+      dom.dockPips.innerHTML = `
+        <button type="button" class="dock-deck-counter ${shrinePart ? 'has-4' : 'has-3'}" data-action="inspect-deck" title="Tap for full Draw Pile breakdown (${bd.total} cards left)">
+          <span class="ddc-cell is-mon" title="Monsters left in deck">♠♣<b>${bd.monsters}</b></span>
+          <span class="ddc-cell is-wep" title="Weapons left in deck">♦<b>${bd.weapons}</b></span>
+          <span class="ddc-cell is-pot" title="Potions left in deck">♥<b>${bd.potions}</b></span>
+          ${shrinePart}
+        </button>
+      `;
+      dom.dockPips.querySelector('[data-action="inspect-deck"]')?.addEventListener('click', () => {
+        openDeckBreakdownModal(run);
+      });
+    } else {
+      dom.dockPips.innerHTML = pipsHtml;
+    }
   }
 
   dom.encounterMeta.innerHTML = run.isEndless
@@ -570,14 +585,17 @@ function renderGameTable() {
       ${activeModChipHtml}
       ${gamblerPeekHtml}
       <span class="meta-chip endless-score-chip">${iconSvg('trophy', 'meta-ico')} ${Number(run.score || 0).toLocaleString()}</span>
-      <button type="button" class="meta-chip is-deck-btn" data-action="inspect-journal" title="Open Dungeon Journal">Enc ${run.roomNumber}</button>
-      <${deckChipTag} ${deckChipAttrs} id="deck-stack-chip">${iconSvg('infinity', 'meta-ico')} W${run.waveNumber || 1}</${deckChipTag}>
+      <button type="button" class="meta-chip is-deck-btn" data-action="inspect-journal" title="Open Dungeon Journal">W${run.waveNumber || 1} · Enc ${run.roomNumber}</button>
     `
     : `
       ${activeModChipHtml}
       ${gamblerPeekHtml}
       <button type="button" class="meta-chip is-deck-btn" data-action="inspect-journal" title="Open Dungeon Journal">Enc ${run.roomNumber}</button>
-      <${deckChipTag} ${deckChipAttrs} id="deck-stack-chip">${iconSvg('cards', 'meta-ico')} ${run.deck.length}</${deckChipTag}>
+      ${
+        !deckTrackerOn
+          ? `<span class="meta-chip" id="deck-stack-chip">${iconSvg('cards', 'meta-ico')} ${run.deck.length}</span>`
+          : ''
+      }
     `;
 
   dom.encounterMeta.querySelectorAll('[data-action="inspect-run-mods"]').forEach((el) => {
