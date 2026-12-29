@@ -31,10 +31,11 @@ function clearIdleSuspend() {
 
 function scheduleIdleSuspend(delayMs = 4200) {
   clearIdleSuspend();
-  if (musicState.playing) return;
+  // Background music now runs on a hardware-decoded native <audio loop> element,
+  // so the Web Audio SFX context can always suspend cleanly when SFX go idle.
   idleSuspendTimer = setTimeout(() => {
     idleSuspendTimer = null;
-    if (!musicState.playing && audioCtx && audioCtx.state === 'running') {
+    if (audioCtx && audioCtx.state === 'running') {
       audioCtx.suspend().catch(() => {});
     }
   }, delayMs);

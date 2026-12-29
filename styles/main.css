@@ -1331,11 +1331,11 @@ body {
 .event-text-inner {
   display: inline-block;
   white-space: nowrap;
-  will-change: transform;
 }
 
 .event-text.is-scrolling .event-text-inner {
   padding-right: 12px;
+  will-change: transform;
   animation: eventTicker var(--ticker-dur, 7.5s) ease-in-out infinite;
 }
 
@@ -8733,11 +8733,25 @@ body.graphics-mode .play-card {
   animation: cardDeal 0.34s cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) both, cardBreathe 5.5s ease-in-out infinite;
 }
 
+body.graphics-mode .play-card:nth-child(2) {
+  animation-delay: var(--deal-delay, 0.05s), -1.3s;
+}
+body.graphics-mode .play-card:nth-child(3) {
+  animation-delay: var(--deal-delay, 0.1s), -2.7s;
+}
+body.graphics-mode .play-card:nth-child(4) {
+  animation-delay: var(--deal-delay, 0.15s), -4.1s;
+}
+
 body.graphics-mode .card-foil {
   transform: translateX(-70%) rotate(8deg);
   opacity: 1;
   animation: foilSweep 16s ease-in-out infinite;
 }
+
+body.graphics-mode .play-card:nth-child(2) .card-foil { animation-delay: -4.5s; }
+body.graphics-mode .play-card:nth-child(3) .card-foil { animation-delay: -9s; }
+body.graphics-mode .play-card:nth-child(4) .card-foil { animation-delay: -13.5s; }
 
 body.graphics-mode .slide-chevrons span {
   animation: chevronPulse 1.4s ease-in-out infinite;
@@ -9031,11 +9045,11 @@ body.graphics-mode .slide-chevrons span:nth-child(3) { animation-delay: 0.4s; }
 .boss-aura-text-inner {
   display: inline-block;
   white-space: nowrap;
-  will-change: transform;
 }
 
 .boss-aura-text.is-scrolling .boss-aura-text-inner {
   padding-right: 12px;
+  will-change: transform;
   animation: eventTicker var(--ticker-dur, 7.5s) ease-in-out infinite;
 }
 
@@ -9094,11 +9108,11 @@ body.graphics-mode .slide-chevrons span:nth-child(3) { animation-delay: 0.4s; }
   align-items: center;
   gap: 3px;
   white-space: nowrap;
-  will-change: transform;
 }
 
 .card-top-name.is-scrolling .card-top-name-inner {
   padding-right: 10px;
+  will-change: transform;
   animation: eventTicker var(--ticker-dur, 6s) ease-in-out infinite;
 }
 
@@ -9219,11 +9233,11 @@ body[data-hud="transparent-veil"] .hud-mods-btn {
 .weapon-name-inner {
   display: inline-block;
   white-space: nowrap;
-  will-change: transform;
 }
 
 .weapon-name-full.is-scrolling .weapon-name-inner {
   padding-right: 10px;
+  will-change: transform;
   animation: eventTicker var(--ticker-dur, 6.5s) ease-in-out infinite;
 }
 
