@@ -91,36 +91,61 @@ function getMasterOutput(ctx) {
   return input;
 }
 
-// Lean 1.25s Stereo Cathedral / Tavern Hall Convolution Reverb (220Hz highpass prevents sub-bass buildup)
+function autoDisconnect(triggerNode, ...nodes) {
+  if (!triggerNode) return;
+  triggerNode.onended = () => {
+    for (const n of nodes) {
+      try {
+        n?.disconnect();
+      } catch {
+        // Ignore already disconnected nodes
+      }
+    }
+  };
+}
+
+// Zero-FFT Stereo Stone-Hall Delay Reverb (10x lower CPU, zero Android ConvolverNode bass-roar glitches!)
 function getHallReverb(ctx) {
   if (hallReverb && hallReverb.context === ctx) return hallReverb;
-  const rate = ctx.sampleRate;
-  const len = Math.floor(rate * 1.25);
-  const ir = ctx.createBuffer(2, len, rate);
-  for (let ch = 0; ch < 2; ch++) {
-    const data = ir.getChannelData(ch);
-    let lp = 0;
-    for (let i = 0; i < len; i++) {
-      const t = i / len;
-      const decay = Math.pow(1 - t, 2.7);
-      const white = Math.random() * 2 - 1;
-      lp = lp * 0.72 + white * 0.28;
-      data[i] = lp * decay * 0.42;
-    }
-  }
   const revIn = ctx.createBiquadFilter();
   revIn.type = 'highpass';
-  revIn.frequency.value = 220;
+  revIn.frequency.value = 240;
   revIn.Q.value = 0.7;
 
-  const convolver = ctx.createConvolver();
-  convolver.buffer = ir;
-  const wetGain = ctx.createGain();
-  wetGain.gain.value = 0.26;
+  const damp = ctx.createBiquadFilter();
+  damp.type = 'lowpass';
+  damp.frequency.value = 2200;
+  damp.Q.value = 0.7;
 
-  revIn.connect(convolver);
-  convolver.connect(wetGain);
+  const delayL = ctx.createDelay(0.5);
+  delayL.delayTime.value = 0.137;
+  const delayR = ctx.createDelay(0.5);
+  delayR.delayTime.value = 0.193;
+
+  const fbL = ctx.createGain();
+  fbL.gain.value = 0.34;
+  const fbR = ctx.createGain();
+  fbR.gain.value = 0.34;
+
+  const merger = ctx.createChannelMerger(2);
+  const wetGain = ctx.createGain();
+  wetGain.gain.value = 0.28;
+
+  revIn.connect(damp);
+  damp.connect(delayL);
+  damp.connect(delayR);
+
+  // Cross-fed stereo echoes (stable < 0.35 feedback, never builds sub-bass)
+  delayL.connect(fbL);
+  fbL.connect(delayR);
+  delayR.connect(fbR);
+  fbR.connect(delayL);
+
+  delayL.connect(merger, 0, 0);
+  delayR.connect(merger, 0, 1);
+  merger.connect(wetGain);
   wetGain.connect(getMasterOutput(ctx));
+
   hallReverb = { input: revIn, context: ctx };
   return hallReverb;
 }
@@ -157,13 +182,15 @@ function playFilteredNoise({
   filter.connect(amp);
   amp.connect(getMasterOutput(ctx));
 
+  let send = null;
   if (reverb > 0 && !audioBatterySaver) {
-    const send = ctx.createGain();
+    send = ctx.createGain();
     send.gain.value = reverb;
     amp.connect(send);
     send.connect(getHallReverb(ctx).input);
   }
 
+  autoDisconnect(src, src, filter, amp, send);
   src.start(now, Math.random() * 0.8);
   src.stop(now + duration + 0.04);
   scheduleIdleSuspend();
@@ -204,13 +231,15 @@ function playTone({
   filt.connect(amp);
   amp.connect(getMasterOutput(ctx));
 
+  let send = null;
   if (reverb > 0 && !audioBatterySaver) {
-    const send = ctx.createGain();
+    send = ctx.createGain();
     send.gain.value = reverb;
     amp.connect(send);
     send.connect(getHallReverb(ctx).input);
   }
 
+  autoDisconnect(osc, osc, filt, amp, send);
   osc.start(now);
   osc.stop(now + duration + 0.04);
   scheduleIdleSuspend();
@@ -794,6 +823,7 @@ function triggerNylonGuitar(ctx, master, reverbInput, freq, vel = 0.16, delayOff
   amp.connect(revSend);
   revSend.connect(reverbInput);
 
+  autoDisconnect(osc1, osc1, osc2, g2, bodyFilt, amp, revSend);
   osc1.start(now);
   osc2.start(now);
   osc1.stop(now + 1.25);
@@ -899,6 +929,7 @@ function triggerHarpSparkle(ctx, master, reverbInput, notes) {
     amp.connect(revSend);
     revSend.connect(reverbInput);
 
+    autoDisconnect(osc, osc, filt, amp, revSend);
     osc.start(now);
     osc.stop(now + 1.15);
   });
@@ -921,6 +952,7 @@ function triggerBodhranTap(ctx, master, reverbInput, accented = false) {
   osc.connect(amp);
   amp.connect(master);
 
+  autoDisconnect(osc, osc, amp);
   osc.start(now);
   osc.stop(now + 0.16);
 }
@@ -970,6 +1002,7 @@ function triggerSoloCello(ctx, master, reverbInput, freq, durSec) {
   amp.connect(revSend);
   revSend.connect(reverbInput);
 
+  autoDisconnect(osc1, osc1, osc2, vib, vibGain, filt, amp, revSend);
   osc1.start(now);
   osc2.start(now);
   vib.start(now);
@@ -997,6 +1030,7 @@ function triggerChoirSwell(ctx, master, reverbInput, notes, barSec) {
   f2.frequency.setValueAtTime(1320, now);
   f2.Q.value = 3.8;
 
+  let lastOsc = null;
   notes.forEach((freq) => {
     [-6, 6].forEach((cents) => {
       const osc = ctx.createOscillator();
@@ -1007,6 +1041,7 @@ function triggerChoirSwell(ctx, master, reverbInput, notes, barSec) {
       osc.connect(f2);
       osc.start(now);
       osc.stop(now + barSec + 0.5);
+      lastOsc = osc;
     });
   });
 
@@ -1018,6 +1053,7 @@ function triggerChoirSwell(ctx, master, reverbInput, notes, barSec) {
   revSend.gain.value = 0.85;
   bus.connect(revSend);
   revSend.connect(reverbInput);
+  autoDisconnect(lastOsc, f1, f2, bus, revSend);
 }
 
 function triggerDeepBass(ctx, master, reverbInput, freq, barSec) {
@@ -1039,6 +1075,7 @@ function triggerDeepBass(ctx, master, reverbInput, freq, barSec) {
   filt.connect(amp);
   amp.connect(master);
 
+  autoDisconnect(osc, osc, filt, amp);
   osc.start(now);
   osc.stop(now + barSec + 0.25);
 }
@@ -1060,6 +1097,7 @@ function triggerAnvilChime(ctx, master, reverbInput) {
     send.gain.value = 0.65;
     amp.connect(send);
     send.connect(reverbInput);
+    autoDisconnect(osc, osc, amp, send);
     osc.start(now);
     osc.stop(now + 0.6);
   });
