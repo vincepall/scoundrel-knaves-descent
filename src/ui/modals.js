@@ -798,12 +798,21 @@ export function renderShrineModal({
       </button>
 
       <button type="button" class="metal-btn shrine-choice-btn" data-shrine="reforge" style="flex-direction:column;gap:2px;padding:12px 14px;">
-        <span style="display:inline-flex;align-items:center;gap:7px;">${iconSvg('sword', 'btn-ico')} ${
-          hasWeapon ? `Reforge ${esc(weaponTitle)}` : 'Forge Sanctuary Blade'
+        <span style="display:inline-flex;align-items:center;gap:7px;">${iconSvg(
+          (runState.activeSkills || []).includes('iron-knuckles') ? 'fist' : 'sword',
+          'btn-ico'
+        )} ${
+          (runState.activeSkills || []).includes('iron-knuckles')
+            ? 'Shatter Sanctuary Blade'
+            : hasWeapon
+            ? `Reforge ${esc(weaponTitle)}`
+            : 'Forge Sanctuary Blade'
         }</span>
         <small style="display:block;font-family:var(--font-ui);font-size:11px;font-weight:600;color:#ffe28a;">
           ${
-            hasWeapon
+            (runState.activeSkills || []).includes('iron-knuckles')
+              ? 'Iron Knuckles: Restores +4 HP & grants +2 Shield'
+              : hasWeapon
               ? `Resets MAX to ANY and sharpens to DEF/ATK ${nextAtk}`
               : 'Equips a fresh DEF/ATK 6 blade (MAX ANY)'
           }

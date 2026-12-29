@@ -465,7 +465,7 @@ export function getTutorialCoach(state) {
     if (!state.weapon && hasCard('diamonds-6')) {
       return {
         step: 'Lesson 1 · Weapons (DEF/ATK)',
-        text: 'Tap the 6♦ Templar Broadsword to equip it. Your DEF/ATK blocks that much damage from monsters!',
+        text: 'Tap the 6♦ Templar Blade to equip it. Your DEF/ATK blocks that much damage from monsters!',
         highlightCardId: 'diamonds-6',
       };
     }
@@ -1310,7 +1310,18 @@ export function resolveCard(state, cardId, options = {}) {
           : 'Claimed a mysterious Sanctuary Boon.',
       };
     } else if (options.shrineChoice === 'reforge') {
-      if (next.weapon) {
+      if (hasSkill(next, 'iron-knuckles')) {
+        const prevHp = next.hp;
+        next.hp = Math.min(next.maxHp, next.hp + 4);
+        deltaHp = next.hp - prevHp;
+        next.overhealShield = Math.min(6, (next.overhealShield || 0) + 2);
+        next.lastEvent = {
+          type: 'potion',
+          card,
+          deltaHp,
+          text: `Iron Knuckles shattered the Sanctuary Blade for +${deltaHp} HP & +2 Shield!`,
+        };
+      } else if (next.weapon) {
         const prevVal = next.weapon.card.value;
         const boosted = Math.min(10, prevVal + 2);
         const gain = Math.max(0, boosted - prevVal);

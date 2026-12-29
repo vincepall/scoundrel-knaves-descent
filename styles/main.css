@@ -4312,31 +4312,32 @@ body[data-deck="borderless-canvas"] .play-card {
   }
 
   .hud-panel {
-    padding: 18px 26px;
+    padding: 20px 44px;
+    min-height: 114px;
   }
 
   .hp-value {
-    font-size: 24px;
+    font-size: 25px;
   }
 
   .hp-label,
   .hud-sub-stats {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .weapon-name-bar {
-    font-size: 16px;
+    font-size: 16.5px;
   }
 
   .weapon-stat-pill,
   .weapon-max-pill {
-    font-size: 14px;
-    padding: 5px 11px;
+    font-size: 14.5px;
+    padding: 5px 12px;
   }
 
   .event-strip {
-    padding: 9px 14px;
-    font-size: 13.5px;
+    padding: 10px 16px;
+    font-size: 14px;
   }
 
   .room-stage {
@@ -4346,37 +4347,56 @@ body[data-deck="borderless-canvas"] .play-card {
     padding: 4px 2px;
   }
 
-  .card-corner-rank {
-    font-size: 22px;
+  .card-power-num {
+    font-size: 26px;
   }
 
-  .card-corner-suit {
-    font-size: 17px;
+  .suit-svg {
+    width: 19px;
+    height: 19px;
   }
 
-  .card-name-tag {
+  .card-type-ribbon {
     font-size: 13.5px;
-    padding: 4px 10px;
+    padding: 5px 12px;
+    border-radius: 7px;
   }
 
-  .card-action-btn,
-  .card-split-btn {
-    min-height: 46px;
-    font-size: 13.5px;
+  .card-bottom-banner {
+    margin: 0 10px 10px;
+    padding: 9px 12px;
+  }
+
+  .card-stat-line {
+    font-size: 15px;
+    gap: 6px;
+  }
+
+  .card-act-btn {
+    padding: 10px 8px;
+  }
+
+  .card-act-main {
+    font-size: 15px;
+  }
+
+  .card-act-sub {
+    font-size: 11px;
   }
 
   .action-bar {
-    gap: 12px;
-    padding: 8px 12px;
+    gap: 14px;
+    padding: 10px 16px;
   }
 
   .undo-btn {
-    width: 56px;
-    height: 56px;
+    width: 58px;
+    height: 58px;
   }
 
   .slide-flee {
-    height: 56px;
+    width: 268px;
+    height: 58px;
   }
 
   .slide-flee-thumb {
@@ -4385,12 +4405,17 @@ body[data-deck="borderless-canvas"] .play-card {
   }
 
   .slide-flee-label {
-    font-size: 13px;
+    padding-left: 58px;
+    font-size: 13.5px;
+  }
+
+  .dock-pips .meta-pips {
+    gap: 10px;
   }
 
   .dock-pips .enc-pip {
-    width: 11px;
-    height: 11px;
+    width: 13px;
+    height: 13px;
   }
 
   /* Roomier Character Sheet, Skill Tree & Modals on iPad Portrait */
@@ -4559,36 +4584,42 @@ body[data-deck="borderless-canvas"] .play-card {
 
   .hud-panel {
     width: 100%;
-    max-width: 960px;
-    padding: 16px 28px 18px;
+    max-width: 1180px;
+    padding: 20px 52px;
+    min-height: 112px;
   }
 
   .hp-value {
-    font-size: 22px;
+    font-size: 24px;
+  }
+
+  .hp-label,
+  .hud-sub-stats {
+    font-size: 12.5px;
   }
 
   .weapon-name-bar {
-    font-size: 15.5px;
+    font-size: 16.5px;
   }
 
   .weapon-stat-pill,
   .weapon-max-pill {
-    font-size: 13.5px;
-    padding: 4px 11px;
+    font-size: 14.5px;
+    padding: 5px 12px;
   }
 
   .event-strip {
     width: 100%;
-    max-width: 960px;
-    padding: 8px 16px;
-    font-size: 13px;
+    max-width: 1180px;
+    padding: 9px 18px;
+    font-size: 14px;
   }
 
   .room-stage {
     width: 100%;
     max-width: 1260px;
     height: 100%;
-    max-height: clamp(390px, 56dvh, 560px);
+    max-height: clamp(440px, 62dvh, 640px);
     margin: auto 0;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: 1fr;
@@ -4596,23 +4627,41 @@ body[data-deck="borderless-canvas"] .play-card {
     padding: 6px 4px;
   }
 
-  .card-corner-rank {
-    font-size: 20px;
+  .card-power-num {
+    font-size: 24px;
   }
 
-  .card-corner-suit {
-    font-size: 15.5px;
+  .suit-svg {
+    width: 18px;
+    height: 18px;
   }
 
-  .card-name-tag {
+  .card-type-ribbon {
     font-size: 13px;
-    padding: 4px 9px;
+    padding: 5px 11px;
+    border-radius: 7px;
   }
 
-  .card-action-btn,
-  .card-split-btn {
-    min-height: 44px;
-    font-size: 13px;
+  .card-bottom-banner {
+    margin: 0 9px 9px;
+    padding: 9px 10px;
+  }
+
+  .card-stat-line {
+    font-size: 14.5px;
+    gap: 6px;
+  }
+
+  .card-act-btn {
+    padding: 10px 6px;
+  }
+
+  .card-act-main {
+    font-size: 14.5px;
+  }
+
+  .card-act-sub {
+    font-size: 10.5px;
   }
 
   .play-card {
@@ -4627,18 +4676,20 @@ body[data-deck="borderless-canvas"] .play-card {
 
   .action-bar {
     width: 100%;
-    max-width: 960px;
-    gap: 14px;
+    max-width: 1180px;
+    gap: 16px;
+    padding: 10px 18px;
   }
 
   .undo-btn {
-    width: 52px;
-    height: 52px;
+    width: 56px;
+    height: 56px;
   }
 
   /* On PC & Landscape Tablet, Flee is a crisp clickable button instead of a touch slider */
   .slide-flee {
-    height: 52px;
+    width: 240px;
+    height: 56px;
     cursor: pointer;
     background: linear-gradient(180deg, rgba(168, 120, 44, 0.26) 0%, rgba(34, 24, 18, 0.94) 100%);
     border: 1.5px solid rgba(234, 185, 92, 0.62);
@@ -8607,18 +8658,18 @@ body.graphics-mode .slide-chevrons span:nth-child(3) { animation-delay: 0.4s; }
 @media (min-width: 680px) and (orientation: portrait) {
   .map-menu-btn.portrait-menu-btn,
   .menu-dock-btn.portrait-menu-btn {
-    width: 64px;
-    height: 64px;
-    min-width: 64px;
-    min-height: 64px;
-    max-width: 64px;
-    max-height: 64px;
+    width: 68px;
+    height: 68px;
+    min-width: 68px;
+    min-height: 68px;
+    max-width: 68px;
+    max-height: 68px;
   }
 
   .portrait-menu-lv {
-    min-width: 22px;
-    height: 22px;
-    font-size: 11px;
+    min-width: 24px;
+    height: 24px;
+    font-size: 11.5px;
   }
 
   .popup-menu,
@@ -8637,27 +8688,41 @@ body.graphics-mode .slide-chevrons span:nth-child(3) { animation-delay: 0.4s; }
     height: 54px;
   }
 
+  .dock-pips .meta-pips {
+    gap: 10px;
+  }
+
   .dock-pips .enc-pip {
-    width: 11px;
-    height: 11px;
+    width: 13px;
+    height: 13px;
+  }
+
+  .slide-flee {
+    width: 268px;
+    height: 58px;
+  }
+
+  .slide-flee-label {
+    padding-left: 58px;
+    font-size: 13.5px;
   }
 }
 
 @media (min-width: 860px) and (min-height: 560px) and (orientation: landscape) {
   .map-menu-btn.portrait-menu-btn,
   .menu-dock-btn.portrait-menu-btn {
-    width: 60px;
-    height: 60px;
-    min-width: 60px;
-    min-height: 60px;
-    max-width: 60px;
-    max-height: 60px;
+    width: 64px;
+    height: 64px;
+    min-width: 64px;
+    min-height: 64px;
+    max-width: 64px;
+    max-height: 64px;
   }
 
   .portrait-menu-lv {
-    min-width: 22px;
-    height: 22px;
-    font-size: 11px;
+    min-width: 24px;
+    height: 24px;
+    font-size: 11.5px;
   }
 
   .popup-menu,
@@ -8676,8 +8741,12 @@ body.graphics-mode .slide-chevrons span:nth-child(3) { animation-delay: 0.4s; }
     height: 52px;
   }
 
+  .dock-pips .meta-pips {
+    gap: 10px;
+  }
+
   .dock-pips .enc-pip {
-    width: 11px;
-    height: 11px;
+    width: 13px;
+    height: 13px;
   }
 }

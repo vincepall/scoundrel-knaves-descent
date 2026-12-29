@@ -315,8 +315,9 @@ export function calculateRunXp(run) {
   const fallbackMonsterXp = (run.monstersSlain || 0) * 8;
   const baseMonsterXp = monsterXp > 0 ? monsterXp : fallbackMonsterXp;
   const clearBonus = run.status === 'won' ? 25 : 0;
-  const waveBonus = run.isEndless ? Math.max(0, (run.wave || 1) - 1) * 35 : 0;
-  const chapterMult = run.isChapter2 || (run.isEndless && (run.wave || 1) >= 2) ? 1.25 : 1;
+  const waveNum = Math.max(1, Number(run.waveNumber || run.wave || 1));
+  const waveBonus = run.isEndless ? Math.max(0, waveNum - 1) * 35 : 0;
+  const chapterMult = run.isChapter2 || (run.isEndless && waveNum >= 2) ? 1.25 : 1;
   const activeSkills = Array.isArray(run.activeSkills) ? run.activeSkills : [];
   const multi = isMulticlassSkills(activeSkills);
   const cutpurseMult =

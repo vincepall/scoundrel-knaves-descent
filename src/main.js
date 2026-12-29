@@ -1035,7 +1035,7 @@ function triggerBossEntrance(bossCard, run) {
       playerName,
       artSrc,
       power: bossCard.value,
-      wave: run.isEndless ? run.wave || 1 : null,
+      wave: run.isEndless ? run.waveNumber || run.wave || 1 : null,
       accent,
       passive,
       onChoose: (choiceIdx) => {
