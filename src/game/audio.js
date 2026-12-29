@@ -1289,6 +1289,13 @@ export const SOUNDTRACKS = [
   { id: 'belfry', name: 'The Weeping Belfry', tagline: 'Ch. 2 Special · Silver Bell Chimes & Choir' },
   { id: 'vault', name: 'Vault of the Forged Blade', tagline: 'Ch. 2 Special · Royal Anvil Hymn' },
   { id: 'citadel', name: 'Citadel of the First Deal', tagline: 'Ch. 2 Finale · Grand Eclipse Symphony' },
+  { id: 'opera', name: 'Velvet Opera', tagline: 'Ch. 3 · Gothic G Minor Ballroom Waltz' },
+  { id: 'mint', name: 'Clockwork Mint', tagline: 'Ch. 3 · Mechanical Brass & Celesta Gears' },
+  { id: 'mirror', name: 'Mirror Labyrinth', tagline: 'Ch. 3 · Crystalline Glass Harp & Echoes' },
+  { id: 'menagerie', name: 'Amber Menagerie', tagline: 'Ch. 3 · Primal Phrygian Drums & Flute' },
+  { id: 'conservatory', name: 'Sanguine Conservatory', tagline: 'Ch. 3 · Crimson Rose-Garden Harp & Cello' },
+  { id: 'cathedral', name: 'Cinder Cathedral', tagline: 'Ch. 3 · Solemn Ember Choir & Bells' },
+  { id: 'croupier', name: 'The Sovereign’s Table', tagline: 'Ch. 3 Finale · High-Stakes Croupier Duel' },
 ];
 
 export function getSoundtrackById(id) {

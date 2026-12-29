@@ -1,5 +1,5 @@
 // Offline-First Service Worker for Scroundrel (GitHub Pages subpath-safe)
-const CACHE_NAME = 'scroundrel-v173';
+const CACHE_NAME = 'scroundrel-v174';
 const ASSETS = [
   './',
   './index.html',
@@ -248,6 +248,13 @@ const ART_ASSETS = [
   './assets/audio/belfry.mp3',
   './assets/audio/vault.mp3',
   './assets/audio/citadel.mp3',
+  './assets/audio/opera.mp3',
+  './assets/audio/mint.mp3',
+  './assets/audio/mirror.mp3',
+  './assets/audio/menagerie.mp3',
+  './assets/audio/conservatory.mp3',
+  './assets/audio/cathedral.mp3',
+  './assets/audio/croupier.mp3',
 ];
 
 async function precacheArtInBackground() {
