@@ -184,6 +184,7 @@ const dom = {
   hudPanel: document.getElementById('hud-panel'),
   eventText: document.getElementById('event-text'),
   encounterMeta: document.getElementById('encounter-meta'),
+  bossAuraBanner: document.getElementById('boss-aura-banner'),
   roomStage: document.getElementById('room-stage'),
   bossEntrance: document.getElementById('boss-entrance'),
   slideFlee: document.getElementById('slide-flee'),
@@ -517,9 +518,20 @@ function renderGameTable() {
     activeBoonsCount > 0
       ? `<button type="button" class="meta-chip is-mod-btn" data-action="inspect-run-mods" title="View Active Shrine Boons">${iconSvg('sparkle', 'meta-ico')} ${activeBoonsCount}</button>`
       : '';
-  const bossPassiveChipHtml = activeBossPassive
-    ? `<button type="button" class="meta-chip is-boss-passive" data-action="inspect-run-mods" title="${esc(activeBossPassive.name)}: ${esc(activeBossPassive.summary)}">${iconSvg('crown', 'meta-ico')}</button>`
-    : '';
+  if (dom.bossAuraBanner) {
+    if (activeBossPassive) {
+      dom.bossAuraBanner.hidden = false;
+      dom.bossAuraBanner.innerHTML = `
+        <span class="boss-aura-tag">${iconSvg('crown', 'meta-ico')} ${esc(activeBossPassive.name)}</span>
+        <span class="boss-aura-text">${esc(activeBossPassive.summary)}</span>
+      `;
+      dom.bossAuraBanner.onclick = () => openRunModifiersModal(run);
+    } else {
+      dom.bossAuraBanner.hidden = true;
+      dom.bossAuraBanner.innerHTML = '';
+      dom.bossAuraBanner.onclick = null;
+    }
+  }
   const deckTrackerOn = appState.profile.deckTrackerEnabled !== false;
   const deckChipTag = deckTrackerOn ? 'button' : 'span';
   const deckChipAttrs = deckTrackerOn
@@ -532,7 +544,6 @@ function renderGameTable() {
 
   dom.encounterMeta.innerHTML = run.isEndless
     ? `
-      ${bossPassiveChipHtml}
       ${activeModChipHtml}
       ${gamblerPeekHtml}
       <span class="meta-chip endless-score-chip">${iconSvg('trophy', 'meta-ico')} ${Number(run.score || 0).toLocaleString()}</span>
@@ -540,7 +551,6 @@ function renderGameTable() {
       <${deckChipTag} ${deckChipAttrs} id="deck-stack-chip">${iconSvg('infinity', 'meta-ico')} W${run.waveNumber || 1}</${deckChipTag}>
     `
     : `
-      ${bossPassiveChipHtml}
       ${activeModChipHtml}
       ${gamblerPeekHtml}
       <button type="button" class="meta-chip is-deck-btn" data-action="inspect-journal" title="Open Dungeon Journal">Enc ${run.roomNumber}</button>

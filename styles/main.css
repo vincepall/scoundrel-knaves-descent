@@ -736,7 +736,7 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: 5px;
   background: rgba(234, 185, 92, 0.14);
   border: 1px solid rgba(234, 185, 92, 0.4);
   color: #ffe4a3;
@@ -2552,7 +2552,7 @@ body[data-deck="borderless-canvas"] .play-card {
   align-items: center;
   gap: 5px;
   padding: 5px 10px;
-  border-radius: 9px;
+  border-radius: 6px;
   border: 1px solid rgba(234, 185, 92, 0.48);
   background: linear-gradient(180deg, rgba(44, 32, 18, 0.92), rgba(20, 14, 10, 0.96));
   box-shadow: inset 0 1px 0 rgba(255, 232, 168, 0.18), 0 2px 6px rgba(0, 0, 0, 0.45);
@@ -4608,7 +4608,8 @@ body[data-deck="borderless-canvas"] .play-card {
     padding: 5px 12px;
   }
 
-  .event-strip {
+  .event-strip,
+  .boss-aura-banner {
     width: 100%;
     max-width: 1180px;
     padding: 9px 18px;
@@ -4908,7 +4909,7 @@ body[data-deck="borderless-canvas"] .play-card {
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: 5px;
   background: rgba(14, 10, 18, 0.84);
   border: 1px solid rgba(234, 185, 92, 0.32);
   color: #b7a996;
@@ -4928,7 +4929,7 @@ body[data-deck="borderless-canvas"] .play-card {
   z-index: 10;
   white-space: nowrap;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: 5px;
   background: rgba(14, 12, 24, 0.86);
   border: 1px solid rgba(180, 152, 255, 0.45);
   color: #e6d8ff;
@@ -6266,7 +6267,7 @@ body[data-deck="borderless-canvas"] .play-card {
   align-items: center;
   gap: 5px;
   padding: 6px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1px solid rgba(234, 185, 92, 0.55);
   background: linear-gradient(180deg, rgba(36, 25, 22, 0.94), rgba(16, 11, 16, 0.96));
   color: #f6e3be;
@@ -6778,7 +6779,7 @@ body[data-deck="borderless-canvas"] .play-card {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: 5px;
   border: 1px solid transparent;
 }
 
@@ -7529,7 +7530,7 @@ body.battery-saver .boss-cine-overlay {
 
 .knave-lv-pill {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 5px;
   border: 1px solid rgba(234, 185, 92, 0.52);
   background: rgba(234, 185, 92, 0.14);
   color: #f6ce78;
@@ -7586,7 +7587,7 @@ body.battery-saver .boss-cine-overlay {
   align-items: center;
   gap: 5px;
   padding: 5px 9px;
-  border-radius: 8px;
+  border-radius: 5px;
   font-size: 12px;
   font-weight: 700;
 }
@@ -7785,7 +7786,7 @@ body.battery-saver .boss-cine-overlay {
   font-style: normal;
   font-size: 10px;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: 5px;
   background: rgba(234, 185, 92, 0.22);
   color: #ffe3a3;
 }
@@ -7845,7 +7846,7 @@ body.battery-saver .boss-cine-overlay {
 
 .st-sp-pill {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 5px;
   background: rgba(255, 255, 255, 0.08);
   color: #cbbba2;
   font-size: 10.5px;
@@ -7929,7 +7930,7 @@ body.battery-saver .boss-cine-overlay {
   left: 50%;
   transform: translateX(-50%);
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: linear-gradient(180deg, #322414, #16100a);
   border: 1px solid rgba(234, 185, 92, 0.78);
   color: #ffe3a3;
@@ -7963,7 +7964,7 @@ body.battery-saver .boss-cine-overlay {
 .st-branch-head {
   margin-bottom: 6px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 5px;
   border: 1px solid color-mix(in srgb, var(--branch-accent, #eab95c) 52%, transparent);
   background: color-mix(in srgb, var(--branch-accent, #eab95c) 14%, rgba(12, 9, 18, 0.9));
 }
@@ -8749,4 +8750,57 @@ body.graphics-mode .slide-chevrons span:nth-child(3) { animation-delay: 0.4s; }
     width: 13px;
     height: 13px;
   }
+}
+
+/* Dedicated Boss Aura Banner (matches .event-strip forged-iron aesthetic — zero pill shape) */
+.boss-aura-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(46, 16, 26, 0.92), rgba(20, 10, 18, 0.96));
+  border: 1px solid rgba(242, 114, 134, 0.48);
+  box-shadow: inset 0 1px 0 rgba(255, 190, 200, 0.14), 0 4px 12px rgba(0, 0, 0, 0.45);
+  color: #ffe2e7;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, filter 0.15s ease;
+}
+
+.boss-aura-banner[hidden] {
+  display: none;
+}
+
+.boss-aura-banner:hover {
+  border-color: rgba(255, 155, 170, 0.78);
+  filter: brightness(1.06);
+}
+
+.boss-aura-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #ff9eb0;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.boss-aura-text {
+  flex: 1;
+  min-width: 0;
+  color: #f5dde2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
