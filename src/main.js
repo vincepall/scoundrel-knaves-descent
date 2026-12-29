@@ -2961,20 +2961,20 @@ function openPinnedJournalsModal(onBackToVesper = null) {
   openModal('pinned-journals', 'Vesper’s Pinned Chronicles', render);
 }
 
-function openDeckBreakdownModal(run) {
+function buildDeckBreakdownHtml(run) {
   const b = getDeckBreakdown(run);
   const onTable = (run.room || []).filter(Boolean).length;
-  openModal('deck-breakdown', 'Draw Pile Remaining', () => {
-    dom.modalBody.innerHTML = `
-      <p class="daily-hint" style="margin:0 0 10px;">Unseen cards still in the Draw Pile (order stays hidden). You can disable this tracker in <strong>Settings</strong>.</p>
-      <div class="career-grid">
+  return `
+    <div class="rule-block" style="margin-bottom:10px;">
+      <h3>${iconSvg('cards', 'inline-ico')} Draw Pile (${b.total} left · ${onTable} on table)</h3>
+      <div class="career-grid" style="margin-top:8px;">
         <div class="career-stat-box"><strong>${b.monsters}</strong><span>Monsters (♠/♣)</span></div>
         <div class="career-stat-box"><strong>${b.weapons}</strong><span>Weapons (♦)</span></div>
         <div class="career-stat-box"><strong>${b.potions}</strong><span>Potions (♥)</span></div>
         <div class="career-stat-box"><strong>${b.shrines}</strong><span>Shrines (✦)</span></div>
       </div>
-      <div class="rule-block" style="margin-top:10px; text-align:center;">
-        <strong>${b.total}</strong> in Draw Pile · <strong>${onTable}</strong> on table<br />${
+      <div style="margin-top:8px; text-align:center; font-size:12px;">
+        ${
           b.bossInDeck
             ? '<span style="color:#ff9ba8;">Dungeon Boss still lurks below!</span>'
             : run.boss && !run.bossDefeated
@@ -2982,13 +2982,13 @@ function openDeckBreakdownModal(run) {
             : '<span style="color:#8cf0be;">No Boss remaining in deck.</span>'
         }
       </div>
-    `;
-  });
+    </div>
+  `;
 }
 
-function openRunModifiersModal(run) {
-  const arch = getArchetypeById(run.archetypeId);
+function buildRunModifiersHtml(run) {
   const bossPassive = getActiveRoomBossPassive(run);
+  const isMulti = isMulticlassState(run);
   const blocks = [];
   if (bossPassive) {
     blocks.push(`
@@ -3018,7 +3018,7 @@ function openRunModifiersModal(run) {
       .join('');
     blocks.push(`
       <div class="rule-block" style="border-color:rgba(234,185,92,0.5);">
-        <h3 style="color:#f3c969;">${iconSvg('sparkle', 'inline-ico')} Active Shrine Boons (${run.activeBoons.length})</h3>
+        <h3 style="color:#f3c969;">${iconSvg('sparkle', 'inline-ico')} Active Shrine Boons (${run.activeBoons.length}/3)</h3>
         <ul style="margin:4px 0 0 16px; padding:0; display:flex; flex-direction:column; gap:4px; font-size:12.5px;">${boonLines}</ul>
       </div>
     `);
@@ -3038,13 +3038,17 @@ function openRunModifiersModal(run) {
   if (activeSkills.length > 0) {
     blocks.push(`
       <div class="rule-block">
-        <h3>${iconSvg('sparkle', 'inline-ico')} ${run.dailySundayShowcase ? 'Sunday Skill Showcase' : `Active Knave Skills (${activeSkills.length})`}</h3>
+        <h3>${iconSvg('sparkle', 'inline-ico')} ${
+          run.dailySundayShowcase
+            ? 'Sunday Skill Showcase'
+            : `Active Knave Skills (${activeSkills.length})${isMulti ? ' · Split Focus' : ''}`
+        }</h3>
         ${activeSkills
           .map(
             (sk) => `
               <div style="margin-top:6px;">
                 <strong style="color:#fff2d6;">${esc(sk.name)}</strong>
-                <p style="color:#9be8b8; margin:2px 0;">+ ${esc(sk.pro)}</p>
+                <p style="color:#9be8b8; margin:2px 0;">+ ${esc(isMulti && sk.multiPro ? sk.multiPro : sk.pro)}</p>
                 <p style="color:#e8a4ad; margin:0;">− ${esc(sk.con)}</p>
               </div>
             `
@@ -3060,8 +3064,19 @@ function openRunModifiersModal(run) {
       </div>
     `);
   }
-  openModal('run-mods', 'Active Run Rules', () => {
-    dom.modalBody.innerHTML = blocks.join('');
+  return blocks.join('');
+}
+
+function openDeckBreakdownModal(run) {
+  openModal('deck-breakdown', 'Draw Pile & Active Rules', () => {
+    dom.modalBody.innerHTML = `${buildDeckBreakdownHtml(run)}${buildRunModifiersHtml(run)}`;
+  });
+}
+
+function openRunModifiersModal(run) {
+  const showDeck = appState.profile.deckTrackerEnabled !== false && !run.isTutorial;
+  openModal('run-mods', showDeck ? 'Active Rules & Draw Pile' : 'Active Run Rules', () => {
+    dom.modalBody.innerHTML = `${buildRunModifiersHtml(run)}${showDeck ? buildDeckBreakdownHtml(run) : ''}`;
   });
 }
 
