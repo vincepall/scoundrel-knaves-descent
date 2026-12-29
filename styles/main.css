@@ -9080,6 +9080,26 @@ body.graphics-mode .slide-chevrons span:nth-child(3) { animation-delay: 0.4s; }
   color: #9e9386;
 }
 
+/* Smooth auto-scroll for overflowing card title ribbons (e.g., long Boss names) */
+.card-top-name.is-scrolling {
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 91%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 91%, transparent 100%);
+}
+
+.card-top-name-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.card-top-name.is-scrolling .card-top-name-inner {
+  padding-right: 10px;
+  animation: eventTicker var(--ticker-dur, 6s) ease-in-out infinite;
+}
+
 /* Smooth auto-scroll ticker for long HUD weapon names when overflowing */
 .weapon-name-full.is-scrolling {
   text-overflow: clip;

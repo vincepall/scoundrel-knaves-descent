@@ -698,12 +698,13 @@ function renderGameTable() {
       const curMax = getWeaponMaxTarget(run.weapon, run.archetypeId, run);
       const carryoverCls = run.carryoverCardId === card.id ? 'is-carryover' : '';
 
+      const effectiveHp = run.hp + Math.max(0, run.overhealShield || 0);
       let wepMain = 'No Blade';
       let wepSub = 'Equip ♦';
       let wepClass = 'is-locked';
       let wepLethal = false;
       if (canUseWep) {
-        wepLethal = wepDmg >= run.hp;
+        wepLethal = wepDmg >= effectiveHp;
         wepMain = wepDmg === 0 ? 'Safe' : `-${wepDmg} HP`;
         wepSub = wepLethal ? 'Lethal' : `MAX→${nextMax}`;
         wepClass = wepLethal ? 'is-lethal' : wepDmg === 0 ? 'is-safe' : 'is-armed';
@@ -712,7 +713,7 @@ function renderGameTable() {
         wepSub = 'Too Strong';
       }
 
-      const bareLethal = bareDmg >= run.hp;
+      const bareLethal = bareDmg >= effectiveHp;
       const bareMain = bareDmg === 0 ? 'Safe' : `-${bareDmg} HP`;
       const bareSub = bareLethal ? 'Lethal' : run.weapon ? 'Keep MAX' : 'Barehand';
       const pulseWep = isTutCard && coach.highlightAction === 'weapon';
@@ -738,7 +739,7 @@ function renderGameTable() {
               ${getSuitSvg(card.suit)}
             </div>
             <div class="card-top-name ${rarityNameCls}" title="${esc(cardName)}">
-              ${rarityTag}${esc(cardName)}
+              <span class="card-top-name-inner">${rarityTag}${esc(cardName)}</span>
             </div>
           </div>
 
@@ -854,7 +855,7 @@ function renderGameTable() {
               <span class="card-power-num">${esc(displayRank)}</span>
               ${getSuitSvg(card.suit)}
             </div>
-            <div class="card-top-name" title="${esc(cardName)}">${esc(cardName)}</div>
+            <div class="card-top-name" title="${esc(cardName)}"><span class="card-top-name-inner">${esc(cardName)}</span></div>
           </div>
 
           <div class="card-bottom-banner">
@@ -866,6 +867,21 @@ function renderGameTable() {
   }
 
   dom.roomStage.innerHTML = slotsHtml.join('');
+
+  // Auto-scroll any overflowing card title ribbon (e.g., long Boss names like "The Bell-Toller Seraph")
+  requestAnimationFrame(() => {
+    dom.roomStage.querySelectorAll('.card-top-name').forEach((wrap) => {
+      const inner = wrap.querySelector('.card-top-name-inner');
+      if (!inner) return;
+      wrap.classList.remove('is-scrolling');
+      const overflow = inner.scrollWidth - wrap.clientWidth;
+      if (overflow > 3) {
+        wrap.style.setProperty('--ticker-dist', `-${overflow + 8}px`);
+        wrap.style.setProperty('--ticker-dur', `${Math.max(4.6, Math.min(10, 2.8 + overflow / 26)).toFixed(2)}s`);
+        wrap.classList.add('is-scrolling');
+      }
+    });
+  });
   preloadUpcomingCards(run);
 
   let suppressCardClickUntil = 0;
