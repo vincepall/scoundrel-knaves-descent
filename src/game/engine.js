@@ -955,9 +955,9 @@ export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
     const weaponAtk = Math.max(0, state.weapon.card.value + oilBonus + heavyBonus + draughtPen);
     return Math.max(0, effPower + overflowPen - weaponAtk);
   }
-  const brawlerBlock = state.archetypeId === 'brawler' || hasSkill(state, 'iron-knuckles') ? 3 : 0;
+  const brawlerBlock = hasSkill(state, 'iron-knuckles') ? 4 : state.archetypeId === 'brawler' ? 3 : 0;
   const boonBlock = hasBoon(state, 'boon-iron-knuckles') ? 2 : 0;
-  const totalBareBlock = Math.min(4, brawlerBlock + boonBlock);
+  const totalBareBlock = Math.min(5, brawlerBlock + boonBlock);
   const sleightPen = hasSkill(state, 'sleight-of-hand') && (state.barehandedThisRoom || 0) === 0 ? 2 : 0;
   const dailyPen = state.dailyModifier?.barehandedPenalty || 0;
   const bossPassive = monsterCard.isBoss ? getActiveRoomBossPassive(state) : null;
@@ -1016,7 +1016,7 @@ export function resolveCard(state, cardId, options = {}) {
     if (hasSkill(next, 'iron-knuckles')) {
       next.discard.push(card);
       const prevHp = next.hp;
-      next.hp = Math.min(next.maxHp, next.hp + 1);
+      next.hp = Math.min(next.maxHp, next.hp + 2);
       deltaHp = next.hp - prevHp;
       const wepLabel = getCardFlavorName(card);
       next.lastEvent = {
@@ -1260,9 +1260,9 @@ export function resolveCard(state, cardId, options = {}) {
         }
       }
     } else {
-      const brawlerBlock = next.archetypeId === 'brawler' || hasSkill(next, 'iron-knuckles') ? 3 : 0;
+      const brawlerBlock = hasSkill(next, 'iron-knuckles') ? 4 : next.archetypeId === 'brawler' ? 3 : 0;
       const boonBlock = hasBoon(next, 'boon-iron-knuckles') ? 2 : 0;
-      const totalBareBlock = Math.min(4, brawlerBlock + boonBlock);
+      const totalBareBlock = Math.min(5, brawlerBlock + boonBlock);
       const sleightPen = hasSkill(next, 'sleight-of-hand') && (next.barehandedThisRoom || 0) === 0 ? 2 : 0;
       const dailyPen = next.dailyModifier?.barehandedPenalty || 0;
       const bossBarePen = card.isBoss ? activeBossPassive?.barehandedBonusDmg || 0 : 0;

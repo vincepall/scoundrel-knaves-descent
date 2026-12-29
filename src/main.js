@@ -747,7 +747,7 @@ function renderGameTable() {
         const runSkills = !run.puristMode && (!run.isDailyDeal || run.dailyFeaturedSkill) ? run.activeSkills || [] : [];
         if (runSkills.includes('iron-knuckles')) {
           statTone = 'tone-heal';
-          statHtml = `${iconSvg('fist', 'badge-ico')} Shatter (+1 HP)`;
+          statHtml = `${iconSvg('fist', 'badge-ico')} Shatter (+2 HP)`;
         } else {
           const forgeBonus = runSkills.includes('bloodforged-edge') ? 2 : 0;
           const draughtPen = runSkills.includes('double-draught') ? -1 : 0;

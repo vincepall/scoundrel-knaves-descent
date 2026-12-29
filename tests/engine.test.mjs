@@ -638,14 +638,14 @@ test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree wor
   const heavyWorn = { card: { value: 6 }, slain: [{ value: 10 }] };
   assert.equal(getWeaponMaxTarget(heavyWorn, 'scoundrel', skRun), 8);
 
-  // Iron Knuckles disables weapon equipping (discards for +1 HP) & blocks 3 barehanded
+  // Iron Knuckles disables weapon equipping (shatters for +2 HP) & blocks 4 barehanded
   const bRun = createNewRun('whispering-crypt', 'BRAWL1', { activeSkills: ['iron-knuckles'] });
   assert.equal(bRun.weapon, null);
   bRun.hp = 18;
   bRun.room = [{ id: 'w7', suit: 'diamonds', value: 7, rank: '7', type: 'weapon' }, null, null, null];
   const shattered = resolveCard(bRun, 'w7');
   assert.equal(shattered.state.weapon, null);
-  assert.equal(shattered.state.hp, 19);
+  assert.equal(shattered.state.hp, 20);
 
   // Purist Mode disables all skills cleanly
   const pureRun = createNewRun('whispering-crypt', 'PURE1', {
@@ -667,11 +667,11 @@ test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree wor
   assert.ok(getProvisionCost(tonic, 10) > getProvisionCost(tonic, 2));
   assert.ok(getProvisionCost(tonic, 20) > getProvisionCost(tonic, 10));
 
-  // Anti-cheese: Iron Knuckles (-3) + Iron Guard (-2) caps at -4 barehanded damage reduction
+  // Anti-cheese: Iron Knuckles (-4) + Iron Guard (-2) caps at -5 barehanded damage reduction
   const capRun = createNewRun('whispering-crypt', 'CAP1', { activeSkills: ['iron-knuckles'] });
   capRun.activeBoons = ['boon-iron-knuckles'];
   const m9 = { id: 'm9', suit: 'spades', value: 9, rank: '9', type: 'monster' };
-  assert.equal(previewMonsterDamage(capRun, m9, false), 5); // 9 - 4 = 5 (not 9 - 5 = 4)
+  assert.equal(previewMonsterDamage(capRun, m9, false), 4); // 9 - 5 = 4 (not 9 - 6 = 3)
 
   // Anti-cheese: Sleight of Hand flee heal caps at 3x per dungeon
   const fleeRun = createNewRun('whispering-crypt', 'FLEE3', { activeSkills: ['sleight-of-hand'] });
