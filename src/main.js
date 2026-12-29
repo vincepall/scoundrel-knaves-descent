@@ -228,7 +228,7 @@ function applyCosmetics() {
   document.body.dataset.bg = validBg;
   document.body.dataset.hud = validHud;
   document.body.classList.toggle('battery-saver', Boolean(appState.profile.batterySaver));
-  fx.setBatterySaver(Boolean(appState.profile.batterySaver));
+  fx.setBatterySaver(Boolean(appState.profile.batterySaver) || !appState.profile.ambientEmbers);
   setAudioBatterySaver(Boolean(appState.profile.batterySaver));
   fx.setTheme(validBg);
   if (appState.menuOpen) renderPopupMenu();
@@ -2033,6 +2033,11 @@ function renderPopupMenu() {
         <span>Boss Cinematics</span>
         <span class="menu-pill ${appState.profile.bossCinematicsEnabled !== false ? 'is-on' : ''}">${appState.profile.bossCinematicsEnabled !== false ? 'On' : 'Banner'}</span>
       </button>
+      <button type="button" class="popup-item popup-toggle" data-menu="ambient-embers">
+        ${iconSvg('flame', 'menu-ico')}
+        <span>Ambient Embers</span>
+        <span class="menu-pill ${appState.profile.ambientEmbers ? 'is-on' : ''}">${appState.profile.ambientEmbers ? 'On' : 'Off'}</span>
+      </button>
       <button type="button" class="popup-item popup-toggle" data-menu="battery-saver">
         ${iconSvg('sparkle', 'menu-ico')}
         <span>Battery Saver</span>
@@ -2290,6 +2295,18 @@ function renderPopupMenu() {
           appState.profile.bossCinematicsEnabled
             ? 'Boss Entrance Cinematics enabled'
             : 'Boss Entrance set to compact banner only'
+        );
+        return;
+      }
+      if (action === 'ambient-embers') {
+        appState.profile.ambientEmbers = !appState.profile.ambientEmbers;
+        saveProfile(appState.profile);
+        applyCosmetics();
+        renderPopupMenu();
+        showToast(
+          appState.profile.ambientEmbers
+            ? 'Ambient Embers ON (floating backdrop particles)'
+            : 'Ambient Embers OFF (cooler battery · combat bursts stay ON)'
         );
         return;
       }
