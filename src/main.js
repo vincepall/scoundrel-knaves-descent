@@ -2041,9 +2041,9 @@ function renderPopupMenu() {
         <span class="menu-pill ${appState.profile.visualMode === 'graphics' ? 'is-on' : 'is-gold'}">${appState.profile.visualMode === 'graphics' ? 'Graphics' : 'Performance'}</span>
       </button>
       <div class="popup-divider"></div>
-      <button type="button" class="popup-item" data-menu="vesper">
+      <button type="button" class="popup-item" data-menu="vesper-identity">
         ${iconSvg('book', 'menu-ico')}
-        <span>Knave Name</span>
+        <span>Name &amp; Portrait</span>
         <span class="menu-pill is-gold">${esc((appState.profile.playerName || '').trim() || 'Knave')}</span>
       </button>
       <button type="button" class="popup-item" data-menu="backup">
@@ -2253,6 +2253,11 @@ function renderPopupMenu() {
       if (action === 'vesper') {
         setMenuOpen(false);
         openVesperModal(false);
+        return;
+      }
+      if (action === 'vesper-identity') {
+        setMenuOpen(false);
+        openVesperModal(false, true);
         return;
       }
       if (action === 'story') {
@@ -3362,32 +3367,36 @@ function openVesperModal(isFirstGreeting = false, startWithNameEditor = false) {
       visitSeed,
       isFirstGreeting,
       showNameEditor,
-      onStartTutorial: (name) => {
+      onStartTutorial: (name, portraitId) => {
         appState.profile.playerName = name;
+        if (portraitId) appState.profile.selectedPortrait = portraitId;
         appState.profile.vesperGreeted = true;
         appState.profile.tutorialPrompted = true;
         saveProfile(appState.profile);
+        updateDockPortraitButton();
         closeModal();
         showToast(name ? `Inked as ${name} — entering Proving Grounds!` : 'Entering Proving Grounds!');
         startNewDungeon('tutorial-grounds');
       },
-      onSaveName: (name) => {
+      onSaveName: (name, portraitId) => {
         appState.profile.playerName = name;
+        if (portraitId) appState.profile.selectedPortrait = portraitId;
         appState.profile.vesperGreeted = true;
         if (isFirstGreeting) {
           appState.profile.tutorialPrompted = true;
           appState.selectedDungeonId = 'whispering-crypt';
         }
         saveProfile(appState.profile);
+        updateDockPortraitButton();
+        renderCurrentView();
         if (showNameEditor && !isFirstGreeting) {
           showNameEditor = false;
-          showToast(name ? `Ledger updated to ${name}!` : 'Remaining nameless as Knave.');
+          showToast(name ? `Identity updated — ${name}!` : 'Portrait updated — remaining nameless as Knave.');
           render();
           return;
         }
         closeModal();
-        if (isFirstGreeting) renderCurrentView();
-        showToast(name ? `Inked in the Ledger as ${name}!` : 'Remaining nameless as Knave.');
+        showToast(name ? `Inked in the Ledger as ${name}!` : 'Likeness inked — remaining nameless as Knave.');
       },
       onOpenBoonVault: () => {
         openBoonVaultModal(() => openVesperModal(false, false));

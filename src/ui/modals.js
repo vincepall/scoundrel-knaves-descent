@@ -45,7 +45,7 @@ import {
   getPatronRank,
   getProvisionCost,
 } from '../data/boons.js';
-import { isShopUnlocked, getLevelProgress } from '../data/skills.js';
+import { isShopUnlocked, getLevelProgress, KNAVE_PORTRAITS, getKnavePortrait } from '../data/skills.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
 
@@ -1563,15 +1563,19 @@ export function renderVesperModal({
   const stage = getVesperQuestStage(profile);
   const currentName = (profile?.playerName || '').trim();
   const speakerLabel = currentName || 'Knave';
+  const currentPortrait = getKnavePortrait(profile?.selectedPortrait);
+  let chosenPortraitId = currentPortrait.id;
   const offerTutorial =
     isFirstGreeting && !profile?.tutorialCompleted && (profile?.dungeonsCleared || 0) === 0;
   const pinnedCount = Array.isArray(profile?.pinnedJournals) ? profile.pinnedJournals.length : 0;
   const goldBalance = Math.max(0, Number(profile?.gold || 0));
   const showInput = isFirstGreeting || showNameEditor;
   const speechText = offerTutorial
-    ? 'Another wakes at the Crossroads with a wax seal warm in their palm… Before you brave the vaults, let me guide your hand in the Proving Grounds—or descend straight into the Whispering Crypt to begin reclaiming the Five Seals. First, tell me your name before the ink dries.'
+    ? 'Another wakes at the Crossroads with a wax seal warm in their palm… Before you brave the vaults, let me guide your hand in the Proving Grounds—or descend straight into the Whispering Crypt to begin reclaiming the Five Seals. First, give me your name and likeness before the ink dries.'
     : isFirstGreeting
-    ? 'Another wakes in the Whispering Crypt with a wax seal warm in their palm… The Sovereign Deck tries to strip every delver of who they were. Tell me your name before the ink dries, so the Ledger remembers.'
+    ? 'Another wakes in the Whispering Crypt with a wax seal warm in their palm… The Sovereign Deck tries to strip every delver of who they were. Give me your name and likeness before the ink dries, so the Ledger remembers.'
+    : showNameEditor
+    ? 'A scoundrel wears many faces in the dark. Choose your likeness and tell me the name you want inked in the Sovereign Ledger.'
     : getVesperDynamicSpeech(profile, lastRun, visitSeed);
 
   const nameBlockHtml = showInput
@@ -1592,7 +1596,30 @@ export function renderVesperModal({
             ${iconSvg('dice', 'btn-ico')}
           </button>
         </div>
-        <div class="vesper-name-hint">Used in Boss Dialogues, Vesper’s Chronicles, and your Dungeon Journal.</div>
+        <div class="vesper-portrait-section">
+          <div class="vesper-portrait-header">
+            <span class="vesper-label">Your Likeness (Portrait)</span>
+            <span class="vesper-portrait-selected" data-vesper-portrait-name>${esc(currentPortrait.name)}</span>
+          </div>
+          <div class="vesper-portrait-grid" role="radiogroup" aria-label="Choose your Knave portrait">
+            ${KNAVE_PORTRAITS.map(
+              (p) => `
+              <button
+                type="button"
+                class="vesper-portrait-opt ${p.id === chosenPortraitId ? 'is-selected' : ''}"
+                data-vesper-portrait="${esc(p.id)}"
+                title="${esc(p.name)}"
+                aria-label="${esc(p.name)}"
+                aria-checked="${p.id === chosenPortraitId ? 'true' : 'false'}"
+                role="radio"
+              >
+                <img src="${esc(p.src)}" alt="${esc(p.name)}" loading="lazy" />
+              </button>
+            `
+            ).join('')}
+          </div>
+        </div>
+        <div class="vesper-name-hint">Used on your Character Medallion, Boss Dialogues, and Dungeon Journal.</div>
       </div>
     `
     : '';
@@ -1605,7 +1632,7 @@ export function renderVesperModal({
         <span class="boss-choice-body">
           <span class="boss-choice-speaker" data-vesper-speaker>${esc(speakerLabel)}:</span>
           <span class="vesper-choice-tag">[Tutorial]</span>
-          <span class="boss-choice-text">“Ink my name, Vesper—and show me the Proving Grounds first.”</span>
+          <span class="boss-choice-text">“Ink my name and likeness, Vesper—and show me the Proving Grounds first.”</span>
         </span>
       </button>
       <button type="button" class="boss-dialogue-choice" data-vesper="save">
@@ -1633,8 +1660,8 @@ export function renderVesperModal({
           <span class="boss-choice-speaker" data-vesper-speaker>${esc(speakerLabel)}:</span>
           <span class="boss-choice-text">“${
             isFirstGreeting
-              ? 'Ink my name in the Ledger, Vesper. I’ll reclaim the Five Seals.'
-              : 'That’s the name—ink it cleanly in the Ledger.'
+              ? 'Ink my name and likeness in the Ledger, Vesper. I’ll reclaim the Five Seals.'
+              : 'That’s my name and face—ink them cleanly in the Ledger.'
           }”</span>
         </span>
       </button>
@@ -1645,7 +1672,7 @@ export function renderVesperModal({
           <span class="boss-choice-text">“${
             isFirstGreeting
               ? 'Keep your ink, old man—a scoundrel works better nameless.'
-              : 'Never mind—leave my name as it stands.'
+              : 'Never mind—leave my name and portrait as they stand.'
           }”</span>
         </span>
       </button>
@@ -1721,8 +1748,8 @@ export function renderVesperModal({
         <span class="boss-choice-num">5.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
-          <span class="vesper-choice-tag">[Rename]</span>
-          <span class="boss-choice-text">“Ink a new name for me in the Ledger.”</span>
+          <span class="vesper-choice-tag">[Identity]</span>
+          <span class="boss-choice-text">“Update my name and portrait in the Ledger.”</span>
         </span>
       </button>
       <button type="button" class="boss-dialogue-choice" data-vesper="skip">
@@ -1782,6 +1809,21 @@ export function renderVesperModal({
   input?.addEventListener('input', syncSpeaker);
 
   const cleanName = (raw) => String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+  const portraitNameEl = bodyEl.querySelector('[data-vesper-portrait-name]');
+  bodyEl.querySelectorAll('[data-vesper-portrait]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const pid = btn.getAttribute('data-vesper-portrait');
+      if (!pid) return;
+      chosenPortraitId = pid;
+      const pObj = getKnavePortrait(pid);
+      if (portraitNameEl) portraitNameEl.textContent = pObj.name;
+      bodyEl.querySelectorAll('[data-vesper-portrait]').forEach((el) => {
+        const active = el.getAttribute('data-vesper-portrait') === pid;
+        el.classList.toggle('is-selected', active);
+        el.setAttribute('aria-checked', active ? 'true' : 'false');
+      });
+    });
+  });
 
   bodyEl.querySelector('[data-vesper="roll"]')?.addEventListener('click', () => {
     const pool = RANDOM_KNAVE_NAMES.filter((n) => n.toLowerCase() !== (input?.value || '').trim().toLowerCase());
@@ -1794,10 +1836,10 @@ export function renderVesperModal({
   });
 
   bodyEl.querySelector('[data-vesper="tutorial"]')?.addEventListener('click', () => {
-    if (onStartTutorial) onStartTutorial(cleanName(input?.value || ''));
+    if (onStartTutorial) onStartTutorial(cleanName(input?.value || ''), chosenPortraitId);
   });
   bodyEl.querySelector('[data-vesper="save"]')?.addEventListener('click', () => {
-    if (onSaveName) onSaveName(cleanName(input?.value || ''));
+    if (onSaveName) onSaveName(cleanName(input?.value || ''), chosenPortraitId);
   });
   bodyEl.querySelector('[data-vesper="boon-vault"]')?.addEventListener('click', () => {
     if (onOpenBoonVault) onOpenBoonVault();
@@ -1824,7 +1866,7 @@ export function renderVesperModal({
   input?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      if (onSaveName) onSaveName(cleanName(input.value));
+      if (onSaveName) onSaveName(cleanName(input.value), chosenPortraitId);
     }
   });
 }
