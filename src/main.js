@@ -960,7 +960,7 @@ function renderGameTable() {
 
 const isDesktopLayout = () =>
   typeof window !== 'undefined' &&
-  window.matchMedia('(min-width: 860px) and (min-height: 560px)').matches;
+  window.matchMedia('(min-width: 860px) and (min-height: 560px) and (orientation: landscape)').matches;
 
 function updateSlideFleeState(fleeAllowed, run) {
   const desktop = isDesktopLayout();
@@ -1223,7 +1223,7 @@ function wireSlideToFlee() {
     handleFlee();
   });
 
-  const mq = window.matchMedia('(min-width: 860px) and (min-height: 560px)');
+  const mq = window.matchMedia('(min-width: 860px) and (min-height: 560px) and (orientation: landscape)');
   mq.addEventListener?.('change', () => {
     if (appState.activeRun && appState.view === 'game') {
       updateSlideFleeState(canFlee(appState.activeRun), appState.activeRun);
