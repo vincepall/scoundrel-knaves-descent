@@ -4208,14 +4208,15 @@ body[data-deck="borderless-canvas"] .play-card {
 }
 
 /* ==================== TABLET PORTRAIT LAYOUT (iPad Mini / Air / Pro 12.9" Portrait) ==================== */
-/* Preserves the crisp 2x2 phone portrait structure while scaling up cards, portrait medallion, HUD, map & modals */
+/* Native full-bleed iPad Portrait app: flush top HUD, true 5:7 2x2 tarot cards, flush bottom dock */
 @media (min-width: 680px) and (orientation: portrait) {
   #app {
-    max-width: min(860px, 94vw);
-    padding: 16px 22px 22px;
-    border-left: 1px solid rgba(234, 185, 92, 0.24);
-    border-right: 1px solid rgba(234, 185, 92, 0.24);
-    box-shadow: 0 0 90px rgba(0, 0, 0, 0.85);
+    width: 100%;
+    max-width: none;
+    padding: var(--safe-top) 0 0;
+    border-left: none;
+    border-right: none;
+    box-shadow: none;
   }
 
   /* Larger Framed Player Portrait Medallion on Map & Dock */
@@ -4232,22 +4233,27 @@ body[data-deck="borderless-canvas"] .play-card {
   }
 
   .portrait-menu-lv {
-    min-width: 22px;
-    height: 22px;
+    min-width: 23px;
+    height: 23px;
     font-size: 11px;
     bottom: -3px;
     right: -3px;
   }
 
-  /* Roomier Map Top Banner & World Map */
+  /* Full-Bleed Map Banner & Generous Portrait Map */
   .map-view.active {
     gap: 14px;
-    padding: 0;
+    padding: 0 0 calc(14px + var(--safe-bottom));
   }
 
   .map-banner {
-    padding: 12px 18px;
-    gap: 14px;
+    width: 100%;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    padding: 12px 24px;
+    gap: 16px;
   }
 
   .banner-stat strong {
@@ -4256,6 +4262,11 @@ body[data-deck="borderless-canvas"] .play-card {
 
   .banner-stat span {
     font-size: 11px;
+  }
+
+  .map-canvas-wrap {
+    width: min(820px, 94vw);
+    margin: 0 auto;
   }
 
   .map-vesper-btn {
@@ -4279,6 +4290,8 @@ body[data-deck="borderless-canvas"] .play-card {
   }
 
   .dungeon-detail-card {
+    width: min(820px, 94vw);
+    margin: 0 auto;
     padding: 20px 24px;
     gap: 12px;
   }
@@ -4305,19 +4318,35 @@ body[data-deck="borderless-canvas"] .play-card {
     font-size: 16px;
   }
 
-  /* Spacious 2x2 Portrait Dungeon Tabletop */
+  /* Native Full-Bleed Portrait Dungeon Tabletop */
   .game-view {
     padding: 0;
-    gap: 12px;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
   }
 
+  /* Crisp Full-Bleed Forged-Iron Top HUD (no stretched phone bitmap!) */
   .hud-panel {
-    padding: 20px 44px;
-    min-height: 114px;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 14px 28px;
+    min-height: auto;
+    border-radius: 0;
+    background-image: linear-gradient(180deg, rgba(28, 21, 36, 0.97) 0%, rgba(12, 9, 18, 0.99) 100%);
+    border-bottom: 1.5px solid rgba(234, 185, 92, 0.52);
+    box-shadow: inset 0 -1px 0 rgba(255, 232, 168, 0.14), 0 8px 24px rgba(0, 0, 0, 0.65);
+  }
+
+  .hud-panel > * {
+    max-width: 780px;
+    margin-left: auto;
+    margin-right: auto;
   }
 
   .hp-value {
-    font-size: 25px;
+    font-size: 24px;
   }
 
   .hp-label,
@@ -4326,86 +4355,116 @@ body[data-deck="borderless-canvas"] .play-card {
   }
 
   .weapon-name-bar {
-    font-size: 16.5px;
+    font-size: 16px;
   }
 
   .weapon-stat-pill,
   .weapon-max-pill {
-    font-size: 14.5px;
+    font-size: 14px;
     padding: 5px 12px;
   }
 
-  .event-strip {
-    padding: 10px 16px;
-    font-size: 14px;
+  .event-strip,
+  .boss-aura-banner {
+    width: min(780px, 92vw);
+    padding: 9px 16px;
+    font-size: 13.5px;
   }
 
+  /* True 5:7 Tarot Card Proportions in 2x2 Grid (zero stretching/warping!) */
   .room-stage {
+    width: min(740px, 92vw);
+    flex: 1;
+    min-height: 0;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    align-content: center;
+    justify-items: center;
     gap: 18px;
-    padding: 4px 2px;
+    padding: 6px 0;
+  }
+
+  .play-card {
+    width: 100%;
+    max-width: 340px;
+    aspect-ratio: 5 / 7;
+    height: auto;
+    max-height: calc((100dvh - 300px) / 2);
   }
 
   .card-power-num {
-    font-size: 26px;
+    font-size: 25px;
   }
 
   .suit-svg {
-    width: 19px;
-    height: 19px;
+    width: 18px;
+    height: 18px;
   }
 
   .card-type-ribbon {
-    font-size: 13.5px;
-    padding: 5px 12px;
-    border-radius: 7px;
+    font-size: 13px;
+    padding: 4px 11px;
+    border-radius: 6px;
   }
 
   .card-bottom-banner {
-    margin: 0 10px 10px;
-    padding: 9px 12px;
+    margin: 0 9px 9px;
+    padding: 8px 11px;
   }
 
   .card-stat-line {
-    font-size: 15px;
+    font-size: 14px;
     gap: 6px;
   }
 
   .card-act-btn {
-    padding: 10px 8px;
+    padding: 9px 6px;
   }
 
   .card-act-main {
-    font-size: 15px;
+    font-size: 14px;
   }
 
   .card-act-sub {
-    font-size: 11px;
+    font-size: 10.5px;
   }
 
+  /* Full-Bleed Native Bottom Dock Pinned FLUSH to Viewport Bottom */
   .action-bar {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    padding: 12px 24px calc(14px + var(--safe-bottom));
+  }
+
+  .action-bar .table-controls {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
     gap: 14px;
-    padding: 10px 16px;
   }
 
   .undo-btn {
-    width: 58px;
-    height: 58px;
+    width: 56px;
+    height: 56px;
   }
 
   .slide-flee {
-    width: 268px;
-    height: 58px;
+    width: 264px;
+    height: 56px;
   }
 
   .slide-flee-thumb {
-    width: 48px;
-    height: 48px;
+    width: 46px;
+    height: 46px;
   }
 
   .slide-flee-label {
-    padding-left: 58px;
+    padding-left: 56px;
     font-size: 13.5px;
   }
 
@@ -4480,14 +4539,15 @@ body[data-deck="borderless-canvas"] .play-card {
   }
 }
 
-/* ==================== PC / IPAD LANDSCAPE WIDESCREEN TABLETOP LAYOUT ==================== */
+/* ==================== PC / IPAD LANDSCAPE NATIVE WIDESCREEN TABLETOP LAYOUT ==================== */
 @media (min-width: 860px) and (min-height: 560px) and (orientation: landscape) {
   #app {
-    max-width: 1320px;
+    width: 100%;
+    max-width: none;
     border-left: none;
     border-right: none;
     box-shadow: none;
-    padding: 16px 28px 20px;
+    padding: var(--safe-top) 0 0;
   }
 
   /* Larger Framed Player Portrait Medallion on Map & Dock */
@@ -4511,18 +4571,22 @@ body[data-deck="borderless-canvas"] .play-card {
     right: -3px;
   }
 
-  /* Side-by-Side Realm Map + Dungeon Detail Plaque */
+  /* Full-Bleed Top Banner + Centered Side-by-Side Map & Briefing */
   .map-view.active {
     display: grid;
-    grid-template-columns: minmax(0, 1.42fr) minmax(380px, 0.95fr);
+    grid-template-columns: minmax(0, 1.38fr) minmax(380px, 0.92fr);
     grid-template-rows: auto 1fr;
     gap: 16px 26px;
-    padding: 0;
+    padding: 0 0 calc(16px + var(--safe-bottom));
   }
 
   .map-banner {
     grid-column: 1 / -1;
-    padding: 12px 22px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    padding: 12px 28px;
     gap: 18px;
   }
 
@@ -4537,6 +4601,7 @@ body[data-deck="borderless-canvas"] .play-card {
   .map-canvas-wrap {
     height: 100%;
     min-height: 0;
+    margin-left: 28px;
     max-height: calc(100dvh - 122px);
   }
 
@@ -4557,6 +4622,7 @@ body[data-deck="borderless-canvas"] .play-card {
 
   .dungeon-detail-card {
     align-self: center;
+    margin-right: 28px;
     padding: 24px 26px;
     gap: 14px;
   }
@@ -4575,18 +4641,31 @@ body[data-deck="borderless-canvas"] .play-card {
     font-size: 15.5px;
   }
 
-  /* Spacious 4-Card Horizontal Tabletop Showcase on iPad Landscape & PC */
+  /* Native Full-Bleed Landscape Dungeon Tabletop */
   .game-view {
     padding: 0;
-    gap: 14px;
+    gap: 12px;
     align-items: center;
+    justify-content: space-between;
   }
 
+  /* Crisp Full-Bleed Forged-Iron Top HUD (zero stretched phone bitmap!) */
   .hud-panel {
     width: 100%;
-    max-width: 1180px;
-    padding: 20px 52px;
-    min-height: 112px;
+    max-width: none;
+    margin: 0;
+    padding: 14px 32px;
+    min-height: auto;
+    border-radius: 0;
+    background-image: linear-gradient(180deg, rgba(28, 21, 36, 0.97) 0%, rgba(12, 9, 18, 0.99) 100%);
+    border-bottom: 1.5px solid rgba(234, 185, 92, 0.52);
+    box-shadow: inset 0 -1px 0 rgba(255, 232, 168, 0.14), 0 8px 24px rgba(0, 0, 0, 0.65);
+  }
+
+  .hud-panel > * {
+    max-width: 1220px;
+    margin-left: auto;
+    margin-right: auto;
   }
 
   .hp-value {
@@ -4599,74 +4678,79 @@ body[data-deck="borderless-canvas"] .play-card {
   }
 
   .weapon-name-bar {
-    font-size: 16.5px;
+    font-size: 16px;
   }
 
   .weapon-stat-pill,
   .weapon-max-pill {
-    font-size: 14.5px;
+    font-size: 14px;
     padding: 5px 12px;
   }
 
   .event-strip,
   .boss-aura-banner {
-    width: 100%;
-    max-width: 1180px;
+    width: min(1220px, 94vw);
     padding: 9px 18px;
-    font-size: 14px;
+    font-size: 13.5px;
   }
 
+  /* True 5:7 Tarot Card Proportions in 4-Across Row (NEVER stretched or warped!) */
   .room-stage {
-    width: 100%;
-    max-width: 1260px;
-    height: 100%;
-    max-height: clamp(440px, 62dvh, 640px);
-    margin: auto 0;
+    width: min(1220px, 94vw);
+    flex: 1;
+    min-height: 0;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-rows: 1fr;
-    gap: 20px;
-    padding: 6px 4px;
-  }
-
-  .card-power-num {
-    font-size: 24px;
-  }
-
-  .suit-svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .card-type-ribbon {
-    font-size: 13px;
-    padding: 5px 11px;
-    border-radius: 7px;
-  }
-
-  .card-bottom-banner {
-    margin: 0 9px 9px;
-    padding: 9px 10px;
-  }
-
-  .card-stat-line {
-    font-size: 14.5px;
-    gap: 6px;
-  }
-
-  .card-act-btn {
-    padding: 10px 6px;
-  }
-
-  .card-act-main {
-    font-size: 14.5px;
-  }
-
-  .card-act-sub {
-    font-size: 10.5px;
+    grid-template-rows: auto;
+    align-content: center;
+    justify-items: center;
+    gap: 22px;
+    padding: 8px 0;
   }
 
   .play-card {
+    width: 100%;
+    max-width: 295px;
+    aspect-ratio: 5 / 7;
+    height: auto;
+    max-height: calc(100dvh - 280px);
     transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
+  }
+
+  .card-power-num {
+    font-size: 23px;
+  }
+
+  .suit-svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .card-type-ribbon {
+    font-size: 12.5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+
+  .card-bottom-banner {
+    margin: 0 8px 8px;
+    padding: 8px 10px;
+  }
+
+  .card-stat-line {
+    font-size: 13.5px;
+    gap: 5px;
+  }
+
+  .card-act-btn {
+    padding: 9px 6px;
+  }
+
+  .card-act-main {
+    font-size: 13.5px;
+  }
+
+  .card-act-sub {
+    font-size: 10px;
   }
 
   .play-card:hover {
@@ -4675,22 +4759,34 @@ body[data-deck="borderless-canvas"] .play-card {
     z-index: 4;
   }
 
+  /* Full-Bleed Native Bottom Dock Pinned FLUSH to Viewport Bottom */
   .action-bar {
     width: 100%;
-    max-width: 1180px;
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    padding: 12px 32px calc(14px + var(--safe-bottom));
+  }
+
+  .action-bar .table-controls {
+    width: 100%;
+    max-width: 1220px;
+    margin: 0 auto;
     gap: 16px;
-    padding: 10px 18px;
   }
 
   .undo-btn {
-    width: 56px;
-    height: 56px;
+    width: 54px;
+    height: 54px;
   }
 
   /* On PC & Landscape Tablet, Flee is a crisp clickable button instead of a touch slider */
   .slide-flee {
     width: 240px;
-    height: 56px;
+    height: 54px;
     cursor: pointer;
     background: linear-gradient(180deg, rgba(168, 120, 44, 0.26) 0%, rgba(34, 24, 18, 0.94) 100%);
     border: 1.5px solid rgba(234, 185, 92, 0.62);
