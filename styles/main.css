@@ -8977,12 +8977,30 @@ body.graphics-mode .slide-chevrons span:nth-child(3) { animation-delay: 0.4s; }
 }
 
 .boss-aura-text {
+  position: relative;
   flex: 1;
   min-width: 0;
   color: #f5dde2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.boss-aura-text.is-scrolling {
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 93%, transparent 100%);
+}
+
+.boss-aura-text-inner {
+  display: inline-block;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.boss-aura-text.is-scrolling .boss-aura-text-inner {
+  padding-right: 12px;
+  animation: eventTicker var(--ticker-dur, 7.5s) ease-in-out infinite;
 }
 
 /* Smooth auto-scroll ticker for long HUD weapon names when overflowing */

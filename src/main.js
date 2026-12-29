@@ -523,9 +523,22 @@ function renderGameTable() {
       dom.bossAuraBanner.hidden = false;
       dom.bossAuraBanner.innerHTML = `
         <span class="boss-aura-tag">${iconSvg('crown', 'meta-ico')} ${esc(activeBossPassive.name)}</span>
-        <span class="boss-aura-text">${esc(activeBossPassive.summary)}</span>
+        <span class="boss-aura-text"><span class="boss-aura-text-inner">${esc(activeBossPassive.summary)}</span></span>
       `;
       dom.bossAuraBanner.onclick = () => openRunModifiersModal(run);
+      const auraWrap = dom.bossAuraBanner.querySelector('.boss-aura-text');
+      const auraInner = auraWrap?.querySelector('.boss-aura-text-inner');
+      if (auraWrap && auraInner) {
+        auraWrap.classList.remove('is-scrolling');
+        requestAnimationFrame(() => {
+          const overflow = auraInner.scrollWidth - auraWrap.clientWidth;
+          if (overflow > 3) {
+            auraWrap.style.setProperty('--ticker-dist', `-${overflow + 10}px`);
+            auraWrap.style.setProperty('--ticker-dur', `${Math.max(5.5, Math.min(12, 3.6 + overflow / 30)).toFixed(2)}s`);
+            auraWrap.classList.add('is-scrolling');
+          }
+        });
+      }
     } else {
       dom.bossAuraBanner.hidden = true;
       dom.bossAuraBanner.innerHTML = '';
