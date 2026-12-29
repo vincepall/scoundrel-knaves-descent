@@ -991,10 +991,22 @@ const isDesktopLayout = () =>
 
 function updateSlideFleeState(fleeAllowed, run) {
   const desktop = isDesktopLayout();
+  const isShadowstepReady = Boolean(
+    fleeAllowed &&
+      run.fledLastRoom &&
+      !run.puristMode &&
+      Array.isArray(run.activeBoons) &&
+      run.activeBoons.includes('boon-shadowstep') &&
+      !run.shadowstepUsed
+  );
   dom.slideFlee.classList.toggle('disabled', !fleeAllowed);
   dom.slideFlee.classList.toggle('is-click-btn', desktop);
+  dom.slideFlee.classList.toggle('is-shadowstep', isShadowstepReady);
   dom.slideFlee.setAttribute('role', desktop ? 'button' : 'slider');
-  dom.slideFlee.setAttribute('aria-label', desktop ? 'Flee Encounter' : 'Slide to Flee');
+  dom.slideFlee.setAttribute(
+    'aria-label',
+    isShadowstepReady ? 'Shadowstep Flee' : desktop ? 'Flee Encounter' : 'Slide to Flee'
+  );
   dom.slideFlee.setAttribute('aria-disabled', String(!fleeAllowed));
   dom.slideFleeThumb.style.transition = 'transform 0.22s ease';
   dom.slideFleeFill.style.transition = 'width 0.22s ease';
@@ -1003,9 +1015,15 @@ function updateSlideFleeState(fleeAllowed, run) {
   dom.slideFleeThumb.innerHTML = iconSvg('flee', 'btn-ico');
 
   if (fleeAllowed) {
-    dom.slideFleeLabel.innerHTML = desktop
-      ? `${iconSvg('flee', 'btn-ico')}<span>Flee Encounter</span>`
-      : `<span>Slide to Flee</span><span class="slide-chevrons" aria-hidden="true"><span>›</span><span>›</span><span>›</span></span>`;
+    if (isShadowstepReady) {
+      dom.slideFleeLabel.innerHTML = desktop
+        ? `${iconSvg('flee', 'btn-ico')}<span>Shadowstep Flee</span>`
+        : `<span>Shadowstep Flee</span><span class="slide-chevrons" aria-hidden="true"><span>›</span><span>›</span><span>›</span></span>`;
+    } else {
+      dom.slideFleeLabel.innerHTML = desktop
+        ? `${iconSvg('flee', 'btn-ico')}<span>Flee Encounter</span>`
+        : `<span>Slide to Flee</span><span class="slide-chevrons" aria-hidden="true"><span>›</span><span>›</span><span>›</span></span>`;
+    }
   } else {
     const bossNoFlee = Boolean(getActiveRoomBossPassive(run)?.noFlee);
     const reason =
@@ -1572,10 +1590,19 @@ function handleFlee() {
   if (!res.ok) return;
   // Disallow undoing a Flee so players cannot peek at the next 4 cards and rewind!
   appState.undoSnapshot = null;
-  playSfx('flee', appState.profile.soundEnabled);
-  triggerHaptic(14, appState.profile.hapticsEnabled);
-  fx.spawnBurst(window.innerWidth / 2, window.innerHeight * 0.55, 'flee');
-  spawnFloatingCallout(window.innerWidth / 2, window.innerHeight * 0.5, 'RETURNED TO DECK', 'wasted');
+  const usedShadowstep = Boolean(res.state.lastEvent?.usedShadowstep);
+  playSfx(usedShadowstep ? 'unlock' : 'flee', appState.profile.soundEnabled);
+  triggerHaptic(usedShadowstep ? [18, 30, 24] : 14, appState.profile.hapticsEnabled);
+  fx.spawnBurst(window.innerWidth / 2, window.innerHeight * 0.55, usedShadowstep ? 'boss' : 'flee');
+  spawnFloatingCallout(
+    window.innerWidth / 2,
+    window.innerHeight * 0.5,
+    usedShadowstep ? 'SHADOWSTEP CLOAK!' : 'RETURNED TO DECK',
+    usedShadowstep ? 'chain' : 'wasted'
+  );
+  if (usedShadowstep) {
+    showToast('Shadowstep Cloak: Slipped past a second encounter! (1× charge spent)');
+  }
 
   animateCardsToDeck(() => {
     appState.activeRun = res.state;
@@ -2918,7 +2945,19 @@ function openRunModifiersModal(run) {
     const boonLines = run.activeBoons
       .map((id) => getBoonById(id))
       .filter(Boolean)
-      .map((b) => `<li><strong>${esc(b.name)}:</strong> ${esc(b.desc)}</li>`)
+      .map((b) => {
+        let statusTag = '';
+        if (b.id === 'boon-shadowstep') {
+          statusTag = run.shadowstepUsed
+            ? ' <span class="boon-state-tag is-spent">Spent</span>'
+            : ' <span class="boon-state-tag is-ready">Ready</span>';
+        } else if (b.id === 'boon-blood-pact') {
+          statusTag = run.gritUsed
+            ? ' <span class="boon-state-tag is-spent">Spent</span>'
+            : ' <span class="boon-state-tag is-ready">Ready</span>';
+        }
+        return `<li><strong>${esc(b.name)}${statusTag}:</strong> ${esc(b.desc)}</li>`;
+      })
       .join('');
     blocks.push(`
       <div class="rule-block" style="border-color:rgba(234,185,92,0.5);">

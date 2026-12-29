@@ -9045,6 +9045,41 @@ body.graphics-mode .slide-chevrons span:nth-child(3) { animation-delay: 0.4s; }
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }
 
+/* Shadowstep Cloak active Flee bar cue & one-time Boon Ready/Spent tags */
+.slide-flee.is-shadowstep:not(.disabled) {
+  border-color: rgba(168, 138, 214, 0.68);
+  background: linear-gradient(180deg, rgba(46, 32, 68, 0.94), rgba(18, 12, 28, 0.98));
+  box-shadow: inset 0 1px 0 rgba(220, 198, 255, 0.18), 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+
+.slide-flee.is-shadowstep:not(.disabled) .slide-flee-label {
+  color: #e4d4ff;
+}
+
+.boon-state-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.boon-state-tag.is-ready {
+  background: rgba(168, 124, 52, 0.26);
+  border: 1px solid rgba(212, 168, 92, 0.55);
+  color: #f2d594;
+}
+
+.boon-state-tag.is-spent {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #9e9386;
+}
+
 /* Smooth auto-scroll ticker for long HUD weapon names when overflowing */
 .weapon-name-full.is-scrolling {
   text-overflow: clip;

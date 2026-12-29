@@ -1036,7 +1036,10 @@ export function fleeRoom(state) {
   next.roomHands[next.roomNumber] = formatRoomHand(next.room);
   next.lastEvent = {
     type: 'flee',
-    text: 'You fled! The 4 cards retreat to the bottom of the deck.',
+    usedShadowstep,
+    text: usedShadowstep
+      ? 'Shadowstep Cloak hid your retreat — 4 cards returned to the deck!'
+      : 'You fled! The 4 cards retreat to the bottom of the deck.',
   };
   const fleeLine = pickAdventureLine(
     [
