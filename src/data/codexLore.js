@@ -28,7 +28,7 @@ export const CODEX_ENTRIES = [
   {
     id: 'boss-pharaoh-khepri',
     bossId: 'pharaoh-khepri',
-    img: 'biome-desert-m1.webp',
+    img: 'boss-desert.webp',
     rarity: 'boss',
     name: 'Pharaoh Khepri',
     category: 'monsters',
@@ -48,7 +48,7 @@ export const CODEX_ENTRIES = [
   {
     id: 'boss-ignis-ironclad',
     bossId: 'ignis-ironclad',
-    img: 'biome-foundry-m1.webp',
+    img: 'boss-ignis.webp',
     rarity: 'boss',
     name: 'Ignis the Ironclad',
     category: 'monsters',
@@ -58,7 +58,7 @@ export const CODEX_ENTRIES = [
   {
     id: 'boss-briar-queen',
     bossId: 'briar-queen',
-    img: 'biome-verdant-m2.webp',
+    img: 'boss-briar.webp',
     rarity: 'boss',
     name: 'The Briar Queen',
     category: 'monsters',
@@ -68,7 +68,7 @@ export const CODEX_ENTRIES = [
   {
     id: 'boss-star-eater',
     bossId: 'star-eater',
-    img: 'biome-astral-m2.webp',
+    img: 'boss-astral.webp',
     rarity: 'boss',
     name: 'The Star-Eater',
     category: 'monsters',
