@@ -4307,13 +4307,13 @@ body[data-deck="borderless-canvas"] .play-card {
   }
 
   .map-node {
-    width: 58px;
-    height: 58px;
+    width: 72px;
+    height: 72px;
   }
 
   .map-node.is-center {
-    width: 72px;
-    height: 72px;
+    width: 86px;
+    height: 86px;
   }
 
   .map-node-label {
@@ -4659,13 +4659,13 @@ body[data-deck="borderless-canvas"] .play-card {
   }
 
   .map-node {
-    width: 54px;
-    height: 54px;
+    width: 68px;
+    height: 68px;
   }
 
   .map-node.is-center {
-    width: 68px;
-    height: 68px;
+    width: 82px;
+    height: 82px;
   }
 
   .map-node-label {
@@ -9132,13 +9132,13 @@ body.battery-saver .boss-cine-overlay {
 
 @media (max-width: 395px), (max-height: 820px) {
   .map-node {
-    width: clamp(38px, 10.5vw, 46px);
-    height: clamp(38px, 10.5vw, 46px);
+    width: clamp(52px, 14.5vw, 62px);
+    height: clamp(52px, 14.5vw, 62px);
   }
 
   .map-node.is-center {
-    width: clamp(46px, 12.5vw, 54px);
-    height: clamp(46px, 12.5vw, 54px);
+    width: clamp(62px, 17vw, 72px);
+    height: clamp(62px, 17vw, 72px);
   }
 
   .node-label {
