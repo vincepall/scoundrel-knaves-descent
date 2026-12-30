@@ -2185,7 +2185,7 @@ function renderPopupMenu() {
     const curHud = HUD_THEMES.find((h) => h.id === appState.profile.selectedHud) || HUD_THEMES[0];
     bodyHtml = `
       <button type="button" class="popup-item popup-customize-card" data-menu="customize-decks">
-        <img class="popup-customize-thumb" src="${esc(curDeck.frameImg)}" alt="" />
+        <img class="popup-customize-thumb ${curDeck.isGlowDeck ? 'is-glow-thumb' : ''}" ${curDeck.isGlowDeck ? `data-glow-deck="${esc(curDeck.id)}"` : ''} src="${esc(curDeck.frameImg)}" alt="" />
         <span class="menu-rich-text">
           <strong>Card Deck (${unlockedDecks}/${CARD_DECKS.length})</strong>
           <small>${esc(curDeck.name)}</small>

@@ -210,6 +210,127 @@ body[data-deck="emerald-deco"] {
   --card-suit-potion: #ff647c;
 }
 
+/* Pure-CSS Slim Borderless-Glow Decks (0 KB · 0 Quota · GPU-Cached Static Layer) */
+body[data-deck="glow-ember"],
+[data-glow-deck="glow-ember"] {
+  --deck-frame-img: none;
+  --glow-bevel: linear-gradient(145deg, #f29d4b 0%, #6b3316 32%, #2a1812 52%, #b85624 80%, #ffbe73 100%);
+  --glow-rim: rgba(255, 198, 128, 0.56);
+  --glow-inner: rgba(235, 102, 34, 0.36);
+  --glow-outer: rgba(235, 118, 42, 0.42);
+  --card-border: #e59044;
+  --card-inner-border: rgba(255, 198, 128, 0.45);
+  --card-text: #faf0e0;
+  --card-suit-monster: #f5ead8;
+  --card-suit-weapon: #ffd26b;
+  --card-suit-potion: #ff5c74;
+}
+
+body[data-deck="glow-silver"],
+[data-glow-deck="glow-silver"] {
+  --deck-frame-img: none;
+  --glow-bevel: linear-gradient(145deg, #e8f1ff 0%, #637694 34%, #1e2433 52%, #8aa2c8 82%, #dce9ff 100%);
+  --glow-rim: rgba(220, 236, 255, 0.56);
+  --glow-inner: rgba(120, 168, 240, 0.32);
+  --glow-outer: rgba(140, 182, 245, 0.38);
+  --card-border: #a4bce0;
+  --card-inner-border: rgba(220, 236, 255, 0.45);
+  --card-text: #eef4fc;
+  --card-suit-monster: #e6eef8;
+  --card-suit-weapon: #ffd97d;
+  --card-suit-potion: #ff6b80;
+}
+
+body[data-deck="glow-verdigris"],
+[data-glow-deck="glow-verdigris"] {
+  --deck-frame-img: none;
+  --glow-bevel: linear-gradient(145deg, #9ce6d4 0%, #2f6b64 34%, #112122 52%, #4a968b 82%, #b4f0e0 100%);
+  --glow-rim: rgba(176, 240, 224, 0.52);
+  --glow-inner: rgba(68, 176, 156, 0.32);
+  --glow-outer: rgba(84, 188, 168, 0.38);
+  --card-border: #68b8a8;
+  --card-inner-border: rgba(176, 240, 224, 0.42);
+  --card-text: #ebf9f5;
+  --card-suit-monster: #dff5ef;
+  --card-suit-weapon: #f5d882;
+  --card-suit-potion: #ff6b80;
+}
+
+body[data-deck="glow-astral"],
+[data-glow-deck="glow-astral"] {
+  --deck-frame-img: none;
+  --glow-bevel: linear-gradient(145deg, #c6dcff 0%, #445ca8 34%, #121830 52%, #6b8ce8 82%, #dceaff 100%);
+  --glow-rim: rgba(196, 220, 255, 0.54);
+  --glow-inner: rgba(108, 142, 238, 0.34);
+  --glow-outer: rgba(118, 154, 248, 0.4);
+  --card-border: #8aa8f2;
+  --card-inner-border: rgba(196, 220, 255, 0.45);
+  --card-text: #edf2ff;
+  --card-suit-monster: #e4ecff;
+  --card-suit-weapon: #ffd97d;
+  --card-suit-potion: #ff6982;
+}
+
+body[data-deck="glow-crimson"],
+[data-glow-deck="glow-crimson"] {
+  --deck-frame-img: none;
+  --glow-bevel: linear-gradient(145deg, #f0c26b 0%, #8f2232 30%, #2a0c14 52%, #a8283a 78%, #f5d080 100%);
+  --glow-rim: rgba(246, 206, 128, 0.52);
+  --glow-inner: rgba(186, 36, 58, 0.36);
+  --glow-outer: rgba(196, 48, 68, 0.42);
+  --card-border: #d9626e;
+  --card-inner-border: rgba(246, 206, 128, 0.45);
+  --card-text: #faf0ee;
+  --card-suit-monster: #f5e6e4;
+  --card-suit-weapon: #ffd26b;
+  --card-suit-potion: #ff6278;
+}
+
+body[data-deck="glow-eclipse"],
+[data-glow-deck="glow-eclipse"] {
+  --deck-frame-img: none;
+  --glow-bevel: linear-gradient(145deg, #ffe294 0%, #8c6424 32%, #181320 52%, #a87b30 82%, #ffe7a8 100%);
+  --glow-rim: rgba(255, 228, 152, 0.58);
+  --glow-inner: rgba(212, 162, 64, 0.34);
+  --glow-outer: rgba(224, 174, 76, 0.42);
+  --card-border: #e4b85e;
+  --card-inner-border: rgba(255, 228, 152, 0.48);
+  --card-text: #fcf5e6;
+  --card-suit-monster: #f7eedc;
+  --card-suit-weapon: #ffd870;
+  --card-suit-potion: #ff5c74;
+}
+
+body[data-deck="glow-bullion"],
+[data-glow-deck="glow-bullion"] {
+  --deck-frame-img: none;
+  --glow-bevel: linear-gradient(145deg, #fff0b8 0%, #a8741e 32%, #22180c 52%, #d4962c 80%, #ffea9e 100%);
+  --glow-rim: rgba(255, 238, 178, 0.58);
+  --glow-inner: rgba(228, 164, 48, 0.36);
+  --glow-outer: rgba(235, 176, 58, 0.42);
+  --card-border: #ebb84e;
+  --card-inner-border: rgba(255, 238, 178, 0.48);
+  --card-text: #fdf6e6;
+  --card-suit-monster: #f8eed8;
+  --card-suit-weapon: #ffe07a;
+  --card-suit-potion: #ff5e74;
+}
+
+body[data-deck="glow-rose"],
+[data-glow-deck="glow-rose"] {
+  --deck-frame-img: none;
+  --glow-bevel: linear-gradient(145deg, #f5b8c8 0%, #7d263e 32%, #240e16 52%, #b03a58 80%, #f8c6d4 100%);
+  --glow-rim: rgba(248, 198, 212, 0.52);
+  --glow-inner: rgba(196, 62, 96, 0.36);
+  --glow-outer: rgba(208, 74, 108, 0.4);
+  --card-border: #d96c88;
+  --card-inner-border: rgba(248, 198, 212, 0.45);
+  --card-text: #fcf0f3;
+  --card-suit-monster: #f6e4e9;
+  --card-suit-weapon: #ffd47a;
+  --card-suit-potion: #ff6680;
+}
+
 /* --------------------------
    PAINTED NANO BANANA HUD THEMES (data-hud="...") — Matched to Card Decks
    -------------------------- */

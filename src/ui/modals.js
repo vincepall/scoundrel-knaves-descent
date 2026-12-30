@@ -216,7 +216,9 @@ export function renderCustomizeModal({
       const selected = item.id === currentId;
       const thumbImg = item.frameImg || item.bgImg || item.hudImg;
       const preview = thumbImg
-        ? `<img src="${esc(thumbImg)}" alt="" class="cosmetic-thumb" />`
+        ? item.isGlowDeck
+          ? `<img src="${esc(thumbImg)}" alt="" class="cosmetic-thumb is-glow-thumb" data-glow-deck="${esc(item.id)}" />`
+          : `<img src="${esc(thumbImg)}" alt="" class="cosmetic-thumb" />`
         : `<div class="swatch-stack">${item.swatch
             .map((hex) => `<span class="swatch-dot" style="background:${hex}"></span>`)
             .join('')}</div>`;
@@ -278,9 +280,9 @@ export function renderCustomizeModal({
         </div>
       </div>
       <div class="clp-card-row">
-        <div class="clp-card ${curDeck.id === 'borderless-canvas' ? 'is-bare' : ''}">
+        <div class="clp-card ${curDeck.id === 'borderless-canvas' ? 'is-bare' : ''} ${curDeck.isGlowDeck ? 'is-glow-preview' : ''}" ${curDeck.isGlowDeck ? `data-glow-deck="${esc(curDeck.id)}"` : ''}>
           <img class="clp-art" src="./assets/art/monster-14-0.webp" alt="" />
-          ${curDeck.frameImg && curDeck.id !== 'borderless-canvas' ? `<img class="clp-frame" src="${esc(curDeck.frameImg)}" alt="" />` : ''}
+          ${curDeck.frameImg && curDeck.id !== 'borderless-canvas' && !curDeck.isGlowDeck ? `<img class="clp-frame" src="${esc(curDeck.frameImg)}" alt="" />` : ''}
         </div>
         <div class="clp-meta">
           <div class="clp-kicker">Live Preview</div>

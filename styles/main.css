@@ -1486,6 +1486,47 @@ body[data-deck="borderless-canvas"] .play-card {
     0 10px 20px rgba(0, 0, 0, 0.8);
 }
 
+/* Pure-CSS Slim Borderless-Glow Decks (0 KB · 0 Quota · Static GPU Layer) */
+body[data-deck^="glow-"] .card-deck-frame {
+  display: none;
+}
+
+body[data-deck^="glow-"] .play-card {
+  border: 2.5px solid transparent;
+  background:
+    linear-gradient(#120e18, #120e18) padding-box,
+    var(--glow-bevel) border-box;
+  box-shadow:
+    inset 0 0 0 1px var(--glow-rim),
+    0 8px 18px rgba(0, 0, 0, 0.82);
+}
+
+body.graphics-mode[data-deck^="glow-"] .play-card {
+  box-shadow:
+    inset 0 0 0 1px var(--glow-rim),
+    0 0 12px var(--glow-outer),
+    0 10px 22px rgba(0, 0, 0, 0.86);
+}
+
+body[data-deck^="glow-"] .play-card::before {
+  box-shadow:
+    inset 0 0 0 1px var(--glow-rim),
+    inset 0 0 18px var(--glow-inner),
+    inset 0 0 26px rgba(0, 0, 0, 0.58);
+}
+
+.cosmetic-thumb.is-glow-thumb,
+.popup-customize-thumb.is-glow-thumb,
+.clp-card.is-glow-preview {
+  border: 2.5px solid transparent !important;
+  background:
+    linear-gradient(#120e18, #120e18) padding-box,
+    var(--glow-bevel) border-box !important;
+  box-shadow:
+    inset 0 0 0 1px var(--glow-rim),
+    0 0 10px var(--glow-outer);
+}
+
 /* Vignette shadow over edges */
 .play-card::before {
   content: '';
