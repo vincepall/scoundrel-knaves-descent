@@ -364,19 +364,48 @@ export function classifyWeaponStyle(file = '', name = '') {
   const known = NEW_WEAPON_BY_FILE.get(file);
   if (known) return known.style;
   const hay = `${file} ${name}`.toLowerCase();
-  if (hay.includes('dagger') || hay.includes('knife') || hay.includes('shiv') || hay.includes('stiletto') || hay.includes('kris') || hay.includes('dirk') || hay.includes('fang')) {
+  if (
+    hay.includes('dagger') ||
+    hay.includes('knife') ||
+    hay.includes('shiv') ||
+    hay.includes('stiletto') ||
+    hay.includes('kris') ||
+    hay.includes('dirk') ||
+    hay.includes('fang') ||
+    hay.includes('katar') ||
+    hay.includes('sickle') ||
+    hay.includes('misericorde')
+  ) {
     return 'daggers';
   }
-  if (hay.includes('crossbow') || hay.includes('arbalest') || hay.includes('quarrel') || hay.includes('ballista')) {
+  if (
+    hay.includes('crossbow') ||
+    hay.includes('arbalest') ||
+    hay.includes('quarrel') ||
+    hay.includes('ballista') ||
+    hay.includes('bolt-thrower') ||
+    hay.includes('windlass') ||
+    hay.includes('cranequin')
+  ) {
     return 'crossbows';
   }
-  if (hay.includes('bow') && !hay.includes('crossbow')) {
+  if ((hay.includes('bow') && !hay.includes('crossbow')) || hay.includes('recurve') || hay.includes('briarwood hunter')) {
     return 'bows';
   }
   if (hay.includes('wand') || hay.includes('staff') || hay.includes('grimoire') || hay.includes('scepter') || hay.includes('lantern') || hay.includes('rod') || hay.includes('tome')) {
     return 'magic';
   }
-  if (hay.includes('pistol') || hay.includes('flintlock') || hay.includes('clockwork') || hay.includes('mortar') || hay.includes('voltaic') || hay.includes('cannon') || hay.includes('rifle')) {
+  if (
+    hay.includes('pistol') ||
+    hay.includes('flintlock') ||
+    hay.includes('clockwork') ||
+    hay.includes('mortar') ||
+    hay.includes('voltaic') ||
+    hay.includes('cannon') ||
+    hay.includes('rifle') ||
+    hay.includes('blunderbuss') ||
+    hay.includes('steam-piston')
+  ) {
     return 'artificer';
   }
   if (
