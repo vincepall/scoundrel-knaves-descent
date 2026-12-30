@@ -363,14 +363,28 @@ export const MASTERY_CONTRACTS = [
   { id: 'c-rift-100', tier: 'rift', name: 'Centurion of the Rift', desc: 'Slay 100 monsters in a single Unbound Rift run.' },
   { id: 'c-rift-purist-5k', tier: 'rift', name: 'Rift Purist', desc: 'Score 5,000+ in The Unbound Rift on Purist difficulty.' },
   { id: 'c-rift-10k', tier: 'rift', name: 'Legend of the Rift', desc: 'Score 10,000+ in The Unbound Rift on Veteran or Purist.' },
-  // Weapon Style Mastery Contracts (Unlock Equipable Prestige Titles!)
-  { id: 'c-style-1h', tier: 'veteran', name: 'Blade Virtuoso', desc: 'Slay 40 monsters with 1-Handed Melee weapons.', reward: 'Title: Blade Virtuoso' },
-  { id: 'c-style-2h', tier: 'veteran', name: 'Titan Cleaver', desc: 'Slay 40 monsters with 2-Handed Melee weapons.', reward: 'Title: Titan Cleaver' },
-  { id: 'c-style-daggers', tier: 'veteran', name: 'Shadowblade', desc: 'Slay 40 monsters with Daggers.', reward: 'Title: Shadowblade' },
-  { id: 'c-style-bows', tier: 'veteran', name: 'Master Archer', desc: 'Slay 40 monsters with Bows.', reward: 'Title: Master Archer' },
-  { id: 'c-style-crossbows', tier: 'veteran', name: 'Boltbreaker', desc: 'Slay 40 monsters with Crossbows.', reward: 'Title: Boltbreaker' },
-  { id: 'c-style-magic', tier: 'veteran', name: 'Arcane Sovereign', desc: 'Slay 40 monsters with Magic weapons.', reward: 'Title: Arcane Sovereign' },
-  { id: 'c-style-artificer', tier: 'veteran', name: 'Grand Artificer', desc: 'Slay 40 monsters with Artificer contraptions.', reward: 'Title: Grand Artificer' },
+  // Weapon Style Mastery Contracts (3 Tiers per Style: 30 / 75 / 150 Kills -> Prestige Titles!)
+  { id: 'c-style-1h-1', tier: 'novice', name: 'Iron Duelist', desc: 'Slay 30 monsters with 1-Handed Melee weapons.', reward: 'Title: Iron Duelist' },
+  { id: 'c-style-1h-2', tier: 'veteran', name: 'Steel Sworn', desc: 'Slay 75 monsters with 1-Handed Melee weapons.', reward: 'Title: Steel Sworn' },
+  { id: 'c-style-1h-3', tier: 'master', name: 'Blade Virtuoso', desc: 'Slay 150 monsters with 1-Handed Melee weapons.', reward: 'Title: Blade Virtuoso' },
+  { id: 'c-style-2h-1', tier: 'novice', name: 'Heavy Hand', desc: 'Slay 30 monsters with 2-Handed Melee weapons.', reward: 'Title: Heavy Hand' },
+  { id: 'c-style-2h-2', tier: 'veteran', name: 'Skullbreaker', desc: 'Slay 75 monsters with 2-Handed Melee weapons.', reward: 'Title: Skullbreaker' },
+  { id: 'c-style-2h-3', tier: 'master', name: 'Titan Cleaver', desc: 'Slay 150 monsters with 2-Handed Melee weapons.', reward: 'Title: Titan Cleaver' },
+  { id: 'c-style-daggers-1', tier: 'novice', name: 'Cutthroat', desc: 'Slay 30 monsters with Daggers.', reward: 'Title: Cutthroat' },
+  { id: 'c-style-daggers-2', tier: 'veteran', name: 'Night Fang', desc: 'Slay 75 monsters with Daggers.', reward: 'Title: Night Fang' },
+  { id: 'c-style-daggers-3', tier: 'master', name: 'Shadowblade', desc: 'Slay 150 monsters with Daggers.', reward: 'Title: Shadowblade' },
+  { id: 'c-style-bows-1', tier: 'novice', name: 'Fletched Hand', desc: 'Slay 30 monsters with Bows.', reward: 'Title: Fletched Hand' },
+  { id: 'c-style-bows-2', tier: 'veteran', name: 'Deadeye Hunter', desc: 'Slay 75 monsters with Bows.', reward: 'Title: Deadeye Hunter' },
+  { id: 'c-style-bows-3', tier: 'master', name: 'Master Archer', desc: 'Slay 150 monsters with Bows.', reward: 'Title: Master Archer' },
+  { id: 'c-style-crossbows-1', tier: 'novice', name: 'Bolt Flinger', desc: 'Slay 30 monsters with Crossbows.', reward: 'Title: Bolt Flinger' },
+  { id: 'c-style-crossbows-2', tier: 'veteran', name: 'Quarrel Warden', desc: 'Slay 75 monsters with Crossbows.', reward: 'Title: Quarrel Warden' },
+  { id: 'c-style-crossbows-3', tier: 'master', name: 'Cocked & Loaded', desc: 'Slay 150 monsters with Crossbows.', reward: 'Title: Cocked & Loaded' },
+  { id: 'c-style-magic-1', tier: 'novice', name: 'Spark Seeker', desc: 'Slay 30 monsters with Magic weapons.', reward: 'Title: Spark Seeker' },
+  { id: 'c-style-magic-2', tier: 'veteran', name: 'Runecaster', desc: 'Slay 75 monsters with Magic weapons.', reward: 'Title: Runecaster' },
+  { id: 'c-style-magic-3', tier: 'master', name: 'Arcane Sovereign', desc: 'Slay 150 monsters with Magic weapons.', reward: 'Title: Arcane Sovereign' },
+  { id: 'c-style-artificer-1', tier: 'novice', name: 'Tinkerer', desc: 'Slay 30 monsters with Artificer contraptions.', reward: 'Title: Tinkerer' },
+  { id: 'c-style-artificer-2', tier: 'veteran', name: 'Powderwright', desc: 'Slay 75 monsters with Artificer contraptions.', reward: 'Title: Powderwright' },
+  { id: 'c-style-artificer-3', tier: 'master', name: 'Grand Artificer', desc: 'Slay 150 monsters with Artificer contraptions.', reward: 'Title: Grand Artificer' },
   // Sovereign Seal Endgame Contracts (Post-Chapter 3)
   { id: 'c-seal-1', tier: 'master', name: 'Sealbreaker', desc: 'Complete Sovereign Seal I (Trial of Three).', reward: 'Title: Sealbreaker' },
   { id: 'c-seal-5', tier: 'master', name: 'Sovereign Warden', desc: 'Complete Sovereign Seal V (Trial of Three).', reward: 'Title: Sovereign Warden' },
@@ -441,15 +455,23 @@ export function evaluateContracts(profile, runState, dungeon) {
   if (dailies >= 3) grant('c-daily-3');
   if ((profile.dailyStreak || 0) >= 7) grant('c-daily-streak7');
 
-  // Weapon Style Mastery Contracts (40 kills per style -> Prestige Title)
+  // Weapon Style Mastery Contracts (3 Tiers per Style: 30 / 75 / 150 Kills -> Prestige Titles)
   const wsk = profile.weaponStyleKills && typeof profile.weaponStyleKills === 'object' ? profile.weaponStyleKills : {};
-  if ((wsk['1h-melee'] || 0) >= 40) grant('c-style-1h');
-  if ((wsk['2h-melee'] || 0) >= 40) grant('c-style-2h');
-  if ((wsk['daggers'] || 0) >= 40) grant('c-style-daggers');
-  if ((wsk['bows'] || 0) >= 40) grant('c-style-bows');
-  if ((wsk['crossbows'] || 0) >= 40) grant('c-style-crossbows');
-  if ((wsk['magic'] || 0) >= 40) grant('c-style-magic');
-  if ((wsk['artificer'] || 0) >= 40) grant('c-style-artificer');
+  const stylePairs = [
+    ['1h-melee', 'c-style-1h'],
+    ['2h-melee', 'c-style-2h'],
+    ['daggers', 'c-style-daggers'],
+    ['bows', 'c-style-bows'],
+    ['crossbows', 'c-style-crossbows'],
+    ['magic', 'c-style-magic'],
+    ['artificer', 'c-style-artificer'],
+  ];
+  for (const [styleId, prefix] of stylePairs) {
+    const k = Number(wsk[styleId] || 0);
+    if (k >= 30) grant(`${prefix}-1`);
+    if (k >= 75) grant(`${prefix}-2`);
+    if (k >= 150) grant(`${prefix}-3`);
+  }
 
   // Sovereign Seal Contracts
   const highSeal = Number(profile.highestSovereignSealCleared || 0);

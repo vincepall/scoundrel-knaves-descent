@@ -630,8 +630,12 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       : baseBossVal + (dailyMod?.bossPowerBonus || 0) + (sealMods.bossPowerBonus || 0);
   const enabledWeaponStyles = normalizeEnabledWeaponStyles(options.enabledWeaponStyles);
   const dailyFaceBonus = (dailyMod?.faceCardBonus || 0) + (sealMods.faceCardBonus || 0);
+  const sealAllMonsterBonus = sealMods.allMonsterBonus || 0;
   let deck = createStandardDeck(runBoss, rng, runBiome, bossValue, 1, '', dailyFaceBonus);
   deck.forEach((c, idx) => {
+    if (c && c.type === 'monster' && !c.isBoss && sealAllMonsterBonus > 0) {
+      c.value += sealAllMonsterBonus;
+    }
     if (c && c.type === 'weapon') {
       const pick = pickStyledWeaponForRank(c.value, enabledWeaponStyles, (c.artVariant || 0) + idx);
       if (pick) {
@@ -697,7 +701,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       ? endlessPreset.starterWeaponAtk
       : dungeon.starterWeaponAtk || 0;
   const bonusStarterAtk = (relics?.bonusStarterAtk || 0) + provAtkBonus;
-  const baseStarterTotal =
+  const rawStarterTotal =
     puristMode || archetypeId === 'brawler' || hasInitSkill('iron-knuckles')
       ? 0
       : baseStarterAtk > 0
@@ -705,6 +709,8 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       : bonusStarterAtk > 0
       ? 2
       : 0;
+  const baseStarterTotal =
+    rawStarterTotal > 0 ? Math.max(1, rawStarterTotal - (sealMods.starterWeaponPenalty || 0)) : 0;
   const initBloodBonus = hasInitSkill('bloodforged-edge') ? (initMulti ? 1 : 2) : 0;
   const initTemperedBonus = hasInitSkill('tempered-steel') && !initMulti ? 1 : 0;
   const starterAtk = baseStarterTotal > 0 ? baseStarterTotal + initBloodBonus + initTemperedBonus : 0;
@@ -1321,10 +1327,14 @@ export function resolveCard(state, cardId, options = {}) {
         (hasSkill(next, 'ambush-blade') ? -1 : 0);
       const dailyHealBonus = next.dailyModifier?.potionBonus || 0;
       const bossPotionDelta = activeBossPassive?.potionDelta || 0;
+      const sealPotionPen = getSovereignSealByLevel(next.sovereignSeal)?.mods?.potionHealPenalty || 0;
       const chaliceBonus = hasBoon(next, 'boon-sovereign-chalice') ? 2 : 0;
       let healAmount = activeBossPassive?.suppressPotions
         ? 1 + chaliceBonus
-        : Math.max(1, card.value + archHealDelta + skillHealDelta + dailyHealBonus + bossPotionDelta + chaliceBonus);
+        : Math.max(
+            1,
+            card.value + archHealDelta + skillHealDelta + dailyHealBonus + bossPotionDelta + chaliceBonus - sealPotionPen
+          );
       const fizzled = hasSkill(next, 'loaded-dice') && skillRoll(next, card.id, 'pot') < 0.25;
       if (fizzled) {
         healAmount = Math.max(1, Math.floor(healAmount / 2));

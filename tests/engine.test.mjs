@@ -942,7 +942,7 @@ test('Sovereign Seals I-X Trial of Three, modifiers, Weapon Style Mastery Contra
   const postCh3 = {
     bossesDefeated: ['crimson-scoundrel', 'dealer-of-fates', 'grand-croupier'],
     completedContracts: [],
-    weaponStyleKills: { bows: 40 },
+    weaponStyleKills: { crossbows: 150, bows: 35 },
   };
   assert.equal(isSovereignSealsUnlocked(postCh3), true);
   assert.equal(getMaxPlayableSeal(postCh3), 1);
@@ -958,36 +958,57 @@ test('Sovereign Seals I-X Trial of Three, modifiers, Weapon Style Mastery Contra
   assert.equal(getHighestClearedSeal(postCh3), 1);
   assert.equal(getMaxPlayableSeal(postCh3), 2);
 
-  // 3. Seal III shrineHealPenalty + Seal V maxHpPenalty/fleeHpCost/xpGoldBonusPct
-  const seal3Run = createNewRun('whispering-crypt', 'SEAL3', { sovereignSeal: 3 });
+  // 3. Tougher Seal modifiers: Seal II potionHealPenalty (-1), Seal III starterWeaponPenalty (-2) & shrineHealPenalty (-2), Seal V allMonsterBonus (+1) & maxHpPenalty (-2) & fleeHpCost (2), Seal X +150% XP/Gold
+  const baseRun = createNewRun('whispering-crypt', 'SEALX', {});
+  const seal3Run = createNewRun('whispering-crypt', 'SEALX', { sovereignSeal: 3 });
+  assert.equal(seal3Run.weapon.card.value, Math.max(1, baseRun.weapon.card.value - 2));
   seal3Run.hp = 10;
   seal3Run.room = [{ id: 'shrine-1', suit: 'shrine', type: 'shrine', value: 0 }, null, null, null];
   const healed = resolveCard(seal3Run, 'shrine-1', { shrineChoice: 'heal' }).state;
-  assert.equal(healed.hp, seal3Run.maxHp - 1);
+  assert.equal(healed.hp, seal3Run.maxHp - 2);
 
-  const baseRun = createNewRun('whispering-crypt', 'SEAL5', {});
-  const seal5Run = createNewRun('whispering-crypt', 'SEAL5', { sovereignSeal: 5 });
-  assert.equal(seal5Run.maxHp, baseRun.maxHp - 1);
+  const seal2Pot = createNewRun('whispering-crypt', 'SEALP', { sovereignSeal: 2 });
+  seal2Pot.hp = 10;
+  seal2Pot.room = [{ id: 'p5', suit: 'hearts', value: 5, rank: '5', type: 'potion' }, null, null, null];
+  const drank = resolveCard(seal2Pot, 'p5').state;
+  assert.equal(drank.hp, 14); // 5 - 1 Seal II potion penalty = +4 HP
+
+  const seal5Run = createNewRun('whispering-crypt', 'SEALX', { sovereignSeal: 5 });
+  assert.equal(seal5Run.maxHp, baseRun.maxHp - 2);
   const fled = fleeRoom(seal5Run).state;
-  assert.equal(fled.hp, seal5Run.hp - 1);
+  assert.equal(fled.hp, seal5Run.hp - 2);
+  const baseLowMonster = [...baseRun.room.filter(Boolean), ...baseRun.deck].find(
+    (c) => c.type === 'monster' && !c.isBoss && c.value <= 10
+  );
+  const seal5SameMonster = [...seal5Run.room.filter(Boolean), ...seal5Run.deck].find(
+    (c) => c.id === baseLowMonster.id
+  );
+  assert.equal(seal5SameMonster.value, baseLowMonster.value + 1);
 
   const baseGold = calculateGoldReward({ monstersSlain: 20, status: 'won', dungeonDifficulty: 1 });
-  const seal5Gold = calculateGoldReward({ monstersSlain: 20, status: 'won', dungeonDifficulty: 1, sovereignSeal: 5 });
-  assert.equal(seal5Gold, Math.round(baseGold * 1.45));
+  const seal10Gold = calculateGoldReward({ monstersSlain: 20, status: 'won', dungeonDifficulty: 1, sovereignSeal: 10 });
+  assert.equal(seal10Gold, Math.round(baseGold * 2.5));
   const baseXp = calculateRunXp({ runXpFromMonsters: 200, status: 'won', dungeonDifficulty: 1 });
-  const seal5Xp = calculateRunXp({ runXpFromMonsters: 200, status: 'won', dungeonDifficulty: 1, sovereignSeal: 5 });
-  assert.equal(seal5Xp, Math.round(baseXp * 1.45));
+  const seal10Xp = calculateRunXp({ runXpFromMonsters: 200, status: 'won', dungeonDifficulty: 1, sovereignSeal: 10 });
+  assert.equal(seal10Xp, Math.round(baseXp * 2.5));
 
-  // 4. Weapon Style Mastery & Seal contracts unlock Prestige Titles
+  // 4. 3-Tier Weapon Style Mastery (30/75/150) & Seal contracts unlock Prestige Titles
   const newlyCompleted = evaluateContracts(postCh3, { status: 'won', dungeonId: 'gilded-opera' });
   const ids = newlyCompleted.map((c) => c.id);
-  assert.ok(ids.includes('c-style-bows'));
+  assert.ok(ids.includes('c-style-crossbows-1'));
+  assert.ok(ids.includes('c-style-crossbows-2'));
+  assert.ok(ids.includes('c-style-crossbows-3'));
+  assert.ok(ids.includes('c-style-bows-1'));
+  assert.ok(!ids.includes('c-style-bows-2'));
   assert.ok(ids.includes('c-seal-1'));
   postCh3.completedContracts.push(...ids);
 
   const titles = getUnlockedTitles(postCh3).map((t) => t.name);
-  assert.ok(titles.includes('Master Archer'));
+  assert.ok(titles.includes('Bolt Flinger'));
+  assert.ok(titles.includes('Quarrel Warden'));
+  assert.ok(titles.includes('Cocked & Loaded'));
+  assert.ok(titles.includes('Fletched Hand'));
   assert.ok(titles.includes('Sealbreaker'));
-  postCh3.selectedTitle = 'title-bows';
-  assert.equal(getEquippedTitle(postCh3)?.name, 'Master Archer');
+  postCh3.selectedTitle = 'title-crossbows-3';
+  assert.equal(getEquippedTitle(postCh3)?.name, 'Cocked & Loaded');
 });

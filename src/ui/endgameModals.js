@@ -9,7 +9,7 @@ import {
   isSovereignSealsUnlocked,
   getHighestClearedSeal,
   getSovereignSealByLevel,
-  KNAVE_TITLES,
+  getWeaponStyleTierInfo,
 } from '../data/sovereignSeals.js';
 import {
   ARCHETYPES,
@@ -393,18 +393,20 @@ export function renderCareerStatsModal({ bodyEl, profile }) {
   const highestSeal = getHighestClearedSeal(profile);
   const highestSealObj = getSovereignSealByLevel(highestSeal);
   const wsk = profile.weaponStyleKills && typeof profile.weaponStyleKills === 'object' ? profile.weaponStyleKills : {};
+  const romanTiers = ['', 'I', 'II', 'III'];
   const styleRowsHtml = WEAPON_STYLES.map((st) => {
-    const kills = Math.max(0, Math.floor(Number(wsk[st.id]) || 0));
-    const pct = Math.min(100, Math.round((kills / 40) * 100));
-    const mastered = kills >= 40;
-    const titleObj = KNAVE_TITLES.find((t) => t.styleId === st.id);
+    const info = getWeaponStyleTierInfo(st.id, wsk[st.id]);
+    const tierBadge = info.currentTier > 0 ? ` · Tier ${romanTiers[info.currentTier]}` : '';
+    const rightLabel = info.masteredAll
+      ? `${info.kills} · ${esc(info.unlockedTitle?.name || 'Mastered')}`
+      : `${info.kills} / ${info.nextTarget}${info.unlockedTitle ? ` · ${esc(info.unlockedTitle.name)}` : ''}`;
     return `
-      <div class="career-style-row ${mastered ? 'is-mastered' : ''}">
+      <div class="career-style-row ${info.masteredAll ? 'is-mastered' : ''}">
         <div class="career-style-head">
-          <span class="career-style-name">${esc(st.name)}</span>
-          <span class="career-style-val">${kills}${mastered && titleObj ? ` · ${esc(titleObj.name)}` : ' / 40'}</span>
+          <span class="career-style-name">${esc(st.name)}${tierBadge}</span>
+          <span class="career-style-val">${rightLabel}</span>
         </div>
-        <div class="career-style-track"><div class="career-style-fill" style="width:${pct}%"></div></div>
+        <div class="career-style-track"><div class="career-style-fill" style="width:${info.pct}%"></div></div>
       </div>
     `;
   }).join('');
@@ -434,7 +436,7 @@ export function renderCareerStatsModal({ bodyEl, profile }) {
       }
     </div>
     <section class="career-styles-section" aria-label="Weapon Style Mastery">
-      <div class="career-styles-title">${iconSvg('swords', 'inline-ico')} Weapon Style Kills (40 Kills = Prestige Title)</div>
+      <div class="career-styles-title">${iconSvg('swords', 'inline-ico')} Weapon Style Mastery (30 / 75 / 150 Kills)</div>
       <div class="career-styles-list">${styleRowsHtml}</div>
     </section>
   `;
