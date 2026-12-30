@@ -65,21 +65,21 @@ export const SKILL_BRANCHES = [
     name: 'Fighter',
     subtitle: 'Weapons & Brawler',
     icon: 'sword',
-    accent: '#e08b4c',
+    accent: '#c97a40',
   },
   {
     id: 'vials',
     name: 'Healer',
     subtitle: 'Potions & Alchemy',
     icon: 'potion',
-    accent: '#e05872',
+    accent: '#b84a5e',
   },
   {
     id: 'guile',
     name: 'Rogue',
     subtitle: 'Flee, Gold & Luck',
     icon: 'dice',
-    accent: '#eab95c',
+    accent: '#c99e48',
   },
 ];
 

@@ -3,6 +3,9 @@ import {
   CARD_DECKS,
   BACKGROUNDS,
   HUD_THEMES,
+  ENDLESS_DIFFICULTIES,
+  getEndlessDifficulty,
+  getActiveLoreRelics,
   getDungeonById,
   isUnlocked,
   getUnlockProgressText,
@@ -43,11 +46,19 @@ import {
   RUN_PROVISIONS,
   PATRON_TITHE_COST,
   MAX_ACTIVE_BOONS,
+  MAX_PROVISION_STACK,
   getBoonById,
   getPatronRank,
   getProvisionCost,
 } from '../data/boons.js';
-import { isShopUnlocked, getLevelProgress, KNAVE_PORTRAITS, getKnavePortrait } from '../data/skills.js';
+import {
+  isShopUnlocked,
+  isSkillsUnlocked,
+  getLevelProgress,
+  getUnspentSkillPoints,
+  KNAVE_PORTRAITS,
+  getKnavePortrait,
+} from '../data/skills.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
 
@@ -2026,23 +2037,25 @@ export function renderBoonVaultModal({
   const knaveLevel = getLevelProgress(profile?.xp || 0).level;
   const unlockedSet = new Set(Array.isArray(profile?.unlockedBoons) ? profile.unlockedBoons : []);
   const upgradeSet = new Set(Array.isArray(profile?.vaultUpgrades) ? profile.vaultUpgrades : []);
-  const provSet = new Set(Array.isArray(profile?.queuedProvisions) ? profile.queuedProvisions : []);
+  const bag =
+    profile?.provisionBag && typeof profile.provisionBag === 'object' ? profile.provisionBag : {};
   const patron = getPatronRank(profile?.patronTithes || 0);
 
   const provisionRowsHtml = RUN_PROVISIONS.map((p) => {
-    const queued = provSet.has(p.id);
+    const ownedQty = Math.max(0, Math.min(MAX_PROVISION_STACK, Number(bag[p.id] || 0)));
+    const isFull = ownedQty >= MAX_PROVISION_STACK;
     const scaledCost = getProvisionCost(p, knaveLevel);
     const canAfford = gold >= scaledCost;
     return `
-      <div class="vault-item-card ${queued ? 'is-owned' : ''}">
+      <div class="vault-item-card ${ownedQty > 0 ? 'is-owned' : ''}">
         <span class="shrine-boon-ico">${iconSvg(p.icon || 'sparkle', 'btn-ico')}</span>
         <div class="shrine-boon-body">
-          <strong>${esc(p.name)}</strong>
+          <strong>${esc(p.name)} <span class="satchel-qty-tag">${ownedQty}/${MAX_PROVISION_STACK}</span></strong>
           <small>${esc(p.desc)}</small>
         </div>
         ${
-          queued
-            ? `<span class="cosmetic-status status-equipped">Ready</span>`
+          isFull
+            ? `<span class="cosmetic-status status-equipped">Full (${MAX_PROVISION_STACK}/${MAX_PROVISION_STACK})</span>`
             : `<button type="button" class="metal-btn vault-buy-btn" data-buy-prov="${esc(p.id)}" ${canAfford ? '' : 'disabled'}>
                  ${scaledCost} G
                </button>`
@@ -2104,7 +2117,7 @@ export function renderBoonVaultModal({
     <p class="vault-intro-note">
       Every monster slain (even on Defeat) drops Gold. Buy Next-Run Provisions, unlock new Shrine Buffs into your dungeon pool, or tithe for prestige. (Purist &amp; Daily Deals stay pure.)
     </p>
-    <div class="vault-section-title">Next-Run Provisions (Consumed on Descent)</div>
+    <div class="vault-section-title">Traveler’s Satchel Provisions (Hold up to ${MAX_PROVISION_STACK}× each · Pack before Descent)</div>
     <div class="shrine-boon-list">${provisionRowsHtml}</div>
     <div class="vault-section-title" style="margin-top:8px;">Sanctuary Shrine Upgrades</div>
     <div class="shrine-boon-list">${upgradeRowsHtml}</div>
@@ -2136,6 +2149,290 @@ export function renderBoonVaultModal({
   });
   bodyEl.querySelector('[data-buy-tithe]')?.addEventListener('click', (e) => {
     if (!e.currentTarget.disabled && onBuyTithe) onBuyTithe();
+  });
+}
+
+const DUNGEON_BANNER_ART = {
+  'tutorial-grounds': './assets/art/bg-torchlit-vault.webp',
+  'whispering-crypt': './assets/art/story-scene-0.webp',
+  'sunken-catacombs': './assets/art/bg-catacomb-moss.webp',
+  'ash-foundry': './assets/art/bg-ember-crypt.webp',
+  'thorned-belfry': './assets/art/boss-warden.webp',
+  'shattered-spire': './assets/art/bg-astral-void.webp',
+  'obsidian-throne': './assets/art/bg-crimson-velvet.webp',
+  'infinite-abyss': './assets/art/bg-starry-night.webp',
+  'gate-of-oaths': './assets/art/story-ch2-0.webp',
+  'hollowed-causeway': './assets/art/story-ch2-1.webp',
+  'bell-reliquary': './assets/art/boss-seraph.webp',
+  'ashen-ossuary': './assets/art/boss-soulsmith.webp',
+  'eclipse-citadel': './assets/art/story-ch2-2.webp',
+};
+
+export function renderDungeonEntryModal({
+  bodyEl,
+  dungeon,
+  profile,
+  endlessDifficulty = 'adventurer',
+  seedValue = '',
+  packedProvisions = [],
+  onSelectEndlessDiff,
+  onToggleProvision,
+  onChangeSeed,
+  onCopySeed,
+  onRerollSeed,
+  onStartDungeon,
+  onInspectDetails,
+  onOpenEndlessBoard,
+  onOpenSkills,
+  onOpenShop,
+}) {
+  if (!dungeon) return;
+  const clearedSet = new Set(profile.clearedDungeonIds || []);
+  const defeatedBossSet = new Set(profile.bossesDefeated || []);
+  const unlocked = isUnlocked(dungeon.unlock, profile);
+  const cleared = clearedSet.has(dungeon.id);
+  const isRiftPurist = dungeon.isEndless && endlessDifficulty === 'legend';
+  const isPurist = Boolean(profile.puristMode || isRiftPurist);
+  const relics = getActiveLoreRelics(profile);
+  const lvProg = getLevelProgress(profile.xp || 0);
+  const unspentSp = getUnspentSkillPoints(profile);
+  const skillsUnlocked = isSkillsUnlocked(profile);
+  const equippedSkills = (Array.isArray(profile.equippedSkills) ? profile.equippedSkills : []).slice(
+    0,
+    lvProg.maxActiveSlots
+  );
+  const hasIronKnuckles = equippedSkills.includes('iron-knuckles');
+
+  const bannerArt = DUNGEON_BANNER_ART[dungeon.id] || './assets/art/story-scene-0.webp';
+  const seal = STORY_SEALS.find((s) => s.dungeonId === dungeon.id);
+  const sealClaimed = Boolean(seal && defeatedBossSet.has(seal.bossId));
+  const relic = dungeon.relicRewardId ? CHAPTER2_RELICS.find((r) => r.id === dungeon.relicRewardId) : null;
+  const relicClaimed = Boolean(relic && defeatedBossSet.has(relic.bossId));
+  const bossPassive = dungeon.boss ? getBossPassive(dungeon.boss.id) : null;
+
+  const metaBadges = [];
+  if (seal) {
+    metaBadges.push(`
+      <button type="button" class="detail-chip ${sealClaimed ? 'is-done' : 'is-gold'}" data-entry-action="details">
+        ${iconSvg(sealClaimed ? 'check' : seal.icon, 'inline-ico')}
+        <span>${sealClaimed ? 'Seal Claimed' : esc(seal.name)}</span>
+      </button>
+    `);
+  } else if (relic) {
+    metaBadges.push(`
+      <button type="button" class="detail-chip ${relicClaimed ? 'is-done' : 'is-relic'}" data-entry-action="details">
+        ${iconSvg(relicClaimed ? 'check' : relic.icon, 'inline-ico')}
+        <span>${relicClaimed ? 'Relic Active' : esc(relic.name)}</span>
+      </button>
+    `);
+  }
+  if (dungeon.isEndless) {
+    const activeDiff = profile.puristMode ? 'purist' : endlessDifficulty || 'adventurer';
+    const board = (Array.isArray(profile.endlessLeaderboard) ? profile.endlessLeaderboard : [])
+      .filter((row) => (row.difficulty || 'adventurer') === activeDiff)
+      .sort((a, b) => (b.score || 0) - (a.score || 0));
+    const topScore = board.length > 0 ? Number(board[0].score || 0).toLocaleString() : null;
+    metaBadges.push(`
+      <button type="button" class="detail-chip is-gold" data-entry-action="endless-board">
+        ${iconSvg('trophy', 'inline-ico')}
+        <span>${topScore ? `Best · ${topScore}` : 'Leaderboard'}</span>
+      </button>
+    `);
+  } else if (!unlocked) {
+    metaBadges.push(`
+      <span class="detail-chip is-locked">
+        ${iconSvg('lock', 'inline-ico')}
+        <span>${esc(getUnlockProgressText(dungeon.unlock, profile))}</span>
+      </span>
+    `);
+  } else if (dungeon.hasReward) {
+    metaBadges.push(`
+      <button type="button" class="detail-chip ${cleared ? 'is-muted' : 'is-gold'}" data-entry-action="details">
+        ${iconSvg(cleared ? 'check' : 'gift', 'inline-ico')}
+        <span>${cleared ? 'Reward Claimed' : 'Reward'}</span>
+      </button>
+    `);
+  }
+
+  const blessingCount =
+    !isPurist && !dungeon.isTutorial
+      ? (relics.hasSilentBell ? 1 : 0) + (relics.hasFirstWhetstone ? 1 : 0)
+      : 0;
+  if (blessingCount > 0) {
+    metaBadges.push(`
+      <button type="button" class="detail-chip ${dungeon.isEndless ? 'is-rift' : 'is-relic'}" data-entry-action="details">
+        ${iconSvg('sparkle', 'inline-ico')}
+        <span>${dungeon.isEndless ? 'Rift Field' : `${blessingCount} Blessing${blessingCount === 1 ? '' : 's'}`}</span>
+      </button>
+    `);
+  }
+
+  if (!isPurist && !dungeon.isTutorial && skillsUnlocked) {
+    metaBadges.push(`
+      <button type="button" class="detail-chip is-arch-picker" data-entry-action="skills">
+        ${iconSvg('sparkle', 'inline-ico')}
+        <span class="arch-picker-kicker">Skills:</span>
+        <span class="arch-picker-name">${equippedSkills.length}/${lvProg.maxActiveSlots}</span>
+        ${unspentSp > 0 ? `<span class="skill-sp-dot">${unspentSp}</span>` : ''}
+      </button>
+    `);
+  }
+
+  // Traveler's Satchel Provisions Toggle Strip (hidden on Purist / Tutorial)
+  const bag = profile?.provisionBag && typeof profile.provisionBag === 'object' ? profile.provisionBag : {};
+  const packedSet = new Set(Array.isArray(packedProvisions) ? packedProvisions : []);
+  const totalInBag = RUN_PROVISIONS.reduce((sum, p) => sum + Math.max(0, Number(bag[p.id] || 0)), 0);
+  let satchelHtml = '';
+  if (!isPurist && !dungeon.isTutorial && isShopUnlocked(profile)) {
+    const provChips = RUN_PROVISIONS.map((p) => {
+      const qty = Math.max(0, Math.min(MAX_PROVISION_STACK, Number(bag[p.id] || 0)));
+      const blockedByBrawler = p.id === 'prov-whetstone' && hasIronKnuckles;
+      const isPacked = packedSet.has(p.id) && qty > 0 && !blockedByBrawler;
+      const shortName = p.id === 'prov-tonic' ? 'Tonic' : p.id === 'prov-whetstone' ? 'Whetstone' : 'Fate’s Coin';
+      const bonusTag = p.id === 'prov-tonic' ? '+2 HP' : p.id === 'prov-whetstone' ? '+1 ATK' : '+1 Reroll';
+      return `
+        <button
+          type="button"
+          class="satchel-chip ${isPacked ? 'is-packed' : ''} ${qty === 0 || blockedByBrawler ? 'is-empty' : ''}"
+          data-toggle-prov="${esc(p.id)}"
+          ${qty === 0 || blockedByBrawler ? 'disabled' : ''}
+          title="${blockedByBrawler ? 'Disabled while Iron Knuckles is equipped' : `${p.name} (${bonusTag}) — ${qty} in Satchel`}"
+        >
+          ${iconSvg(p.icon || 'sparkle', 'inline-ico')}
+          <span class="satchel-chip-name">${esc(shortName)}</span>
+          <span class="satchel-chip-qty">×${qty}</span>
+        </button>
+      `;
+    }).join('');
+    satchelHtml = `
+      <div class="entry-satchel-box">
+        <div class="entry-satchel-head">
+          <span>${iconSvg('potion', 'inline-ico')} Satchel Provisions${totalInBag > 0 ? ' (Tap to Pack)' : ''}</span>
+          <button type="button" class="entry-shop-link" data-entry-action="shop">${totalInBag > 0 ? 'Vesper’s Shop ▸' : 'Buy in Shop ▸'}</button>
+        </div>
+        <div class="satchel-chip-row">${provChips}</div>
+      </div>
+    `;
+  }
+
+  const ruleText = profile.puristMode
+    ? 'Purist Mode: Classic 44-card deck · 20 HP · Unarmed · No Skills or Shrines'
+    : dungeon.isEndless
+    ? getEndlessDifficulty(endlessDifficulty).rule
+    : dungeon.difficultyRule || 'Classic 44-card deck · 20 HP';
+
+  bodyEl.innerHTML = `
+    <div class="entry-modal-wrap">
+      <div class="entry-hero-banner">
+        <img class="entry-hero-img" src="${esc(bannerArt)}" alt="" />
+        <div class="entry-hero-scrim"></div>
+        <div class="entry-hero-content">
+          <div class="entry-hero-kicker">${esc(dungeon.subtitle)}</div>
+          <h3 class="entry-hero-title">${esc(dungeon.name)}</h3>
+          <span class="difficulty-badge">${esc(dungeon.difficultyLabel)}</span>
+        </div>
+      </div>
+
+      <p class="entry-desc">${esc(dungeon.description)}</p>
+      <div class="entry-rule-bar">${esc(ruleText)}</div>
+
+      ${
+        bossPassive
+          ? `<div class="entry-boss-note">
+               <strong>${iconSvg('crown', 'inline-ico')} Boss · ${esc(dungeon.boss.name)}:</strong>
+               <span>${esc(bossPassive.name)} — ${esc(bossPassive.desc)}</span>
+             </div>`
+          : ''
+      }
+
+      ${
+        dungeon.isEndless && !profile.puristMode
+          ? `<div class="endless-diff-row" role="group" aria-label="Endless Difficulty">
+              ${ENDLESS_DIFFICULTIES.map(
+                (d) => `
+                  <button
+                    type="button"
+                    class="endless-diff-btn ${d.id === endlessDifficulty ? 'active' : ''}"
+                    data-entry-endless-diff="${d.id}"
+                  >${esc(d.label)}</button>
+                `
+              ).join('')}
+            </div>`
+          : ''
+      }
+
+      ${metaBadges.length > 0 ? `<div class="detail-chips-row">${metaBadges.join('')}</div>` : ''}
+      ${satchelHtml}
+
+      <div class="dungeon-detail-foot entry-modal-foot">
+        <div class="seed-box" title="Share this seed with a friend to play the exact same dungeon">
+          <span class="seed-lbl">SEED</span>
+          <input
+            type="text"
+            class="seed-input"
+            id="entry-seed-input"
+            maxlength="10"
+            value="${esc(seedValue || '')}"
+            placeholder="RANDOM"
+            aria-label="Dungeon Seed"
+          />
+          <button type="button" class="seed-reroll-btn" data-entry-action="copy-seed" aria-label="Copy Seed" title="Copy Seed">
+            ${iconSvg('copy', 'inline-ico')}
+          </button>
+          <button type="button" class="seed-reroll-btn" data-entry-action="reroll-seed" aria-label="Randomize Seed" title="New Random Seed">
+            ${iconSvg('dice', 'inline-ico')}
+          </button>
+        </div>
+        <button
+          type="button"
+          class="primary-btn"
+          data-entry-action="enter"
+          ${unlocked ? '' : 'disabled'}
+        >
+          ${unlocked ? 'Enter Dungeon' : 'Locked'}
+        </button>
+      </div>
+    </div>
+  `;
+
+  bodyEl.querySelectorAll('[data-entry-endless-diff]').forEach((btn) => {
+    btn.addEventListener('click', () => onSelectEndlessDiff && onSelectEndlessDiff(btn.dataset.entryEndlessDiff));
+  });
+  bodyEl.querySelectorAll('[data-toggle-prov]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      onToggleProvision && onToggleProvision(btn.dataset.toggleProv);
+    });
+  });
+  const seedInput = bodyEl.querySelector('#entry-seed-input');
+  if (seedInput && onChangeSeed) {
+    seedInput.addEventListener('input', () => {
+      const cleaned = seedInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      seedInput.value = cleaned;
+      onChangeSeed(cleaned);
+    });
+  }
+  bodyEl.querySelector('[data-entry-action="copy-seed"]')?.addEventListener('click', () => {
+    onCopySeed && onCopySeed(seedInput?.value || seedValue || '');
+  });
+  bodyEl.querySelector('[data-entry-action="reroll-seed"]')?.addEventListener('click', () => {
+    onRerollSeed && onRerollSeed();
+  });
+  bodyEl.querySelector('[data-entry-action="enter"]')?.addEventListener('click', () => {
+    if (!unlocked) return;
+    onStartDungeon && onStartDungeon(dungeon.id, seedInput?.value || '');
+  });
+  bodyEl.querySelectorAll('[data-entry-action="details"]').forEach((btn) => {
+    btn.addEventListener('click', () => onInspectDetails && onInspectDetails(dungeon));
+  });
+  bodyEl.querySelector('[data-entry-action="endless-board"]')?.addEventListener('click', () => {
+    onOpenEndlessBoard && onOpenEndlessBoard();
+  });
+  bodyEl.querySelector('[data-entry-action="skills"]')?.addEventListener('click', () => {
+    onOpenSkills && onOpenSkills();
+  });
+  bodyEl.querySelector('[data-entry-action="shop"]')?.addEventListener('click', () => {
+    onOpenShop && onOpenShop();
   });
 }
 

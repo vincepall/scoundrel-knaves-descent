@@ -356,75 +356,13 @@ export function renderMapView({
       </div>
     </div>
 
-    <div class="map-canvas-wrap">
+    <div class="map-canvas-wrap map-canvas-full">
       <div class="map-slider-track ${currentChapter === 2 ? 'is-ch2' : 'is-ch1'}">
         ${layerCh2}
         ${layerCh1}
       </div>
       ${vesperBtnHtml}
       ${resumeBtnHtml}
-    </div>
-
-    <div class="dungeon-detail-card">
-      <div class="dungeon-detail-head">
-        <div>
-          <h2 class="dungeon-detail-title">${esc(selected.name)}</h2>
-          <div class="dungeon-detail-sub">${esc(selected.subtitle)}</div>
-        </div>
-        <span class="difficulty-badge" title="${esc(selected.difficultyRule || '')}">${esc(selected.difficultyLabel)}</span>
-      </div>
-      <div class="difficulty-rule-line">${
-        profile.puristMode
-          ? 'Purist Mode: Classic 44-card deck · 20 HP · Unarmed · No Shrines'
-          : selected.isEndless
-          ? esc(getEndlessDifficulty(endlessDifficulty).rule)
-          : esc(selected.difficultyRule || 'Classic 44-card deck · 20 HP')
-      }</div>
-      ${
-        selected.isEndless && !profile.puristMode
-          ? `<div class="endless-diff-row" role="group" aria-label="Endless Difficulty">
-              ${ENDLESS_DIFFICULTIES.map(
-                (d) => `
-                  <button
-                    type="button"
-                    class="endless-diff-btn ${d.id === endlessDifficulty ? 'active' : ''}"
-                    data-endless-diff="${d.id}"
-                  >${esc(d.label)}</button>
-                `
-              ).join('')}
-            </div>`
-          : ''
-      }
-      <p class="dungeon-detail-desc">${esc(selected.description)}</p>
-      ${chipsRowHtml}
-      <div class="dungeon-detail-foot">
-        <div class="seed-box" title="Share this seed with a friend to play the exact same dungeon">
-          <span class="seed-lbl">SEED</span>
-          <input
-            type="text"
-            class="seed-input"
-            id="map-seed-input"
-            maxlength="10"
-            value="${esc(seedValue || '')}"
-            placeholder="RANDOM"
-            aria-label="Dungeon Seed"
-          />
-          <button type="button" class="seed-reroll-btn" data-action="copy-seed" aria-label="Copy Seed" title="Copy Seed">
-            ${iconSvg('copy', 'inline-ico')}
-          </button>
-          <button type="button" class="seed-reroll-btn" data-action="reroll-seed" aria-label="Randomize Seed" title="New Random Seed">
-            ${iconSvg('dice', 'inline-ico')}
-          </button>
-        </div>
-        <button
-          type="button"
-          class="primary-btn"
-          data-action="enter-dungeon"
-          ${selectedUnlocked ? '' : 'disabled'}
-        >
-          ${selectedUnlocked ? 'Enter Dungeon' : 'Locked'}
-        </button>
-      </div>
     </div>
   `;
 
@@ -446,34 +384,6 @@ export function renderMapView({
     });
   });
 
-  container.querySelectorAll('[data-endless-diff]').forEach((btn) => {
-    btn.addEventListener('click', () => onSelectEndlessDiff && onSelectEndlessDiff(btn.dataset.endlessDiff));
-  });
-
-  const seedInput = container.querySelector('#map-seed-input');
-  if (seedInput && onChangeSeed) {
-    seedInput.addEventListener('input', () => {
-      const cleaned = seedInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-      seedInput.value = cleaned;
-      onChangeSeed(cleaned);
-    });
-  }
-
-  const copyBtn = container.querySelector('[data-action="copy-seed"]');
-  if (copyBtn && onCopySeed) {
-    copyBtn.addEventListener('click', () => onCopySeed(seedInput?.value || seedValue || ''));
-  }
-
-  const rerollBtn = container.querySelector('[data-action="reroll-seed"]');
-  if (rerollBtn && onRerollSeed) {
-    rerollBtn.addEventListener('click', () => onRerollSeed());
-  }
-
-  const enterBtn = container.querySelector('[data-action="enter-dungeon"]');
-  if (enterBtn && selectedUnlocked) {
-    enterBtn.addEventListener('click', () => onStartDungeon(selected.id, seedInput?.value || ''));
-  }
-
   const resumeBtn = container.querySelector('[data-action="resume"]');
   if (resumeBtn) {
     resumeBtn.addEventListener('click', () => onResumeRun());
@@ -484,15 +394,6 @@ export function renderMapView({
     menuBtn.addEventListener('click', () => onOpenMenu());
   }
 
-  container.querySelectorAll('[data-action="inspect-details"]').forEach((btn) => {
-    btn.addEventListener('click', () => onInspectDetails && onInspectDetails(selected));
-  });
-
-  const boardBtn = container.querySelector('[data-action="open-endless-board"]');
-  if (boardBtn && onOpenEndlessBoard) {
-    boardBtn.addEventListener('click', () => onOpenEndlessBoard());
-  }
-
   const dailyBtn = container.querySelector('[data-action="open-daily"]');
   if (dailyBtn && onOpenDailyDeal) {
     dailyBtn.addEventListener('click', () => onOpenDailyDeal());
@@ -501,11 +402,6 @@ export function renderMapView({
   const weeklyBtn = container.querySelector('[data-action="open-weekly"]');
   if (weeklyBtn && onOpenWeeklyBounties) {
     weeklyBtn.addEventListener('click', () => onOpenWeeklyBounties());
-  }
-
-  const skillsBtn = container.querySelector('[data-action="open-skills"]');
-  if (skillsBtn && onOpenArchetypes) {
-    skillsBtn.addEventListener('click', () => onOpenArchetypes());
   }
 
   const vesperBtn = container.querySelector('[data-action="open-vesper"]');

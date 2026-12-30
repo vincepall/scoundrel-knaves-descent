@@ -27,6 +27,7 @@ export function getDefaultProfile() {
     unlockedBoons: [],
     vaultUpgrades: [],
     queuedProvisions: [],
+    provisionBag: {},
     patronTithes: 0,
     dungeonsCleared: 0,
     clearedDungeonIds: [],
@@ -153,6 +154,19 @@ export function loadProfile() {
     unlockedBoons: Array.isArray(stored.unlockedBoons) ? stored.unlockedBoons : [],
     vaultUpgrades: Array.isArray(stored.vaultUpgrades) ? stored.vaultUpgrades : [],
     queuedProvisions: Array.isArray(stored.queuedProvisions) ? stored.queuedProvisions : [],
+    provisionBag: (() => {
+      const bag =
+        stored.provisionBag && typeof stored.provisionBag === 'object' && !Array.isArray(stored.provisionBag)
+          ? { ...stored.provisionBag }
+          : {};
+      // Seamless one-time migration from legacy queuedProvisions into Satchel bag
+      if (Array.isArray(stored.queuedProvisions) && stored.queuedProvisions.length > 0 && !stored.provisionBag) {
+        for (const id of stored.queuedProvisions) {
+          bag[id] = Math.min(3, (Number(bag[id]) || 0) + 1);
+        }
+      }
+      return bag;
+    })(),
     patronTithes: Math.max(0, Number(stored.patronTithes || 0)),
   };
 }

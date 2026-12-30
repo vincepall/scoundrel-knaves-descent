@@ -32,6 +32,7 @@ import {
   SHRINE_BOONS,
   VAULT_UPGRADES,
   RUN_PROVISIONS,
+  MAX_PROVISION_STACK,
   PATRON_TITHE_COST,
   getPatronRank,
   getProvisionCost,
@@ -143,6 +144,7 @@ import {
   renderVesperModal,
   renderPinnedJournalsModal,
   renderBoonVaultModal,
+  renderDungeonEntryModal,
 } from './ui/modals.js';
 import { esc } from './ui/domUtils.js';
 
@@ -164,6 +166,7 @@ const appState = {
   activeChapter: initialChapter,
   selectedDungeonId: initialDungeonId,
   endlessDifficulty: 'adventurer',
+  packedProvisions: [],
   pendingSeed: generateRandomSeed(),
   barehandedMode: false,
   customizeTab: 'decks',
@@ -314,6 +317,7 @@ function renderCurrentView() {
         saveProfile(appState.profile);
         playSfx('card', appState.profile.soundEnabled);
         renderCurrentView();
+        openDungeonEntryModal(id);
       },
       onSwitchChapter: (ch) => {
         appState.activeChapter = ch === 2 && isChapter2Unlocked(appState.profile) ? 2 : 1;
@@ -403,13 +407,15 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
           .filter((id) => unlockedSkillSet.has(id))
           .slice(0, lvProg.maxActiveSlots)
       : [];
-  const allQueued =
-    !isPureOrDaily && Array.isArray(appState.profile.queuedProvisions)
-      ? [...appState.profile.queuedProvisions]
-      : [];
-  // Don't waste Whetstone Draught on Iron Knuckles (who cannot equip weapons) — keep it queued!
-  const queuedProvs = allQueued.filter(
-    (id) => !(id === 'prov-whetstone' && activeSkills.includes('iron-knuckles'))
+  const bag =
+    appState.profile.provisionBag && typeof appState.profile.provisionBag === 'object'
+      ? appState.profile.provisionBag
+      : {};
+  const packedCandidates =
+    !isPureOrDaily && Array.isArray(appState.packedProvisions) ? [...new Set(appState.packedProvisions)] : [];
+  // Only pack provisions the player actually owns in their Satchel & aren't blocked by Iron Knuckles
+  const queuedProvs = packedCandidates.filter(
+    (id) => (Number(bag[id]) || 0) > 0 && !(id === 'prov-whetstone' && activeSkills.includes('iron-knuckles'))
   );
   appState.activeRun = createNewRun(dungeonId, chosenSeed, {
     puristMode: !extraOptions.dailyDeal && Boolean(appState.profile.puristMode),
@@ -425,7 +431,13 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
     provisions: queuedProvs,
   });
   if (queuedProvs.length > 0) {
-    appState.profile.queuedProvisions = allQueued.filter((id) => !queuedProvs.includes(id));
+    if (!appState.profile.provisionBag || typeof appState.profile.provisionBag !== 'object') {
+      appState.profile.provisionBag = {};
+    }
+    for (const id of queuedProvs) {
+      appState.profile.provisionBag[id] = Math.max(0, (Number(appState.profile.provisionBag[id]) || 0) - 1);
+    }
+    appState.packedProvisions = appState.packedProvisions.filter((id) => (Number(appState.profile.provisionBag[id]) || 0) > 0);
   }
   appState.pendingSeed = generateRandomSeed(); // Fresh seed ready for next visit to Map
   appState.profile.gamesPlayed = (appState.profile.gamesPlayed || 0) + 1;
@@ -3476,6 +3488,84 @@ function openEndlessBoardModal() {
   openModal('endless-board', 'Endless Leaderboard', render);
 }
 
+function openDungeonEntryModal(dungeonId) {
+  const dungeon = getDungeonById(dungeonId || appState.selectedDungeonId);
+  if (!dungeon) return;
+  const render = () => {
+    renderDungeonEntryModal({
+      bodyEl: dom.modalBody,
+      dungeon,
+      profile: appState.profile,
+      endlessDifficulty: appState.endlessDifficulty,
+      seedValue: appState.pendingSeed,
+      packedProvisions: appState.packedProvisions,
+      onSelectEndlessDiff: (diffId) => {
+        appState.endlessDifficulty = diffId;
+        playSfx('card', appState.profile.soundEnabled);
+        render();
+      },
+      onToggleProvision: (provId) => {
+        const list = Array.isArray(appState.packedProvisions) ? [...appState.packedProvisions] : [];
+        const idx = list.indexOf(provId);
+        if (idx >= 0) list.splice(idx, 1);
+        else list.push(provId);
+        appState.packedProvisions = list;
+        playSfx('card', appState.profile.soundEnabled);
+        render();
+      },
+      onChangeSeed: (val) => {
+        appState.pendingSeed = val;
+      },
+      onCopySeed: (val) => {
+        const s = (val || appState.pendingSeed || '').trim();
+        if (!s) return;
+        navigator.clipboard?.writeText(s).catch(() => {});
+        playSfx('card', appState.profile.soundEnabled);
+        showToast(`Copied Seed: ${s}`);
+      },
+      onRerollSeed: () => {
+        appState.pendingSeed = generateRandomSeed();
+        playSfx('card', appState.profile.soundEnabled);
+        render();
+      },
+      onStartDungeon: (id, seed) => {
+        closeModal();
+        if (id !== 'tutorial-grounds' && !appState.profile.tutorialPrompted) {
+          openModal('tutorial-prompt', 'Welcome, Scoundrel', () => {
+            renderTutorialPromptModal({
+              bodyEl: dom.modalBody,
+              onStartTutorial: () => {
+                appState.profile.tutorialPrompted = true;
+                saveProfile(appState.profile);
+                closeModal();
+                startNewDungeon('tutorial-grounds');
+              },
+              onSkip: () => {
+                appState.profile.tutorialPrompted = true;
+                saveProfile(appState.profile);
+                closeModal();
+                startNewDungeon(id, seed);
+              },
+            });
+          });
+          return;
+        }
+        startNewDungeon(id, seed);
+      },
+      onInspectDetails: (d) => openDungeonDetailsModal(d),
+      onOpenEndlessBoard: () => openEndlessBoardModal(),
+      onOpenSkills: () => {
+        closeModal();
+        openSkillTreeModal();
+      },
+      onOpenShop: () => {
+        openBoonVaultModal(() => openDungeonEntryModal(dungeon.id));
+      },
+    });
+  };
+  openModal('dungeon-entry', dungeon.name, render);
+}
+
 function openDungeonDetailsModal(dungeon) {
   if (!dungeon) return;
   const clearedSet = new Set(appState.profile.clearedDungeonIds || []);
@@ -3715,13 +3805,16 @@ function openBoonVaultModal(onBackToVesper = null) {
         const knaveLv = getLevelProgress(appState.profile.xp || 0).level;
         const cost = getProvisionCost(prov, knaveLv);
         if (gold < cost) return;
-        if (!Array.isArray(appState.profile.queuedProvisions)) appState.profile.queuedProvisions = [];
-        if (appState.profile.queuedProvisions.includes(prov.id)) return;
+        if (!appState.profile.provisionBag || typeof appState.profile.provisionBag !== 'object') {
+          appState.profile.provisionBag = {};
+        }
+        const curQty = Math.max(0, Number(appState.profile.provisionBag[prov.id] || 0));
+        if (curQty >= MAX_PROVISION_STACK) return;
         appState.profile.gold = gold - cost;
-        appState.profile.queuedProvisions.push(prov.id);
+        appState.profile.provisionBag[prov.id] = curQty + 1;
         saveProfile(appState.profile);
         playSfx('unlock', appState.profile.soundEnabled);
-        showToast(`${prov.name} packed for your next descent!`);
+        showToast(`Added ${prov.name} to Satchel (${curQty + 1}/${MAX_PROVISION_STACK})!`);
         render();
       },
       onBuyBoon: (boonId) => {

@@ -2,6 +2,7 @@
 import { isMulticlassSkills } from './skills.js';
 
 export const MAX_ACTIVE_BOONS = 3;
+export const MAX_PROVISION_STACK = 3;
 
 export const SHRINE_BOONS = [
   // 4 Starter Boons (available in Shrine pool from Run 1)
