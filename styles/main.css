@@ -4625,22 +4625,21 @@ body[data-deck="borderless-canvas"] .play-card {
     right: -4px;
   }
 
-  /* Full-Bleed Top Banner + Centered Side-by-Side Map & Briefing */
+  /* Full-Bleed Map + Bottom Dock Banner on Landscape Tablet / PC */
   .map-view.active {
-    display: grid;
-    grid-template-columns: minmax(0, 1.38fr) minmax(380px, 0.92fr);
-    grid-template-rows: auto 1fr;
-    gap: 16px 26px;
-    padding: 0 0 calc(16px + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
   }
 
   .map-banner {
-    grid-column: 1 / -1;
+    width: 100%;
     border-radius: 0;
     border-left: none;
     border-right: none;
-    border-top: none;
-    padding: 12px 28px;
+    border-bottom: none;
+    padding: 12px 28px calc(12px + var(--safe-bottom));
     gap: 18px;
   }
 
@@ -8449,10 +8448,45 @@ body.battery-saver .boss-cine-overlay {
 }
 
 /* ==================== FULL-BLEED MAP & DUNGEON ENTRY MODAL + SATCHEL ==================== */
+.map-view.active {
+  padding: 0;
+  gap: 0;
+}
+
 .map-canvas-wrap.map-canvas-full {
   flex: 1 1 auto;
   min-height: 0;
   border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+}
+
+.map-banner.map-banner-dock {
+  flex-shrink: 0;
+  width: 100%;
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  padding: 8px 12px calc(10px + var(--safe-bottom));
+  gap: 10px;
+}
+
+.map-banner.map-banner-dock .map-menu-btn.portrait-menu-btn {
+  margin: -6px 2px -6px 0;
+}
+
+.map-banner.map-banner-dock .map-stats {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.map-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
 }
 
 .entry-modal-wrap {

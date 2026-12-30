@@ -335,7 +335,21 @@ export function renderMapView({
   `;
 
   container.innerHTML = `
-    <div class="map-banner">
+    <div class="map-canvas-wrap map-canvas-full">
+      <div class="map-slider-track ${currentChapter === 2 ? 'is-ch2' : 'is-ch1'}">
+        ${layerCh2}
+        ${layerCh1}
+      </div>
+      ${vesperBtnHtml}
+      ${resumeBtnHtml}
+    </div>
+
+    <div class="map-banner map-banner-dock">
+      <button type="button" class="portrait-menu-btn map-menu-btn ${unspentSp > 0 ? 'has-sp' : ''}" data-action="open-menu" aria-label="Open Knave Menu (Level ${lvProg.level})" title="Knave Menu · Lv. ${lvProg.level}">
+        <img class="portrait-menu-img" src="${esc(portrait.src)}" alt="" />
+        <span class="portrait-lv-badge">${lvProg.level}</span>
+        ${unspentSp > 0 ? `<span class="portrait-sp-pip" aria-hidden="true"></span>` : ''}
+      </button>
       <div class="map-stats">
         <div><strong>${profile.dungeonsCleared || 0}</strong>Cleared</div>
         ${
@@ -345,24 +359,10 @@ export function renderMapView({
         }
         <div><strong>${profile.bestScore !== null ? profile.bestScore : '—'}</strong>Best</div>
       </div>
-      <div style="display:flex; align-items:center; gap:5px;">
+      <div class="map-banner-actions">
         ${dailyBtnHtml}
         ${weeklyBtnHtml}
-        <button type="button" class="portrait-menu-btn map-menu-btn ${unspentSp > 0 ? 'has-sp' : ''}" data-action="open-menu" aria-label="Open Knave Menu (Level ${lvProg.level})" title="Knave Menu · Lv. ${lvProg.level}">
-          <img class="portrait-menu-img" src="${esc(portrait.src)}" alt="" />
-          <span class="portrait-lv-badge">${lvProg.level}</span>
-          ${unspentSp > 0 ? `<span class="portrait-sp-pip" aria-hidden="true"></span>` : ''}
-        </button>
       </div>
-    </div>
-
-    <div class="map-canvas-wrap map-canvas-full">
-      <div class="map-slider-track ${currentChapter === 2 ? 'is-ch2' : 'is-ch1'}">
-        ${layerCh2}
-        ${layerCh1}
-      </div>
-      ${vesperBtnHtml}
-      ${resumeBtnHtml}
     </div>
   `;
 
