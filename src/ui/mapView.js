@@ -134,7 +134,11 @@ function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeated
       const unlocked = isUnlocked(d.unlock, profile);
       const cleared = clearedSet.has(d.id);
       const isSel = d.id === selected.id;
-      const isCenter = d.id === 'whispering-crypt';
+      const isCenter =
+        d.id === 'whispering-crypt' ||
+        d.id === 'obsidian-throne' ||
+        d.id === 'citadel-first-deal' ||
+        d.id === 'croupier-table';
       const iconName = !unlocked ? 'lock' : d.icon || (d.boss ? 'crown' : 'swords');
       const sealInfo = STORY_SEALS.find((s) => s.dungeonId === d.id);
       const sealClaimed = Boolean(sealInfo && defeatedBossSet.has(sealInfo.bossId));
