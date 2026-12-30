@@ -378,7 +378,7 @@ function renderCurrentView() {
       },
       onStartDungeon: (id, seed) => {
         if (id !== 'tutorial-grounds' && !appState.profile.tutorialPrompted) {
-          openModal('tutorial-prompt', 'Welcome, Scoundrel', () => {
+          openModal('tutorial-prompt', 'Welcome, Knave', () => {
             renderTutorialPromptModal({
               bodyEl: dom.modalBody,
               onStartTutorial: () => {
@@ -3199,7 +3199,7 @@ function openDungeonJournalModal(runState, onBack = null) {
         if (navigator.share) {
           try {
             await navigator.share({
-              title: `Scoundrel: Knave's Descent — ${runState.dungeonName || 'Dungeon Journal'}`,
+              title: `Knave's Descent — ${runState.dungeonName || 'Dungeon Journal'}`,
               text,
             });
             showToast('Chronicle shared!');
@@ -3404,7 +3404,7 @@ function openBackupModal() {
 
 async function handleInstallApp() {
   if (isAppInstalled()) {
-    showToast('Scoundrel is already installed!');
+    showToast("Knave's Descent is already installed!");
     return;
   }
   if (appState.deferredInstallPrompt) {
@@ -3415,7 +3415,7 @@ async function handleInstallApp() {
       const choice = await promptEvent.userChoice;
       if (choice?.outcome === 'accepted') {
         appState.isInstalled = true;
-        showToast('Installing Scoundrel to your device…');
+        showToast("Installing Knave's Descent to your device…");
       }
       if (appState.menuOpen) renderPopupMenu();
       return;
@@ -3423,9 +3423,9 @@ async function handleInstallApp() {
       // Fall through to manual instructions
     }
   }
-  openModal('install', 'Install Scoundrel', () => {
+  openModal('install', "Install Knave's Descent", () => {
     dom.modalBody.innerHTML = `
-      <p class="daily-hint" style="margin:0 0 10px;">Install <strong>Scoundrel: Knave’s Descent</strong> as a full-screen offline app—no app store needed and zero battery drain in the background.</p>
+      <p class="daily-hint" style="margin:0 0 10px;">Install <strong>Knave’s Descent</strong> as a full-screen offline app—no app store needed and zero battery drain in the background.</p>
       <div class="rule-block">
         <h3>Android (Chrome / Edge / Brave)</h3>
         <p>Tap the browser menu (<strong>⋮</strong>) in the top corner and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
@@ -3456,10 +3456,10 @@ function openDailyDealModal() {
       onShareDaily: async (cfg, dungeon, bestScore, streak) => {
         const scorePart = bestScore !== null ? `Score: ${bestScore.toLocaleString()} pts` : 'Cleared';
         const classPart = cfg.isSundayShowcase && cfg.archetype ? ` · Class: ${cfg.archetype.name}` : '';
-        const text = `Scoundrel: Knave's Descent — Daily Deal (${cfg.dateKey})\n${dungeon.name} · Pact: ${cfg.modifier.name}${classPart}\n${scorePart} · Streak: ${streak} · Seed: ${cfg.seed}`;
+        const text = `Knave's Descent — Daily Deal (${cfg.dateKey})\n${dungeon.name} · Pact: ${cfg.modifier.name}${classPart}\n${scorePart} · Streak: ${streak} · Seed: ${cfg.seed}`;
         if (navigator.share) {
           try {
-            await navigator.share({ title: "Scoundrel: Knave's Descent — Daily Deal", text });
+            await navigator.share({ title: "Knave's Descent — Daily Deal", text });
             showToast('Daily result shared!');
             return;
           } catch (err) {
@@ -3782,7 +3782,7 @@ function openDungeonEntryModal(dungeonId) {
         appState.returnToDungeonEntryId = null;
         closeModal();
         if (id !== 'tutorial-grounds' && !appState.profile.tutorialPrompted) {
-          openModal('tutorial-prompt', 'Welcome, Scoundrel', () => {
+          openModal('tutorial-prompt', 'Welcome, Knave', () => {
             renderTutorialPromptModal({
               bodyEl: dom.modalBody,
               onStartTutorial: () => {
@@ -3916,7 +3916,7 @@ function openDungeonDetailsModal(dungeon) {
 }
 
 function openRulesModal() {
-  openModal('rules', 'How to Play Scoundrel', () => renderRulesModal(dom.modalBody));
+  openModal('rules', "How to Play Knave's Descent", () => renderRulesModal(dom.modalBody));
 }
 
 function openNewGameConfirmModal() {
@@ -4422,7 +4422,7 @@ function wireEvents() {
     appState.deferredInstallPrompt = null;
     appState.isInstalled = true;
     if (appState.menuOpen) renderPopupMenu();
-    showToast('Scoundrel installed!');
+    showToast("Knave's Descent installed!");
   });
 
   document.addEventListener('visibilitychange', () => {

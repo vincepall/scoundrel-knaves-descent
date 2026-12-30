@@ -463,7 +463,7 @@ export function renderRulesModal(bodyEl) {
       title: 'The 44-Card Dungeon',
       keywords: 'deck cards suits monsters weapons potions diamonds hearts spades clubs',
       html: `
-        <p>Scoundrel uses a standard deck with all red face cards &amp; red Aces removed (44 cards total).</p>
+        <p>Knave’s Descent uses a standard deck with all red face cards &amp; red Aces removed (44 cards total).</p>
         <ul>
           <li><strong>Spades &amp; Clubs (2–14): Monsters</strong> — Jack = 11, Queen = 12, King = 13, Ace = 14.</li>
           <li><strong>Diamonds (2–10): Weapons</strong> — Reduce damage taken when slaying monsters.</li>
@@ -702,7 +702,7 @@ export function renderTutorialPromptModal({ bodyEl, onStartTutorial, onSkip }) {
   bodyEl.innerHTML = `
     <div style="text-align:center; padding:4px 0;">
       <div style="color:var(--gold); margin-bottom:8px;">${iconSvg('book', 'result-ico')}</div>
-      <h2 style="margin:0 0 6px; font-family:var(--font-display); color:#fff3da;">New to Scoundrel?</h2>
+      <h2 style="margin:0 0 6px; font-family:var(--font-display); color:#fff3da;">New to Knave’s Descent?</h2>
       <p style="margin:0 0 14px; font-size:13px; line-height:1.5; color:#d2c3ad;">
         Play a quick <strong>1-minute guided tutorial</strong> (3 short encounters) to learn Weapons, DEF/ATK vs. MAX durability, why Barehanded combat saves runs, Potions, and Fleeing.
       </p>
@@ -1399,7 +1399,7 @@ export function renderDungeonJournalModal({
   if (shareBtn && onShareJournal) {
     shareBtn.addEventListener('click', () => {
       const lines = [
-        `Scoundrel: Knave's Descent — ${knaveTitle}`,
+        `Knave's Descent — ${knaveTitle}`,
         `${runState.dungeonName || 'Dungeon Descent'} (Seed: ${runState.seed || 'RANDOM'})`,
         outcomeLine,
         '',

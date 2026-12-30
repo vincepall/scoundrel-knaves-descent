@@ -1,7 +1,7 @@
 {
-  "name": "Scoundrel: Knave's Descent",
-  "short_name": "Scoundrel",
-  "description": "Solo roguelike dungeon-crawl card game inspired by Scoundrel. Play offline anywhere.",
+  "name": "Knave's Descent",
+  "short_name": "Knave's Descent",
+  "description": "Solo dark-fantasy roguelike dungeon-crawl card game inspired by Scoundrel. Play offline anywhere.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
