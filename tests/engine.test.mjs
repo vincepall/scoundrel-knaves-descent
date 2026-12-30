@@ -245,7 +245,7 @@ test('cosmetic and dungeon unlocks progress accurately', () => {
   // Starter cosmetics: 4 Decks (Gilded Arcana, Wrought Iron Slim, Borderless Canvas, Ember Iron Glow), 3 Backgrounds, 3 HUDs
   assert.equal(CARD_DECKS.filter((d) => isUnlocked(d.unlock, fresh)).length, 4);
   assert.equal(BACKGROUNDS.filter((b) => isUnlocked(b.unlock, fresh)).length, 3);
-  assert.equal(HUD_THEMES.filter((h) => isUnlocked(h.unlock, fresh)).length, 3);
+  assert.equal(HUD_THEMES.filter((h) => isUnlocked(h.unlock, fresh)).length, 4);
   // Fresh profile: Proving Grounds, Whispering Crypt, and The Unbound Rift are open (4 outer Seal vaults unlock after clearing Crypt)
   assert.equal(DUNGEONS.filter((d) => isUnlocked(d.unlock, fresh)).length, 3);
   assert.equal(
@@ -260,7 +260,7 @@ test('cosmetic and dungeon unlocks progress accurately', () => {
   };
   assert.equal(DUNGEONS.filter((d) => isUnlocked(d.unlock, veteran)).length, 9);
   assert.equal(CARD_DECKS.filter((d) => isUnlocked(d.unlock, veteran)).length, 9); // 4 starter + 4 campaign + 1 contract
-  assert.equal(HUD_THEMES.filter((h) => isUnlocked(h.unlock, veteran)).length, 7); // 3 starter + 3 campaign + 1 contract
+  assert.equal(HUD_THEMES.filter((h) => isUnlocked(h.unlock, veteran)).length, 8); // 4 starter + 3 campaign + 1 contract
   assert.equal(BACKGROUNDS.filter((b) => isUnlocked(b.unlock, veteran)).length, 7); // 2 starter + 3 campaign + 1 contract
 });
 

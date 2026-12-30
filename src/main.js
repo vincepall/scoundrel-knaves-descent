@@ -2201,7 +2201,11 @@ function renderPopupMenu() {
         <span class="menu-pill is-gold">Change</span>
       </button>
       <button type="button" class="popup-item popup-customize-card" data-menu="customize-huds">
-        <img class="popup-customize-thumb is-wide" src="${esc(curHud.hudImg)}" alt="" />
+        ${
+          curHud.isCssHud
+            ? `<div class="popup-customize-thumb is-wide css-hud-thumb" data-css-hud="${esc(curHud.id)}"><div class="css-hud-thumb-bars"><span class="css-hud-thumb-hp"></span><span class="css-hud-thumb-sub"></span></div></div>`
+            : `<img class="popup-customize-thumb is-wide" src="${esc(curHud.hudImg)}" alt="" />`
+        }
         <span class="menu-rich-text">
           <strong>HUD Style (${unlockedHuds}/${HUD_THEMES.length})</strong>
           <small>${esc(curHud.name)}</small>

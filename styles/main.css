@@ -9873,6 +9873,79 @@ body[data-hud="transparent-veil"] .hud-mods-btn {
   background: rgba(8, 6, 14, 0.34);
 }
 
+/* Pure-CSS Slim Metallic-Glow HUD Themes */
+body[data-hud^="css-"] .hud-panel {
+  border: 2px solid transparent !important;
+  background:
+    var(--css-hud-fill) padding-box,
+    var(--css-hud-bevel) border-box !important;
+  box-shadow:
+    inset 0 1px 0 var(--css-hud-rim),
+    0 6px 16px rgba(0, 0, 0, 0.72) !important;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+body.graphics-mode[data-hud^="css-"] .hud-panel {
+  box-shadow:
+    inset 0 1px 0 var(--css-hud-rim),
+    0 0 14px var(--css-hud-glow),
+    0 8px 20px rgba(0, 0, 0, 0.78) !important;
+}
+
+body[data-hud="css-obsidian-glass"] .hud-panel {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.css-hud-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 2px solid transparent !important;
+  background:
+    var(--css-hud-fill) padding-box,
+    var(--css-hud-bevel) border-box !important;
+  box-shadow:
+    inset 0 1px 0 var(--css-hud-rim),
+    0 0 8px var(--css-hud-glow);
+}
+
+.css-hud-thumb-bars {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.css-hud-thumb-hp {
+  display: block;
+  height: 5px;
+  width: 78%;
+  border-radius: 3px;
+  background: var(--hud-hp-fill);
+}
+
+.css-hud-thumb-sub {
+  display: block;
+  height: 4px;
+  width: 56%;
+  border-radius: 2px;
+  background: var(--hud-accent);
+  opacity: 0.72;
+}
+
+.clp-hud-full.is-css-hud {
+  border: 2px solid transparent !important;
+  background:
+    var(--css-hud-fill) padding-box,
+    var(--css-hud-bevel) border-box !important;
+  box-shadow:
+    inset 0 1px 0 var(--css-hud-rim),
+    0 0 12px var(--css-hud-glow);
+}
+
 /* Live Bottom-Dock Deck Suit Counter (2x2 compact grid on phone, single sleek row on tablet/PC) */
 .dock-deck-counter {
   display: grid;

@@ -215,7 +215,9 @@ export function renderCustomizeModal({
       const unlocked = isUnlocked(item.unlock, profile);
       const selected = item.id === currentId;
       const thumbImg = item.frameImg || item.bgImg || item.hudImg;
-      const preview = thumbImg
+      const preview = item.isCssHud
+        ? `<div class="cosmetic-thumb css-hud-thumb" data-css-hud="${esc(item.id)}"><div class="css-hud-thumb-bars"><span class="css-hud-thumb-hp"></span><span class="css-hud-thumb-sub"></span></div></div>`
+        : thumbImg
         ? item.isGlowDeck
           ? `<img src="${esc(thumbImg)}" alt="" class="cosmetic-thumb is-glow-thumb" data-glow-deck="${esc(item.id)}" />`
           : `<img src="${esc(thumbImg)}" alt="" class="cosmetic-thumb" />`
@@ -258,7 +260,7 @@ export function renderCustomizeModal({
 
   const livePreviewHtml = `
     <div class="customize-live-preview" style="background-image:url('${esc(curBg.bgImg)}');">
-      <div class="clp-hud-full" style="background-image:url('${esc(curHud.hudImg)}');">
+      <div class="clp-hud-full ${curHud.isCssHud ? 'is-css-hud' : ''}" ${curHud.isCssHud ? `data-css-hud="${esc(curHud.id)}"` : `style="background-image:url('${esc(curHud.hudImg || '')}');"`}>
         <div class="clp-hud-col">
           <div class="clp-hud-top">
             <span>${iconSvg('heart', 'inline-ico')} HEALTH</span>

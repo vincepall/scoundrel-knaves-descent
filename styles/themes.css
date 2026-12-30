@@ -466,3 +466,106 @@ body[data-hud="emerald-deco"] {
   --hud-accent: #e6c57a;
   --hud-radius: 10px;
 }
+
+/* Pure-CSS Slim Metallic-Glow HUD Themes (0 KB · 0 Quota · Static GPU Layer) */
+body[data-hud="css-ember-iron"],
+[data-css-hud="css-ember-iron"] {
+  --hud-bg-img: none;
+  --css-hud-fill: linear-gradient(180deg, rgba(30, 20, 16, 0.96), rgba(14, 10, 9, 0.98));
+  --css-hud-bevel: linear-gradient(135deg, #f29d4b 0%, #6b3316 32%, #2a1812 52%, #b85624 80%, #ffbe73 100%);
+  --css-hud-rim: rgba(255, 198, 128, 0.44);
+  --css-hud-glow: rgba(235, 118, 42, 0.28);
+  --hud-border: rgba(235, 146, 72, 0.52);
+  --hud-text: #fff3e2;
+  --hud-subtext: #cbb39a;
+  --hud-hp-bg: rgba(20, 11, 8, 0.78);
+  --hud-hp-fill: linear-gradient(90deg, #a62818, #e66224 62%, #ffba52);
+  --hud-weapon-bg: rgba(20, 13, 10, 0.76);
+  --hud-accent: #ffbe73;
+  --hud-radius: 10px;
+}
+
+body[data-hud="css-obsidian-glass"],
+[data-css-hud="css-obsidian-glass"] {
+  --hud-bg-img: none;
+  --css-hud-fill: linear-gradient(180deg, rgba(16, 12, 24, 0.64), rgba(8, 6, 14, 0.72));
+  --css-hud-bevel: linear-gradient(135deg, rgba(242, 202, 116, 0.78) 0%, rgba(92, 68, 32, 0.42) 48%, rgba(242, 202, 116, 0.72) 100%);
+  --css-hud-rim: rgba(245, 214, 144, 0.36);
+  --css-hud-glow: rgba(212, 168, 88, 0.2);
+  --hud-border: rgba(212, 170, 88, 0.42);
+  --hud-text: #fff6e4;
+  --hud-subtext: #c9baa2;
+  --hud-hp-bg: rgba(10, 8, 16, 0.65);
+  --hud-hp-fill: linear-gradient(90deg, #9c1c34, #df3c58 60%, #ff8292);
+  --hud-weapon-bg: rgba(10, 8, 16, 0.56);
+  --hud-accent: #ebd08c;
+  --hud-radius: 10px;
+}
+
+body[data-hud="css-moonlit-silver"],
+[data-css-hud="css-moonlit-silver"] {
+  --hud-bg-img: none;
+  --css-hud-fill: linear-gradient(180deg, rgba(18, 24, 38, 0.96), rgba(10, 13, 22, 0.98));
+  --css-hud-bevel: linear-gradient(135deg, #e8f1ff 0%, #637694 34%, #1e2433 52%, #8aa2c8 82%, #dce9ff 100%);
+  --css-hud-rim: rgba(220, 236, 255, 0.44);
+  --css-hud-glow: rgba(140, 182, 245, 0.26);
+  --hud-border: rgba(164, 190, 230, 0.5);
+  --hud-text: #eef4fc;
+  --hud-subtext: #9eb0cb;
+  --hud-hp-bg: rgba(10, 14, 24, 0.78);
+  --hud-hp-fill: linear-gradient(90deg, #2d5aa8, #5c98e8 60%, #b4dcff);
+  --hud-weapon-bg: rgba(12, 16, 28, 0.76);
+  --hud-accent: #cfe2ff;
+  --hud-radius: 10px;
+}
+
+body[data-hud="css-sunken-verdigris"],
+[data-css-hud="css-sunken-verdigris"] {
+  --hud-bg-img: none;
+  --css-hud-fill: linear-gradient(180deg, rgba(13, 28, 29, 0.96), rgba(8, 16, 17, 0.98));
+  --css-hud-bevel: linear-gradient(135deg, #9ce6d4 0%, #2f6b64 34%, #112122 52%, #4a968b 82%, #b4f0e0 100%);
+  --css-hud-rim: rgba(176, 240, 224, 0.42);
+  --css-hud-glow: rgba(84, 188, 168, 0.26);
+  --hud-border: rgba(104, 184, 168, 0.5);
+  --hud-text: #ebf9f5;
+  --hud-subtext: #94bfb6;
+  --hud-hp-bg: rgba(8, 18, 19, 0.78);
+  --hud-hp-fill: linear-gradient(90deg, #1b7868, #38bfa6 60%, #98f5e2);
+  --hud-weapon-bg: rgba(8, 19, 20, 0.76);
+  --hud-accent: #9ce6d4;
+  --hud-radius: 10px;
+}
+
+body[data-hud="css-crimson-velvet"],
+[data-css-hud="css-crimson-velvet"] {
+  --hud-bg-img: none;
+  --css-hud-fill: linear-gradient(180deg, rgba(34, 11, 18, 0.96), rgba(16, 6, 10, 0.98));
+  --css-hud-bevel: linear-gradient(135deg, #f0c26b 0%, #8f2232 30%, #2a0c14 52%, #a8283a 78%, #f5d080 100%);
+  --css-hud-rim: rgba(246, 206, 128, 0.44);
+  --css-hud-glow: rgba(196, 48, 68, 0.28);
+  --hud-border: rgba(217, 98, 110, 0.52);
+  --hud-text: #fcf0ee;
+  --hud-subtext: #cca3a8;
+  --hud-hp-bg: rgba(20, 6, 10, 0.78);
+  --hud-hp-fill: linear-gradient(90deg, #8c1228, #dc324e 60%, #ff8294);
+  --hud-weapon-bg: rgba(22, 8, 12, 0.76);
+  --hud-accent: #f0c26b;
+  --hud-radius: 10px;
+}
+
+body[data-hud="css-eclipse-gold"],
+[data-css-hud="css-eclipse-gold"] {
+  --hud-bg-img: none;
+  --css-hud-fill: linear-gradient(180deg, rgba(22, 17, 29, 0.96), rgba(11, 8, 16, 0.98));
+  --css-hud-bevel: linear-gradient(135deg, #ffe294 0%, #8c6424 32%, #181320 52%, #a87b30 82%, #ffe7a8 100%);
+  --css-hud-rim: rgba(255, 228, 152, 0.48);
+  --css-hud-glow: rgba(224, 174, 76, 0.28);
+  --hud-border: rgba(228, 184, 94, 0.54);
+  --hud-text: #fcf5e6;
+  --hud-subtext: #cbb99a;
+  --hud-hp-bg: rgba(14, 10, 20, 0.78);
+  --hud-hp-fill: linear-gradient(90deg, #a62038, #e64858 58%, #ffd074);
+  --hud-weapon-bg: rgba(14, 10, 20, 0.76);
+  --hud-accent: #ffe294;
+  --hud-radius: 10px;
+}
