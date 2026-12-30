@@ -1,6 +1,7 @@
 // AAA Visual Branch-Colored 1-2-1-2 Diamond Skill Tree with Anchored Orb Popover
 import {
   SKILL_BRANCHES,
+  SKILL_POINT_LEVELS,
   SKILLS,
   getLevelProgress,
   getUnspentSkillPoints,
@@ -252,10 +253,57 @@ export function buildKnaveSkillTreeHtml({
     </div>
   `;
 
+  // Subtle SP & Slot Milestone Progress Bar (sliding 10-level window)
+  const SLOT_LEVELS = new Set([3, 6, 11]);
+  const winStart = prog.level < 11 ? 1 : prog.level < 21 ? 11 : prog.level < 31 ? 21 : prog.level < 41 ? 31 : 41;
+  const winEnd = winStart === 41 ? 50 : winStart + 10;
+  const winSpan = winEnd - winStart;
+  const continuousLv = Math.min(winEnd, prog.level + prog.pct / 100);
+  const roadmapFillPct = Math.max(0, Math.min(100, ((continuousLv - winStart) / winSpan) * 100));
+  const nextSpLv = SKILL_POINT_LEVELS.find((lv) => lv > prog.level) || null;
+  const nextLabel = nextSpLv
+    ? SLOT_LEVELS.has(nextSpLv)
+      ? `Next: +1 SP & Slot at Lv. ${nextSpLv}`
+      : `Next: +1 SP at Lv. ${nextSpLv}`
+    : 'All Skill Points Earned';
+  const markersHtml = SKILL_POINT_LEVELS.filter((lv) => lv >= winStart && lv <= winEnd)
+    .map((lv) => {
+      const leftPct = ((lv - winStart) / winSpan) * 100;
+      const reached = prog.level >= lv;
+      const isSlot = SLOT_LEVELS.has(lv);
+      return `
+        <span
+          class="st-rm-marker ${reached ? 'is-reached' : ''} ${isSlot ? 'is-slot' : ''}"
+          style="left:${leftPct.toFixed(2)}%;"
+          title="Lv. ${lv}: +1 SP${isSlot ? ' & +1 Skill Slot' : ''}"
+        >
+          <i class="st-rm-pip"></i>
+          <em class="st-rm-lv">${lv}</em>
+        </span>
+      `;
+    })
+    .join('');
+
+  const roadmapHtml = `
+    <div class="st-sp-roadmap" aria-label="Skill Point Level Milestones">
+      <div class="st-rm-head">
+        <span class="st-rm-title">Lv. ${prog.level} · ${prog.totalSkillPoints}/${SKILL_POINT_LEVELS.length} SP</span>
+        <span class="st-rm-next">${esc(nextLabel)}</span>
+      </div>
+      <div class="st-rm-track-wrap">
+        <div class="st-rm-track">
+          <div class="st-rm-fill" style="width:${roadmapFillPct.toFixed(1)}%;"></div>
+        </div>
+        ${markersHtml}
+      </div>
+    </div>
+  `;
+
   return `
     <div class="st-wrap">
       ${vaultLockBannerHtml}
       ${loadoutHtml}
+      ${roadmapHtml}
       <div class="st-canvas st-canvas-hero">
         <div class="st-branch-tabs" role="tablist" aria-label="Skill Tree Classes">
           ${branchTabsHtml}
