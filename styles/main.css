@@ -10382,10 +10382,7 @@ body.graphics-mode[data-bg="starry-night"]::after {
 }
 
 
-/* Painted Map Node Medallions, Vesper Portrait Map Button & Brighter Ch2 Map */
-.map-chapter-pane[data-chapter-pane="2"] .map-bg-img {
-  filter: brightness(1.22) contrast(1.06);
-}
+/* Painted Map Node Medallions & Vesper Portrait Map Button */
 
 .map-node.has-node-art {
   padding: 0;
@@ -10501,6 +10498,36 @@ body.graphics-mode[data-bg="starry-night"]::after {
   font-weight: 700;
   color: #e4d4ba;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.vesper-gender-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.vesper-gender-tab {
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(201, 158, 72, 0.24);
+  background: rgba(16, 12, 24, 0.85);
+  color: #b7a994;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.vesper-gender-tab.is-active {
+  border-color: rgba(234, 185, 92, 0.68);
+  background: linear-gradient(180deg, rgba(110, 82, 34, 0.34), rgba(20, 14, 24, 0.96));
+  color: #fff2d6;
+}
+
+.vesper-portrait-opt[hidden] {
+  display: none !important;
 }
 
 /* Full-Bleed Top Player Portrait Hero on Player Menu (Play / Progress / Customize) */

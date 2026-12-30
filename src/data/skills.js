@@ -5,14 +5,18 @@ export const SKILL_POINT_LEVELS = [
 ];
 
 export const KNAVE_PORTRAITS = [
-  { id: 'crimson-knave', name: 'Crimson Knave', src: 'assets/art/portrait-crimson-knave.webp' },
-  { id: 'vault-delver', name: 'Vault Delver', src: 'assets/art/portrait-vault-delver.webp' },
-  { id: 'eclipse-walker', name: 'Eclipse Walker', src: 'assets/art/portrait-eclipse-walker.webp' },
-  { id: 'iron-warden', name: 'Iron Warden', src: 'assets/art/portrait-iron-warden.webp' },
-  { id: 'oath-knight', name: 'Oath Knight', src: 'assets/art/portrait-oath-knight.webp' },
-  { id: 'ashen-seraph', name: 'Ashen Seraph', src: 'assets/art/portrait-ashen-seraph.webp' },
-  { id: 'forge-smith', name: 'Soulsmith', src: 'assets/art/portrait-forge-smith.webp' },
-  { id: 'fate-gambler', name: 'Fate Gambler', src: 'assets/art/portrait-fate-gambler.webp' },
+  { id: 'crimson-knave', name: 'Crimson Knave', gender: 'male', src: 'assets/art/portrait-crimson-knave.webp' },
+  { id: 'vault-delver', name: 'Vault Delver', gender: 'male', src: 'assets/art/portrait-vault-delver.webp' },
+  { id: 'iron-warden', name: 'Iron Warden', gender: 'male', src: 'assets/art/portrait-iron-warden.webp' },
+  { id: 'oath-knight', name: 'Oath Knight', gender: 'male', src: 'assets/art/portrait-oath-knight.webp' },
+  { id: 'forge-smith', name: 'Soulsmith', gender: 'male', src: 'assets/art/portrait-forge-smith.webp' },
+  { id: 'fate-gambler', name: 'Fate Gambler', gender: 'male', src: 'assets/art/portrait-fate-gambler.webp' },
+  { id: 'scarlet-rogue', name: 'Scarlet Rogue', gender: 'female', src: 'assets/art/portrait-f-crimson-rogue.webp' },
+  { id: 'valkyrie-warden', name: 'Valkyrie Warden', gender: 'female', src: 'assets/art/portrait-f-oath-knight.webp' },
+  { id: 'eclipse-walker', name: 'Eclipse Walker', gender: 'female', src: 'assets/art/portrait-eclipse-walker.webp' },
+  { id: 'ashen-seraph', name: 'Ashen Seraph', gender: 'female', src: 'assets/art/portrait-ashen-seraph.webp' },
+  { id: 'brass-artificer', name: 'Brass Artificer', gender: 'female', src: 'assets/art/portrait-f-artificer.webp' },
+  { id: 'velvet-cardsharp', name: 'Velvet Cardsharp', gender: 'female', src: 'assets/art/portrait-f-fate-gambler.webp' },
 ];
 
 export function getKnavePortrait(portraitId) {

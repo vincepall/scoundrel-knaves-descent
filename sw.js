@@ -1,5 +1,5 @@
 // Offline-First Service Worker for Scroundrel (GitHub Pages subpath-safe)
-const CACHE_NAME = 'scroundrel-v237';
+const CACHE_NAME = 'scroundrel-v238';
 const ASSETS = [
   './',
   './index.html',
@@ -374,6 +374,10 @@ const ART_ASSETS = [
   './assets/art/scroll-forge.webp',
   './assets/art/scroll-shadow.webp',
   './assets/art/scroll-sovereign.webp',
+  './assets/art/portrait-f-artificer.webp',
+  './assets/art/portrait-f-crimson-rogue.webp',
+  './assets/art/portrait-f-fate-gambler.webp',
+  './assets/art/portrait-f-oath-knight.webp',
 ];
 
 async function precacheArtInBackground() {

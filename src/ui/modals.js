@@ -1704,6 +1704,11 @@ export function renderVesperModal({
             <span class="vesper-label">Your Likeness (Portrait)</span>
             <span class="vesper-portrait-selected" data-vesper-portrait-name>${esc(currentPortrait.name)}</span>
           </div>
+          <div class="vesper-gender-tabs" role="tablist" aria-label="Filter portraits by gender">
+            <button type="button" class="vesper-gender-tab is-active" data-portrait-gender="all">All (12)</button>
+            <button type="button" class="vesper-gender-tab" data-portrait-gender="male">Male (6)</button>
+            <button type="button" class="vesper-gender-tab" data-portrait-gender="female">Female (6)</button>
+          </div>
           <div class="vesper-portrait-grid" role="radiogroup" aria-label="Choose your Knave portrait">
             ${KNAVE_PORTRAITS.map(
               (p) => `
@@ -1711,6 +1716,7 @@ export function renderVesperModal({
                 type="button"
                 class="vesper-portrait-opt ${p.id === chosenPortraitId ? 'is-selected' : ''}"
                 data-vesper-portrait="${esc(p.id)}"
+                data-portrait-sex="${esc(p.gender || 'male')}"
                 title="${esc(p.name)}"
                 aria-label="${esc(p.name)}"
                 aria-checked="${p.id === chosenPortraitId ? 'true' : 'false'}"
@@ -1931,12 +1937,25 @@ export function renderVesperModal({
       chosenPortraitId = pid;
       const pObj = getKnavePortrait(pid);
       if (portraitNameEl) portraitNameEl.textContent = pObj.name;
-      if (showNameEditor && heroImgEl) heroImgEl.src = `./${pObj.src}`;
+      if (showNameEditor && heroImgEl) heroImgEl.src = pObj.src;
       if (showNameEditor && heroSubEl) heroSubEl.textContent = pObj.name;
       bodyEl.querySelectorAll('[data-vesper-portrait]').forEach((el) => {
         const active = el.getAttribute('data-vesper-portrait') === pid;
         el.classList.toggle('is-selected', active);
         el.setAttribute('aria-checked', active ? 'true' : 'false');
+      });
+    });
+  });
+
+  bodyEl.querySelectorAll('[data-portrait-gender]').forEach((tabBtn) => {
+    tabBtn.addEventListener('click', () => {
+      const filter = tabBtn.getAttribute('data-portrait-gender') || 'all';
+      bodyEl.querySelectorAll('[data-portrait-gender]').forEach((b) => {
+        b.classList.toggle('is-active', b === tabBtn);
+      });
+      bodyEl.querySelectorAll('[data-vesper-portrait]').forEach((opt) => {
+        const sex = opt.getAttribute('data-portrait-sex') || 'male';
+        opt.hidden = filter !== 'all' && sex !== filter;
       });
     });
   });
