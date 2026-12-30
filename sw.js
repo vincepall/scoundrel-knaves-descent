@@ -1,5 +1,5 @@
 // Offline-First Service Worker for Scroundrel (GitHub Pages subpath-safe)
-const CACHE_NAME = 'scroundrel-v219';
+const CACHE_NAME = 'scroundrel-v220';
 const ASSETS = [
   './',
   './index.html',
@@ -295,6 +295,10 @@ const ART_ASSETS = [
   './assets/art/wpn-bow-1.webp',
   './assets/art/wpn-bow-2.webp',
   './assets/art/wpn-bow-3.webp',
+  './assets/art/wpn-bow-4.webp',
+  './assets/art/wpn-bow-5.webp',
+  './assets/art/wpn-bow-6.webp',
+  './assets/art/wpn-bow-7.webp',
   './assets/art/wpn-dagger-0.webp',
   './assets/art/wpn-dagger-1.webp',
   './assets/art/wpn-dagger-2.webp',
@@ -311,6 +315,10 @@ const ART_ASSETS = [
   './assets/art/wpn-xbow-1.webp',
   './assets/art/wpn-xbow-2.webp',
   './assets/art/wpn-xbow-3.webp',
+  './assets/art/wpn-xbow-4.webp',
+  './assets/art/wpn-xbow-5.webp',
+  './assets/art/wpn-xbow-6.webp',
+  './assets/art/wpn-xbow-7.webp',
 ];
 
 async function precacheArtInBackground() {

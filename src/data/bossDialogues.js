@@ -173,6 +173,98 @@ export const BOSS_DIALOGUES = {
       'Only doom, {name}… and somehow you still left a tip… well played…',
     ],
   },
+  // ==================== CHAPTER 3: THE BURNED COURT BOSSES ====================
+  'masked-diviner': {
+    intro: 'Curtain up, {name}. Every seat in this scorched opera house is already paid for—in blood.',
+    choices: [
+      'Then bring down the curtain. I’m here for the Grand Croupier, not his opening act.',
+      'Front-row seats and a rigged deck? Classic Burned Court hospitality.',
+      'Hope this play has an intermission—my potions are running warm.',
+    ],
+    defeatReplies: [
+      'Bravo, {name}… the Court’s second act awaits behind the velvet ash…',
+      'And you still walked off with the standing ovation… well played, {name}…',
+      'No intermission… just a curtain call you actually survived, {name}…',
+    ],
+  },
+  'lord-bullion': {
+    intro: 'Gold buys steel, {name}—and my molten presses stamp every sovereign in this realm. Let us weigh your worth.',
+    choices: [
+      'Your cursed coin chained this kingdom to the table. Time to melt the Mint.',
+      'Funny—I’ve been funding Vesper’s entire shop off your guards’ pockets.',
+      'Do you take store credit, or strictly blunt trauma?',
+    ],
+    defeatReplies: [
+      'The furnaces… grow cold… even molten gold bends to true iron, {name}…',
+      'Vesper always did have an eye for stolen coin… take the Mint, {name}…',
+      'Blunt trauma accepted… keep the change, {name}…',
+    ],
+  },
+  'glass-sovereign': {
+    intro: 'Look closely into the obsidian glass, {name}. A hundred versions of you fell here before tonight.',
+    choices: [
+      'Then watch the one version who finally shatters the mirror.',
+      'Good—that means I already know all your tells.',
+      'Honestly? My portrait looks pretty sharp in obsidian.',
+    ],
+    defeatReplies: [
+      'Seven years of ash… and the glass breaks cleanly in your hand, {name}…',
+      'You read every reflection… the Croupier won’t be so forgiving, {name}…',
+      'Vanity and steel… an unbeatable hand, {name}…',
+    ],
+  },
+  'primal-warden': {
+    intro: 'The Burned Court collects monsters from every suit, {name}. Tonight, my amber cages open for you.',
+    choices: [
+      'I’ve walked out of five vaults and an Eclipse Road. Your cages won’t hold me.',
+      'Keep the chains—I prefer my fights loud and my exits unlocked.',
+      'Do any of these beasts do tricks, or just bite?',
+    ],
+    defeatReplies: [
+      'The amber links… snap… the Cathedral stands open to you, {name}…',
+      'Loud and unchained… the Menagerie bows to its new alpha, {name}…',
+      'Mostly bite, {name}… and somehow you bit back harder…',
+    ],
+  },
+  'lady-briar-rose': {
+    intro: 'Welcome to my glasshouse, {name}. Drink deep—every crimson petal here sours mortal medicine.',
+    choices: [
+      'I didn’t climb the Burned Court to sip poison. Clear the path to the Cathedral.',
+      'Sour potions just mean I’ll have to finish you before I need one.',
+      'Lovely garden—terrible Yelp review on the tonic service, though.',
+    ],
+    defeatReplies: [
+      'My glass domes… frost over… walk through the thorns, {name}…',
+      'Not a single drop wasted… your nerve is sharper than my briars, {name}…',
+      'Harsh critic, {name}… leave a rose on the Croupier’s felt for me…',
+    ],
+  },
+  'arch-cantor-ash': {
+    intro: 'Hear the iron organ thunder, {name}. This cathedral sings the last dirge before The Sovereign’s Table.',
+    choices: [
+      'Silence the choir. I’m taking Death’s Seal back from the Grand Croupier.',
+      'Great acoustics—shame I’m about to ruin the finale.',
+      'Can you play something a little more upbeat? Preferably in 6/8?',
+    ],
+    defeatReplies: [
+      'The pipes fall silent… the golden doors swing wide, {name}…',
+      'A ruinous encore… the Croupier heard every note, {name}…',
+      'Heh… 6/8 it is… march to the Table, {name}…',
+    ],
+  },
+  'grand-croupier': {
+    intro: 'All wagers end at my baize felt, {name}. Eight Red Court cards burned to build this seat—now show me your final hand.',
+    choices: [
+      'The house ends tonight, Croupier. I’m shattering Death’s Seal and walking free.',
+      'Three phases, rigged odds, zero exits? Wouldn’t have it any other way.',
+      'Before we flip the cards—tell me Vesper didn’t put you up to this.',
+    ],
+    defeatReplies: [
+      'All three masks… ash on the felt… the Deck is broken, {name}. Walk into the dawn…',
+      'You called every raise and broke the house… the greatest Scoundrel ever dealt, {name}…',
+      'Vesper? That old scribe has been rooting for you since the Crypt… go free, {name}…',
+    ],
+  },
 };
 
 export function getBossDialogue(bossId, bossName = 'Dungeon Boss', fallbackQuote = 'Your fate is sealed.') {
@@ -205,6 +297,7 @@ export function getVesperMilestoneId(profile) {
   const cleared = Math.max(0, Number(profile?.dungeonsCleared || 0));
   const played = Math.max(0, Number(profile?.gamesPlayed || 0));
   const hasFallen = played > cleared;
+  if (defeated.has('grand-croupier')) return 'ch3-done';
   if (defeated.has('dealer-of-fates')) return 'ch2-done';
   if (defeated.has('bell-toller-seraph') || defeated.has('vaelen-soulsmith')) return 'ch2-relic';
   if (defeated.has('crimson-scoundrel')) return 'ch1-done';
@@ -262,18 +355,27 @@ export function getVesperQuestStage(profile) {
   const sealsClaimed = seals.filter((id) => defeated.has(id)).length;
   const ch1Cleared = defeated.has('crimson-scoundrel');
   const ch2Cleared = defeated.has('dealer-of-fates');
+  const ch3Cleared = defeated.has('grand-croupier');
   const hasCh2Relic = defeated.has('bell-toller-seraph') || defeated.has('vaelen-soulsmith');
   const cleared = Math.max(0, Number(profile?.dungeonsCleared || 0));
   const played = Math.max(0, Number(profile?.gamesPlayed || 0));
   const hasFallen = played > cleared;
   const name = (profile?.playerName || '').trim() || 'Knave';
 
+  if (ch3Cleared) {
+    return {
+      kicker: 'GRAND FINALE COMPLETE · DEATH’S SEAL SHATTERED',
+      goalTitle: 'Free Beyond the Sovereign Deck',
+      speech: `You actually did it, ${name}—all three masks of the Grand Croupier turned to ash on the felt, and your name burned cleanly off Death’s Ledger. You’re free to walk into the dawn… though if you ever miss the click of forty-four cards, the Unbound Rift and my brazier will always be here.`,
+      objective: 'Chase high scores in The Unbound Rift, Daily Deals, Weekly Bounties, and Mastery Contracts.',
+    };
+  }
   if (ch2Cleared) {
     return {
-      kicker: 'CHAPTER II COMPLETE · THE LEDGER IN GOLD',
-      goalTitle: 'Master the Unbound Rift & Await the Burned Court',
-      speech: `The Dealer’s wheel lies shattered beneath the northern stars, ${name}—yet the eight burned Red Court cards still smolder beyond the horizon. Somewhere in the Burned Court, the Grand Croupier is still dealing. Keep your steel sharp in the Unbound Rift until that door opens.`,
-      objective: 'Test your skill in The Unbound Rift, Daily Deals, Weekly Bounties, and Mastery Contracts.',
+      kicker: 'CHAPTER III UNLOCKED · THE BURNED COURT',
+      goalTitle: 'Ascend the Burned Court & Break the Grand Croupier',
+      speech: `The Dealer’s wheel lies shattered, ${name}—and the volcanic road north to Chapter 3: The Burned Court has finally opened! Climb from the Gilded Opera to The Sovereign’s Table and outplay the Grand Croupier’s three-phase final hand to shatter Death’s Seal forever.`,
+      objective: 'Use the northern travel arrow on Chapter 2’s Map to enter Chapter 3 and defeat The Grand Croupier.',
     };
   }
   if (ch1Cleared && hasCh2Relic) {
