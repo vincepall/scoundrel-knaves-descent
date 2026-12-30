@@ -53,7 +53,13 @@ const MAP_NODE_ART = {
   'croupier-table': './assets/art/place-croupier.webp',
 };
 
-function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked, ch3Unlocked }) {
+const VESPER_CAMPS = {
+  1: { x: 22, y: 59, label: 'Vesper’s Camp', anchorId: 'whispering-crypt' },
+  2: { x: 20, y: 80, label: 'Vesper’s Cart', anchorId: 'gate-of-oaths' },
+  3: { x: 20, y: 84, label: 'Vesper’s Alcove', anchorId: 'gilded-opera' },
+};
+
+function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked, ch3Unlocked, vesperHasNews }) {
   const chapterDungeons = DUNGEONS.filter((d) => (d.chapter || 1) === chapterNum);
   const byId = new Map(chapterDungeons.map((d) => [d.id, d]));
 
@@ -129,7 +135,37 @@ function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeated
     }
   }
 
-  const nodesHtml = renderDungeons
+  // Subtle dotted lantern footpath connecting Vesper's camp to the chapter's starting road
+  const camp = VESPER_CAMPS[chapterNum];
+  const campAnchor = camp ? byId.get(camp.anchorId) : null;
+  if (camp && campAnchor) {
+    const dCamp = `M ${camp.x} ${camp.y} Q ${(camp.x + campAnchor.x) / 2} ${(camp.y + campAnchor.y) / 2 - 2} ${campAnchor.x} ${campAnchor.y}`;
+    roads.push(`
+      <path class="map-road-shadow" d="${dCamp}" />
+      <path class="map-road-vesper" d="${dCamp}" />
+    `);
+  }
+
+  const vesperNodeHtml = camp
+    ? `
+      <button
+        type="button"
+        class="map-node has-node-art map-node-vesper ${vesperHasNews ? 'has-news' : ''}"
+        style="left:${camp.x}%; top:${camp.y}%; --node-accent:#f2b44c;"
+        data-action="open-vesper"
+        aria-label="${esc(camp.label)} — Speak with Vesper the Scribe"
+        title="${esc(camp.label)} — Speak with Vesper the Scribe"
+      >
+        <img class="map-node-art-img map-vesper-node-img" src="./assets/art/vesper-portrait.webp" alt="" loading="lazy" />
+        ${vesperHasNews ? '<span class="vesper-speech-bubble map-vesper-node-pip" aria-hidden="true">!</span>' : ''}
+        <span class="map-node-label map-vesper-node-label">${esc(camp.label)}</span>
+      </button>
+    `
+    : '';
+
+  const nodesHtml =
+    vesperNodeHtml +
+    renderDungeons
     .map((d) => {
       const unlocked = isUnlocked(d.unlock, profile);
       const cleared = clearedSet.has(d.id);
@@ -405,24 +441,10 @@ export function renderMapView({
       ? `<div class="detail-chips-row">${chips.join('')}</div>`
       : '';
 
-  const layerCh3 = buildChapterLayer(3, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked, ch3Unlocked });
-  const layerCh2 = buildChapterLayer(2, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked, ch3Unlocked });
-  const layerCh1 = buildChapterLayer(1, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked, ch3Unlocked });
-
   const vesperHasNews = hasVesperNews(profile);
-  const vesperBtnHtml = `
-    <button
-      type="button"
-      class="map-vesper-btn ${vesperHasNews ? 'has-news' : ''}"
-      data-action="open-vesper"
-      aria-label="Speak with Vesper the Scribe"
-      title="Speak with Vesper the Scribe"
-    >
-      ${vesperHasNews ? '<span class="vesper-speech-bubble" aria-hidden="true">!</span>' : ''}
-      <span class="map-vesper-ico has-portrait"><img class="map-vesper-avatar" src="./assets/art/vesper-portrait.webp" alt="" /></span>
-      <span class="map-vesper-lbl">Vesper</span>
-    </button>
-  `;
+  const layerCh3 = buildChapterLayer(3, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked, ch3Unlocked, vesperHasNews });
+  const layerCh2 = buildChapterLayer(2, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked, ch3Unlocked, vesperHasNews });
+  const layerCh1 = buildChapterLayer(1, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked, ch3Unlocked, vesperHasNews });
 
   container.innerHTML = `
     <div class="map-canvas-wrap map-canvas-full">
@@ -431,7 +453,6 @@ export function renderMapView({
         ${layerCh2}
         ${layerCh1}
       </div>
-      ${vesperBtnHtml}
       ${resumeBtnHtml}
     </div>
 
@@ -495,9 +516,10 @@ export function renderMapView({
     weeklyBtn.addEventListener('click', () => onOpenWeeklyBounties());
   }
 
-  const vesperBtn = container.querySelector('[data-action="open-vesper"]');
-  if (vesperBtn && onOpenVesper) {
-    vesperBtn.addEventListener('click', () => onOpenVesper());
+  if (onOpenVesper) {
+    container.querySelectorAll('[data-action="open-vesper"]').forEach((btn) => {
+      btn.addEventListener('click', () => onOpenVesper());
+    });
   }
 
   // Press & Hold on empty map terrain to hide orbs/paths/UI and admire the painted world map

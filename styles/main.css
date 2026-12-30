@@ -11022,3 +11022,58 @@ body.graphics-mode[data-bg="starry-night"]::after {
     transform: translateX(-50%) translateY(0) scale(1);
   }
 }
+
+/* Vesper's In-World Traveling Lantern / Camp Map Node */
+.map-road-vesper {
+  fill: none;
+  stroke: rgba(242, 180, 76, 0.58);
+  stroke-width: 1.6;
+  stroke-dasharray: 2.5 3.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.map-node-vesper {
+  border-color: rgba(246, 198, 102, 0.92) !important;
+  box-shadow:
+    0 0 0 2px rgba(14, 10, 18, 0.88),
+    0 0 18px rgba(242, 180, 76, 0.62),
+    0 0 34px rgba(242, 148, 52, 0.28),
+    0 6px 16px rgba(0, 0, 0, 0.85) !important;
+}
+
+.map-node-vesper.has-news {
+  animation: vesperLanternPulse 2.4s ease-in-out infinite;
+}
+
+.map-vesper-node-img {
+  object-position: center 18%;
+}
+
+.map-vesper-node-pip {
+  top: -5px;
+  right: -5px;
+  z-index: 4;
+}
+
+.map-vesper-node-label {
+  color: #ffe7ad !important;
+  border-color: rgba(242, 180, 76, 0.55) !important;
+}
+
+@keyframes vesperLanternPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px rgba(14, 10, 18, 0.88),
+      0 0 18px rgba(242, 180, 76, 0.62),
+      0 0 34px rgba(242, 148, 52, 0.28),
+      0 6px 16px rgba(0, 0, 0, 0.85);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(14, 10, 18, 0.88),
+      0 0 26px rgba(255, 212, 118, 0.92),
+      0 0 46px rgba(242, 158, 58, 0.45),
+      0 6px 18px rgba(0, 0, 0, 0.85);
+  }
+}
