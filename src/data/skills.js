@@ -1,4 +1,5 @@
 // Knave Leveling, Progressive System Unlocks, Knave Portraits, and 3-Branch Pro/Con Skill Tree
+import { getSovereignSealByLevel } from './sovereignSeals.js';
 
 export const SKILL_POINT_LEVELS = [
   3, 4, 5, 6, 8, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 43, 45, 47, 48, 49,
@@ -458,5 +459,13 @@ export function calculateRunXp(run) {
         ? 1.15
         : 1.25
       : 1;
-  return Math.max(0, Math.round((baseMonsterXp + clearBonus + waveBonus) * chapterMult * diffMult * cutpurseMult));
+  const sealBonusPct =
+    !run.puristMode && !run.isDailyDeal && run.sovereignSeal > 0
+      ? getSovereignSealByLevel(run.sovereignSeal)?.mods?.xpGoldBonusPct || 0
+      : 0;
+  const sealMult = 1 + sealBonusPct / 100;
+  return Math.max(
+    0,
+    Math.round((baseMonsterXp + clearBonus + waveBonus) * chapterMult * diffMult * cutpurseMult * sealMult)
+  );
 }

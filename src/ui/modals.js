@@ -13,6 +13,16 @@ import {
   getSoundtrackUnlockText,
 } from '../data/catalog.js';
 import { getCardsRemainingCount, getWeaponMaxTarget } from '../game/engine.js';
+import {
+  SOVEREIGN_SEALS,
+  isSovereignSealsUnlocked,
+  getMaxPlayableSeal,
+  getSovereignSealByLevel,
+  getActiveTrialSeal,
+  getSealTrialClearedIds,
+  getUnlockedTitles,
+  getEquippedTitle,
+} from '../data/sovereignSeals.js';
 import { SOUNDTRACKS, getSoundtrackById } from '../game/audio.js';
 import { getCardFlavorName } from './cardArt.js';
 import { CODEX_ENTRIES, getCodexRarity } from '../data/codexLore.js';
@@ -1668,6 +1678,24 @@ export function renderVesperModal({
   const speakerLabel = currentName || 'Knave';
   const currentPortrait = getKnavePortrait(profile?.selectedPortrait);
   let chosenPortraitId = currentPortrait.id;
+  const unlockedTitles = getUnlockedTitles(profile);
+  const currentTitleObj = getEquippedTitle(profile);
+  let chosenTitleId = currentTitleObj ? currentTitleObj.id : 'none';
+  const titlePickerHtml =
+    unlockedTitles.length > 1
+      ? `
+        <div class="vesper-title-section">
+          <label class="vesper-label" for="vesper-title-select">Prestige Title (${unlockedTitles.length - 1} Unlocked)</label>
+          <select id="vesper-title-select" class="vesper-title-select" data-vesper-title>
+            ${unlockedTitles
+              .map(
+                (t) => `<option value="${esc(t.id)}" ${t.id === chosenTitleId ? 'selected' : ''}>${esc(t.name)}</option>`
+              )
+              .join('')}
+          </select>
+        </div>
+      `
+      : '';
   const offerTutorial =
     isFirstGreeting && !profile?.tutorialCompleted && (profile?.dungeonsCleared || 0) === 0;
   const pinnedCount = Array.isArray(profile?.pinnedJournals) ? profile.pinnedJournals.length : 0;
@@ -1729,6 +1757,7 @@ export function renderVesperModal({
           </div>
         </div>
         <div class="vesper-name-hint">Used on your Character Medallion, Boss Dialogues, and Dungeon Journal.</div>
+        ${titlePickerHtml}
       </div>
     `
     : '';
@@ -1970,11 +1999,15 @@ export function renderVesperModal({
     }
   });
 
+  bodyEl.querySelector('[data-vesper-title]')?.addEventListener('change', (e) => {
+    chosenTitleId = e.currentTarget.value || 'none';
+  });
+
   bodyEl.querySelector('[data-vesper="tutorial"]')?.addEventListener('click', () => {
-    if (onStartTutorial) onStartTutorial(cleanName(input?.value || ''), chosenPortraitId);
+    if (onStartTutorial) onStartTutorial(cleanName(input?.value || ''), chosenPortraitId, chosenTitleId);
   });
   bodyEl.querySelector('[data-vesper="save"]')?.addEventListener('click', () => {
-    if (onSaveName) onSaveName(cleanName(input?.value || ''), chosenPortraitId);
+    if (onSaveName) onSaveName(cleanName(input?.value || ''), chosenPortraitId, chosenTitleId);
   });
   bodyEl.querySelector('[data-vesper="boon-vault"]')?.addEventListener('click', () => {
     if (onOpenBoonVault) onOpenBoonVault();
@@ -2254,7 +2287,10 @@ export function renderDungeonEntryModal({
   endlessDifficulty = 'adventurer',
   seedValue = '',
   packedProvisions = [],
+  sovereignSeal = 0,
   onSelectEndlessDiff,
+  onSelectSeal,
+  onJumpToDungeon,
   onToggleProvision,
   onChangeSeed,
   onCopySeed,
@@ -2449,6 +2485,49 @@ export function renderDungeonEntryModal({
     `;
   }
 
+  // Sovereign Seals I-X (strictly hidden until Chapter 3 / Grand Croupier is defeated!)
+  let sovereignSealHtml = '';
+  if (isSovereignSealsUnlocked(profile) && !isPurist && !dungeon.isTutorial) {
+    const maxPlayable = getMaxPlayableSeal(profile);
+    const activeSealLv = Math.max(0, Math.min(maxPlayable, Math.floor(Number(sovereignSeal) || 0)));
+    const activeSealObj = getSovereignSealByLevel(activeSealLv);
+    const trialSeal = activeSealObj || getActiveTrialSeal(profile);
+    const trialCleared = trialSeal ? new Set(getSealTrialClearedIds(profile, trialSeal.level)) : new Set();
+    const sealBtns = [
+      `<button type="button" class="seal-lvl-btn ${activeSealLv === 0 ? 'is-active' : ''}" data-entry-seal="0">Off</button>`,
+      ...SOVEREIGN_SEALS.filter((s) => s.level <= maxPlayable).map(
+        (s) =>
+          `<button type="button" class="seal-lvl-btn ${activeSealLv === s.level ? 'is-active' : ''}" data-entry-seal="${s.level}">${s.roman}</button>`
+      ),
+    ].join('');
+    const trialListHtml = trialSeal
+      ? `<div class="seal-trial-row">
+           <span class="seal-trial-lbl">Seal ${trialSeal.roman} Trial of Three:</span>
+           <div class="seal-trial-chips">
+             ${trialSeal.trialDungeons
+               .map((tid) => {
+                 const td = getDungeonById(tid);
+                 const done = trialCleared.has(tid);
+                 const isHere = tid === dungeon.id;
+                 return `<button type="button" class="seal-trial-chip ${done ? 'is-done' : ''} ${isHere ? 'is-here' : ''}" data-jump-dungeon="${esc(tid)}">${done ? '✓' : '○'} ${esc(td ? td.name : tid)}</button>`;
+               })
+               .join('')}
+           </div>
+         </div>`
+      : '';
+    sovereignSealHtml = `
+      <div class="entry-seal-box">
+        <div class="entry-seal-head">
+          <span>${iconSvg('crown', 'inline-ico')} Sovereign Seal</span>
+          <span class="entry-seal-tag">${activeSealObj ? `Seal ${activeSealObj.roman} · ${esc(activeSealObj.name)}` : 'Standard Descent'}</span>
+        </div>
+        <div class="seal-lvl-row">${sealBtns}</div>
+        ${activeSealObj ? `<div class="entry-seal-rule">${esc(activeSealObj.rule)}</div>` : ''}
+        ${trialListHtml}
+      </div>
+    `;
+  }
+
   const diffReward = getDifficultyRewardBonus(dungeon, endlessDifficulty);
   const baseRuleText = profile.puristMode
     ? 'Purist Mode: Classic 44-card deck · 20 HP · Unarmed · No Skills or Shrines'
@@ -2495,6 +2574,7 @@ export function renderDungeonEntryModal({
       }
 
       ${accordions.length > 0 ? `<div class="entry-accordions-list">${accordions.join('')}</div>` : ''}
+      ${sovereignSealHtml}
       ${quickActions.length > 0 ? `<div class="entry-quick-row">${quickActions.join('')}</div>` : ''}
       ${satchelHtml}
 
@@ -2531,6 +2611,12 @@ export function renderDungeonEntryModal({
 
   bodyEl.querySelectorAll('[data-entry-endless-diff]').forEach((btn) => {
     btn.addEventListener('click', () => onSelectEndlessDiff && onSelectEndlessDiff(btn.dataset.entryEndlessDiff));
+  });
+  bodyEl.querySelectorAll('[data-entry-seal]').forEach((btn) => {
+    btn.addEventListener('click', () => onSelectSeal && onSelectSeal(Number(btn.dataset.entrySeal || 0)));
+  });
+  bodyEl.querySelectorAll('[data-jump-dungeon]').forEach((btn) => {
+    btn.addEventListener('click', () => onJumpToDungeon && onJumpToDungeon(btn.dataset.jumpDungeon));
   });
   bodyEl.querySelectorAll('[data-toggle-prov]').forEach((btn) => {
     btn.addEventListener('click', () => {

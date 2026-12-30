@@ -4,6 +4,13 @@ import { CODEX_ENTRIES, getCodexRarity } from '../data/codexLore.js';
 import { STORY_SEALS } from '../data/storyLore.js';
 import { getPatronRank } from '../data/boons.js';
 import { SKILLS, getSkillById, getLevelProgress } from '../data/skills.js';
+import { WEAPON_STYLES } from '../data/weaponStyles.js';
+import {
+  isSovereignSealsUnlocked,
+  getHighestClearedSeal,
+  getSovereignSealByLevel,
+  KNAVE_TITLES,
+} from '../data/sovereignSeals.js';
 import {
   ARCHETYPES,
   isArchetypeUnlocked,
@@ -382,6 +389,26 @@ export function renderCareerStatsModal({ bodyEl, profile }) {
   }
   const favArch = ARCHETYPES.find((a) => a.id === favArchId) || ARCHETYPES[0];
 
+  const sealUnlocked = isSovereignSealsUnlocked(profile);
+  const highestSeal = getHighestClearedSeal(profile);
+  const highestSealObj = getSovereignSealByLevel(highestSeal);
+  const wsk = profile.weaponStyleKills && typeof profile.weaponStyleKills === 'object' ? profile.weaponStyleKills : {};
+  const styleRowsHtml = WEAPON_STYLES.map((st) => {
+    const kills = Math.max(0, Math.floor(Number(wsk[st.id]) || 0));
+    const pct = Math.min(100, Math.round((kills / 40) * 100));
+    const mastered = kills >= 40;
+    const titleObj = KNAVE_TITLES.find((t) => t.styleId === st.id);
+    return `
+      <div class="career-style-row ${mastered ? 'is-mastered' : ''}">
+        <div class="career-style-head">
+          <span class="career-style-name">${esc(st.name)}</span>
+          <span class="career-style-val">${kills}${mastered && titleObj ? ` · ${esc(titleObj.name)}` : ' / 40'}</span>
+        </div>
+        <div class="career-style-track"><div class="career-style-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+  }).join('');
+
   bodyEl.innerHTML = `
     <div class="career-grid">
       <div class="career-stat-box"><strong>${runs}</strong><span>Runs Started</span></div>
@@ -400,7 +427,16 @@ export function renderCareerStatsModal({ bodyEl, profile }) {
       <div class="career-stat-box"><strong>${(profile.gold || 0).toLocaleString()} G</strong><span>Gold Treasury</span></div>
       <div class="career-stat-box"><strong>${esc(getPatronRank(profile.patronTithes || 0).title)}</strong><span>Patron Rank ${profile.patronTithes || 0}</span></div>
       <div class="career-stat-box"><strong>${(profile.unlockedSkills || []).length} / ${SKILLS.length}</strong><span>Skills Unlocked</span></div>
+      ${
+        sealUnlocked
+          ? `<div class="career-stat-box"><strong>${highestSealObj ? `Seal ${highestSealObj.roman}` : 'Unsealed'}</strong><span>Sovereign Seal</span></div>`
+          : ''
+      }
     </div>
+    <section class="career-styles-section" aria-label="Weapon Style Mastery">
+      <div class="career-styles-title">${iconSvg('swords', 'inline-ico')} Weapon Style Kills (40 Kills = Prestige Title)</div>
+      <div class="career-styles-list">${styleRowsHtml}</div>
+    </section>
   `;
 }
 

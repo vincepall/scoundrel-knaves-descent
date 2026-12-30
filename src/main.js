@@ -36,6 +36,14 @@ import {
 import { playStoryCinematic, playBossEntranceCinematic, playBossDefeatCinematic } from './ui/cinematic.js';
 import { getBossDialogue, resolveDialogue, getVesperMilestoneId, hasVesperNews } from './data/bossDialogues.js';
 import {
+  isSovereignSealsUnlocked,
+  getHighestClearedSeal,
+  getSovereignSealByLevel,
+  getEquippedTitle,
+  recordSealDungeonClear,
+} from './data/sovereignSeals.js';
+import { getWeaponCardStyle } from './ui/cardArt.js';
+import {
   SHRINE_BOONS,
   VAULT_UPGRADES,
   RUN_PROVISIONS,
@@ -451,6 +459,10 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
     relics: getActiveLoreRelics(appState.profile),
     archetypeId: 'scoundrel',
     activeSkills,
+    sovereignSeal:
+      !isPureOrDaily && isSovereignSealsUnlocked(appState.profile)
+        ? Math.max(0, Number(appState.selectedSovereignSeal || 0))
+        : 0,
     enabledWeaponStyles: appState.profile.enabledWeaponStyles,
     hardcoreRun: appState.profile.allowUndo === false,
     dailyDeal: extraOptions.dailyDeal || null,
@@ -1503,6 +1515,16 @@ function executeCard(cardId, options) {
     spawnFloatingCallout(x, y, 'WASTED', 'wasted');
   } else if (ev?.type === 'combat-weapon') {
     recordMonsterDefeat(ev.card);
+    if (!result.state.isTutorial && result.state.hp > 0 && result.state.weapon?.card) {
+      const styleId = getWeaponCardStyle(result.state.weapon.card);
+      if (styleId) {
+        if (!appState.profile.weaponStyleKills || typeof appState.profile.weaponStyleKills !== 'object') {
+          appState.profile.weaponStyleKills = {};
+        }
+        appState.profile.weaponStyleKills[styleId] = (Number(appState.profile.weaponStyleKills[styleId]) || 0) + 1;
+        saveProfile(appState.profile);
+      }
+    }
     playSfx('slash', appState.profile.soundEnabled);
     fx.spawnBurst(x, y, ev.isBoss ? 'boss' : 'slash');
     const ptsTag = result.state.isEndless && ev.killPoints ? ` · +${ev.killPoints}` : '';
@@ -1824,6 +1846,13 @@ function handleRunFinished(runState) {
       if (runState.boss && runState.bossDefeated) {
         if (!appState.profile.bossesDefeated.includes(runState.boss.id)) {
           appState.profile.bossesDefeated.push(runState.boss.id);
+        }
+      }
+      if (runState.sovereignSeal > 0) {
+        const sealRes = recordSealDungeonClear(appState.profile, runState.dungeonId, runState.sovereignSeal);
+        if (sealRes.advancedToSeal > 0) {
+          const sObj = getSovereignSealByLevel(sealRes.advancedToSeal);
+          showToast(`Sovereign Seal ${sObj ? sObj.roman : sealRes.advancedToSeal} Mastered!`);
         }
       }
       if (runState.archetypeId) {
@@ -2363,6 +2392,15 @@ function renderPopupMenu() {
   const headerLvProg = getLevelProgress(appState.profile.xp || 0);
   const headerPortrait = getKnavePortrait(appState.profile.selectedPortrait);
   const headerKnaveName = (appState.profile.playerName || '').trim() || 'Knave';
+  const headerTitleObj = getEquippedTitle(appState.profile);
+  const headerHighestSeal = getHighestClearedSeal(appState.profile);
+  const headerSealObj = getSovereignSealByLevel(headerHighestSeal);
+  const headerSealBadge = headerSealObj
+    ? `<span class="popup-seal-crest" title="Highest Sovereign Seal Cleared">Seal ${headerSealObj.roman}</span>`
+    : '';
+  const headerTitleHtml = headerTitleObj
+    ? `<div class="popup-char-title">${esc(headerTitleObj.name)}</div>`
+    : '';
   const headerGold = Math.max(0, Number(appState.profile.gold || 0));
 
   const showHeroArt = tab === 'play' || tab === 'progress' || tab === 'customize';
@@ -2382,7 +2420,9 @@ function renderPopupMenu() {
             <div class="popup-char-name-row">
               <span class="popup-char-name">${esc(headerKnaveName)}</span>
               <span class="popup-char-lv">Lv. ${headerLvProg.level}</span>
+              ${headerSealBadge}
             </div>
+            ${headerTitleHtml}
             <div class="popup-char-xp-track">
               <div class="popup-char-xp-fill" style="width:${headerLvProg.pct}%"></div>
             </div>
@@ -3749,10 +3789,21 @@ function openDungeonEntryModal(dungeonId) {
       endlessDifficulty: appState.endlessDifficulty,
       seedValue: appState.pendingSeed,
       packedProvisions: appState.packedProvisions,
+      sovereignSeal: appState.selectedSovereignSeal || 0,
       onSelectEndlessDiff: (diffId) => {
         appState.endlessDifficulty = diffId;
         playSfx('card', appState.profile.soundEnabled);
         render();
+      },
+      onSelectSeal: (sealLv) => {
+        appState.selectedSovereignSeal = sealLv;
+        playSfx('card', appState.profile.soundEnabled);
+        render();
+      },
+      onJumpToDungeon: (targetId) => {
+        if (!targetId || targetId === dungeon.id) return;
+        playSfx('card', appState.profile.soundEnabled);
+        openDungeonEntryModal(targetId);
       },
       onToggleProvision: (provId) => {
         const list = Array.isArray(appState.packedProvisions) ? [...appState.packedProvisions] : [];
@@ -3983,9 +4034,10 @@ function openVesperModal(isFirstGreeting = false, startWithNameEditor = false) {
       visitSeed,
       isFirstGreeting,
       showNameEditor,
-      onStartTutorial: (name, portraitId) => {
+      onStartTutorial: (name, portraitId, titleId) => {
         appState.profile.playerName = name;
         if (portraitId) appState.profile.selectedPortrait = portraitId;
+        if (titleId) appState.profile.selectedTitle = titleId;
         appState.profile.vesperGreeted = true;
         appState.profile.tutorialPrompted = true;
         saveProfile(appState.profile);
@@ -3994,9 +4046,10 @@ function openVesperModal(isFirstGreeting = false, startWithNameEditor = false) {
         showToast(name ? `Inked as ${name} — entering Proving Grounds!` : 'Entering Proving Grounds!');
         startNewDungeon('tutorial-grounds');
       },
-      onSaveName: (name, portraitId) => {
+      onSaveName: (name, portraitId, titleId) => {
         appState.profile.playerName = name;
         if (portraitId) appState.profile.selectedPortrait = portraitId;
+        if (titleId) appState.profile.selectedTitle = titleId;
         appState.profile.vesperGreeted = true;
         if (isFirstGreeting) {
           appState.profile.tutorialPrompted = true;

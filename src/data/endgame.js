@@ -363,6 +363,18 @@ export const MASTERY_CONTRACTS = [
   { id: 'c-rift-100', tier: 'rift', name: 'Centurion of the Rift', desc: 'Slay 100 monsters in a single Unbound Rift run.' },
   { id: 'c-rift-purist-5k', tier: 'rift', name: 'Rift Purist', desc: 'Score 5,000+ in The Unbound Rift on Purist difficulty.' },
   { id: 'c-rift-10k', tier: 'rift', name: 'Legend of the Rift', desc: 'Score 10,000+ in The Unbound Rift on Veteran or Purist.' },
+  // Weapon Style Mastery Contracts (Unlock Equipable Prestige Titles!)
+  { id: 'c-style-1h', tier: 'veteran', name: 'Blade Virtuoso', desc: 'Slay 40 monsters with 1-Handed Melee weapons.', reward: 'Title: Blade Virtuoso' },
+  { id: 'c-style-2h', tier: 'veteran', name: 'Titan Cleaver', desc: 'Slay 40 monsters with 2-Handed Melee weapons.', reward: 'Title: Titan Cleaver' },
+  { id: 'c-style-daggers', tier: 'veteran', name: 'Shadowblade', desc: 'Slay 40 monsters with Daggers.', reward: 'Title: Shadowblade' },
+  { id: 'c-style-bows', tier: 'veteran', name: 'Master Archer', desc: 'Slay 40 monsters with Bows.', reward: 'Title: Master Archer' },
+  { id: 'c-style-crossbows', tier: 'veteran', name: 'Boltbreaker', desc: 'Slay 40 monsters with Crossbows.', reward: 'Title: Boltbreaker' },
+  { id: 'c-style-magic', tier: 'veteran', name: 'Arcane Sovereign', desc: 'Slay 40 monsters with Magic weapons.', reward: 'Title: Arcane Sovereign' },
+  { id: 'c-style-artificer', tier: 'veteran', name: 'Grand Artificer', desc: 'Slay 40 monsters with Artificer contraptions.', reward: 'Title: Grand Artificer' },
+  // Sovereign Seal Endgame Contracts (Post-Chapter 3)
+  { id: 'c-seal-1', tier: 'master', name: 'Sealbreaker', desc: 'Complete Sovereign Seal I (Trial of Three).', reward: 'Title: Sealbreaker' },
+  { id: 'c-seal-5', tier: 'master', name: 'Sovereign Warden', desc: 'Complete Sovereign Seal V (Trial of Three).', reward: 'Title: Sovereign Warden' },
+  { id: 'c-seal-10', tier: 'master', name: 'Sovereign Ascendant', desc: 'Conquer Sovereign Seal X (The Sovereign’s Trial).', reward: 'Title: Sovereign Ascendant' },
 ];
 
 export function evaluateContracts(profile, runState, dungeon) {
@@ -428,6 +440,22 @@ export function evaluateContracts(profile, runState, dungeon) {
   if (dailies >= 1) grant('c-daily-1');
   if (dailies >= 3) grant('c-daily-3');
   if ((profile.dailyStreak || 0) >= 7) grant('c-daily-streak7');
+
+  // Weapon Style Mastery Contracts (40 kills per style -> Prestige Title)
+  const wsk = profile.weaponStyleKills && typeof profile.weaponStyleKills === 'object' ? profile.weaponStyleKills : {};
+  if ((wsk['1h-melee'] || 0) >= 40) grant('c-style-1h');
+  if ((wsk['2h-melee'] || 0) >= 40) grant('c-style-2h');
+  if ((wsk['daggers'] || 0) >= 40) grant('c-style-daggers');
+  if ((wsk['bows'] || 0) >= 40) grant('c-style-bows');
+  if ((wsk['crossbows'] || 0) >= 40) grant('c-style-crossbows');
+  if ((wsk['magic'] || 0) >= 40) grant('c-style-magic');
+  if ((wsk['artificer'] || 0) >= 40) grant('c-style-artificer');
+
+  // Sovereign Seal Contracts
+  const highSeal = Number(profile.highestSovereignSealCleared || 0);
+  if (highSeal >= 1) grant('c-seal-1');
+  if (highSeal >= 5) grant('c-seal-5');
+  if (highSeal >= 10) grant('c-seal-10');
 
   // Run-specific checks
   if (runState) {

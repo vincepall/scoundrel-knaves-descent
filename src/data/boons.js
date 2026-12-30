@@ -1,5 +1,6 @@
 // Roguelite Shrine Boons, Gold Economy, Single-Run Provisions & Patron Treasury
 import { isMulticlassSkills } from './skills.js';
+import { getSovereignSealByLevel } from './sovereignSeals.js';
 
 export const MAX_ACTIVE_BOONS = 3;
 export const MAX_PROVISION_STACK = 3;
@@ -201,5 +202,10 @@ export function calculateGoldReward(runState) {
   if (skills.includes('high-roller') && runState.status === 'won') mult += multi ? 0.25 : 0.5;
   if (skills.includes('warlord-bulwark')) mult -= 0.25;
   const diffMult = getDifficultyRewardBonus(runState).mult;
-  return Math.round(base * Math.max(0.25, mult) * diffMult);
+  const sealBonusPct =
+    !runState.puristMode && !runState.isDailyDeal && runState.sovereignSeal > 0
+      ? getSovereignSealByLevel(runState.sovereignSeal)?.mods?.xpGoldBonusPct || 0
+      : 0;
+  const sealMult = 1 + sealBonusPct / 100;
+  return Math.round(base * Math.max(0.25, mult) * diffMult * sealMult);
 }

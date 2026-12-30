@@ -10587,6 +10587,206 @@ body.graphics-mode[data-bg="starry-night"]::after {
   pointer-events: none !important;
 }
 
+/* Sovereign Seals I-X (Post-Chapter 3) & Weapon Style Mastery Record */
+.entry-seal-box {
+  padding: 9px 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(234, 185, 92, 0.36);
+  background: linear-gradient(180deg, rgba(28, 19, 32, 0.92), rgba(14, 10, 20, 0.96));
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.entry-seal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #f4d282;
+}
+
+.entry-seal-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #d8c6a6;
+}
+
+.seal-lvl-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.seal-lvl-btn {
+  min-width: 30px;
+  padding: 4px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(201, 158, 72, 0.28);
+  background: rgba(14, 10, 22, 0.9);
+  color: #b7a994;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.seal-lvl-btn.is-active {
+  border-color: #f0ca78;
+  background: linear-gradient(180deg, rgba(132, 92, 32, 0.44), rgba(32, 20, 14, 0.96));
+  color: #fff3d6;
+}
+
+.entry-seal-rule {
+  font-size: 11px;
+  color: #f0c97a;
+  line-height: 1.35;
+}
+
+.seal-trial-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(201, 158, 72, 0.16);
+}
+
+.seal-trial-lbl {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #b8a78c;
+}
+
+.seal-trial-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.seal-trial-chip {
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px solid rgba(201, 158, 72, 0.28);
+  background: rgba(16, 12, 24, 0.88);
+  color: #dfd2be;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.seal-trial-chip.is-done {
+  border-color: rgba(108, 206, 142, 0.52);
+  color: #98e6b4;
+}
+
+.seal-trial-chip.is-here {
+  border-color: rgba(242, 202, 116, 0.65);
+  color: #fff2d6;
+}
+
+.career-styles-section {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(201, 158, 72, 0.26);
+  background: rgba(14, 10, 22, 0.86);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.career-styles-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  color: #f0ca78;
+}
+
+.career-styles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.career-style-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.career-style-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #d8cbb6;
+}
+
+.career-style-row.is-mastered .career-style-val {
+  color: #f4d282;
+  font-weight: 700;
+}
+
+.career-style-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.career-style-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8c6424, #e6be6a);
+}
+
+.vesper-title-section {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.vesper-title-select {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(201, 158, 72, 0.36);
+  background: rgba(14, 10, 22, 0.94);
+  color: #fff2d6;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.popup-char-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #e4bd6a;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.popup-seal-crest {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(240, 202, 118, 0.55);
+  background: rgba(42, 26, 14, 0.85);
+  color: #ffe294;
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
 .vesper-hero-banner {
   height: 245px;
 }

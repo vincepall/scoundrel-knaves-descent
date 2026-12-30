@@ -2,6 +2,7 @@
 import { getDungeonById, getEndlessDifficulty } from '../data/catalog.js';
 import { getBossPassive, getWeaponChainBonus } from '../data/endgame.js';
 import { getBoonById, getStarterBoonIds, MAX_ACTIVE_BOONS } from '../data/boons.js';
+import { getSovereignSealByLevel } from '../data/sovereignSeals.js';
 import { isMulticlassSkills } from '../data/skills.js';
 import {
   normalizeEnabledWeaponStyles,
@@ -598,6 +599,12 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     (hasInitSkill('warlord-bulwark') ? (initMulti ? 2 : 3) : 0) +
     (hasInitSkill('panacea-vessel') ? (initMulti ? 2 : 4) : 0);
   const skillHpDelta = skillHpPenalty + skillHpGain;
+  const sovereignSeal =
+    !puristMode && !dungeon.isTutorial && !options.dailyDeal
+      ? Math.max(0, Math.min(10, Math.floor(Number(options.sovereignSeal) || 0)))
+      : 0;
+  const sealObj = getSovereignSealByLevel(sovereignSeal);
+  const sealMods = sealObj ? sealObj.mods || {} : {};
   const dailyHpDelta = dailyMod?.maxHpDelta || 0;
   const baseMaxHp =
     typeof dailyMod?.overrideMaxHp === 'number'
@@ -607,8 +614,11 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       : endlessPreset
       ? endlessPreset.maxHp
       : dungeon.maxHp || MAX_HP;
-  const runMaxHp = Math.max(10, baseMaxHp + bonusHp + archHpDelta + skillHpDelta + dailyHpDelta);
-  const startHp = hasInitSkill('high-roller') ? Math.max(6, runMaxHp - 4) : runMaxHp;
+  const runMaxHp = Math.max(10, baseMaxHp + bonusHp + archHpDelta + skillHpDelta + dailyHpDelta - (sealMods.maxHpPenalty || 0));
+  const startHp = Math.max(
+    6,
+    (hasInitSkill('high-roller') ? runMaxHp - 4 : runMaxHp) - (sealMods.startHpPenalty || 0)
+  );
 
   const endlessWave1 = dungeon.isEndless ? getEndlessWaveConfig(1) : null;
   const runBoss = dungeon.isEndless ? endlessWave1.boss : dungeon.boss;
@@ -617,9 +627,9 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
   const bossValue =
     typeof dailyMod?.overrideBossPower === 'number'
       ? dailyMod.overrideBossPower
-      : baseBossVal + (dailyMod?.bossPowerBonus || 0);
+      : baseBossVal + (dailyMod?.bossPowerBonus || 0) + (sealMods.bossPowerBonus || 0);
   const enabledWeaponStyles = normalizeEnabledWeaponStyles(options.enabledWeaponStyles);
-  const dailyFaceBonus = dailyMod?.faceCardBonus || 0;
+  const dailyFaceBonus = (dailyMod?.faceCardBonus || 0) + (sealMods.faceCardBonus || 0);
   let deck = createStandardDeck(runBoss, rng, runBiome, bossValue, 1, '', dailyFaceBonus);
   deck.forEach((c, idx) => {
     if (c && c.type === 'weapon') {
@@ -654,7 +664,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
   const shrineCount =
     typeof dailyMod?.overrideShrines === 'number'
       ? dailyMod.overrideShrines
-      : Math.max(0, baseShrines + (dailyMod?.shrineBonus || 0));
+      : Math.max(0, baseShrines + (dailyMod?.shrineBonus || 0) - (sealMods.shrineCountPenalty || 0));
   for (let s = 0; s < shrineCount; s++) {
     const shrineCard = {
       id: `shrine-${s + 1}`,
@@ -734,6 +744,8 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     puristMode,
     archetypeId,
     activeSkills,
+    sovereignSeal,
+    sealMods,
     enabledWeaponStyles,
     dailyFeaturedSkill: options.dailyDeal?.featuredSkillId || null,
     overhealShield: 0,
@@ -1070,8 +1082,11 @@ export function fleeRoom(state) {
     next.sleightHealsUsed = (next.sleightHealsUsed || 0) + 1;
   }
 
-  // Flee HP costs from Panacea Vessel (-2 HP) and Shadow Gambit (-1 HP), clamped to 1 HP min
-  const fleeCost = (hasSkill(next, 'panacea-vessel') ? 2 : 0) + (hasSkill(next, 'shadow-gambit') ? 1 : 0);
+  // Flee HP costs from Panacea Vessel (-2 HP), Shadow Gambit (-1 HP), and Sovereign Seal II+ (-1 HP), clamped to 1 HP min
+  const fleeCost =
+    (hasSkill(next, 'panacea-vessel') ? 2 : 0) +
+    (hasSkill(next, 'shadow-gambit') ? 1 : 0) +
+    (next.sealMods?.fleeHpCost || 0);
   if (fleeCost > 0 && next.hp > 1) {
     next.hp = Math.max(1, next.hp - fleeCost);
   }
@@ -1146,7 +1161,7 @@ export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
   const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock + bulwarkBlock);
   const sleightPen = hasSkill(state, 'sleight-of-hand') && (state.barehandedThisRoom || 0) === 0 ? 1 : 0;
   const temperedPen = hasSkill(state, 'tempered-steel') ? 2 : 0;
-  const dailyPen = state.dailyModifier?.barehandedPenalty || 0;
+  const dailyPen = (state.dailyModifier?.barehandedPenalty || 0) + (state.sealMods?.barehandedPenalty || 0);
   const bossPassive = monsterCard.isBoss ? getActiveRoomBossPassive(state) : null;
   const bossBarePen = bossPassive?.barehandedBonusDmg || 0;
   return Math.max(0, effPower + overflowPen - totalBareBlock + sleightPen + temperedPen + dailyPen + bossBarePen);
@@ -1436,13 +1451,18 @@ export function resolveCard(state, cardId, options = {}) {
       }
     } else {
       const prevHp = next.hp;
-      next.hp = next.maxHp;
+      const sealHealPen = getSovereignSealByLevel(next.sovereignSeal)?.mods?.shrineHealPenalty || 0;
+      const targetHp = Math.max(prevHp, next.maxHp - sealHealPen);
+      next.hp = targetHp;
       deltaHp = next.hp - prevHp;
       next.lastEvent = {
         type: 'shrine-heal',
         card,
         deltaHp,
-        text: `Shrine restored your vitality to Full HP (${next.maxHp}/${next.maxHp})!`,
+        text:
+          sealHealPen > 0
+            ? `Shrine restored +${deltaHp} HP (${next.hp}/${next.maxHp}, Seal of Thin Balm -${sealHealPen})!`
+            : `Shrine restored your vitality to Full HP (${next.maxHp}/${next.maxHp})!`,
       };
     }
   } else if (card.type === 'monster') {
@@ -1508,7 +1528,7 @@ export function resolveCard(state, cardId, options = {}) {
       const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock + bulwarkBlock);
       const sleightPen = hasSkill(next, 'sleight-of-hand') && (next.barehandedThisRoom || 0) === 0 ? 1 : 0;
       const temperedPen = hasSkill(next, 'tempered-steel') ? 2 : 0;
-      const dailyPen = next.dailyModifier?.barehandedPenalty || 0;
+      const dailyPen = (next.dailyModifier?.barehandedPenalty || 0) + (next.sealMods?.barehandedPenalty || 0);
       const bossBarePen = card.isBoss ? activeBossPassive?.barehandedBonusDmg || 0 : 0;
       const rawDamage = Math.max(0, effPower + overflowPen - totalBareBlock + sleightPen + temperedPen + dailyPen + bossBarePen);
       damage = rawDamage;

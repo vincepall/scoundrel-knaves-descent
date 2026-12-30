@@ -920,3 +920,74 @@ test('difficulty XP & Gold bonuses and 3-phase Grand Croupier boss shift work ac
   assert.equal(win.bossDefeated, true);
   assert.equal(win.status, 'won');
 });
+
+test('Sovereign Seals I-X Trial of Three, modifiers, Weapon Style Mastery Contracts & Titles work', async () => {
+  const {
+    isSovereignSealsUnlocked,
+    getMaxPlayableSeal,
+    recordSealDungeonClear,
+    getHighestClearedSeal,
+    getUnlockedTitles,
+    getEquippedTitle,
+  } = await import('../src/data/sovereignSeals.js');
+  const { evaluateContracts } = await import('../src/data/endgame.js');
+  const { calculateGoldReward } = await import('../src/data/boons.js');
+  const { calculateRunXp } = await import('../src/data/skills.js');
+
+  // 1. Strictly hidden before defeating Grand Croupier, unlocked after
+  const freshProfile = { bossesDefeated: ['crimson-scoundrel', 'dealer-of-fates'], completedContracts: [] };
+  assert.equal(isSovereignSealsUnlocked(freshProfile), false);
+  assert.equal(getMaxPlayableSeal(freshProfile), 0);
+
+  const postCh3 = {
+    bossesDefeated: ['crimson-scoundrel', 'dealer-of-fates', 'grand-croupier'],
+    completedContracts: [],
+    weaponStyleKills: { bows: 40 },
+  };
+  assert.equal(isSovereignSealsUnlocked(postCh3), true);
+  assert.equal(getMaxPlayableSeal(postCh3), 1);
+
+  // 2. Trial of Three for Seal I: sunscorched-necropolis + gate-of-oaths + gilded-opera -> clears Seal I & unlocks Seal II
+  const r1 = recordSealDungeonClear(postCh3, 'sunscorched-necropolis', 1);
+  assert.equal(r1.trialUpdated, true);
+  assert.equal(r1.advancedToSeal, 0);
+  const r2 = recordSealDungeonClear(postCh3, 'gate-of-oaths', 1);
+  assert.equal(r2.advancedToSeal, 0);
+  const r3 = recordSealDungeonClear(postCh3, 'gilded-opera', 1);
+  assert.equal(r3.advancedToSeal, 1);
+  assert.equal(getHighestClearedSeal(postCh3), 1);
+  assert.equal(getMaxPlayableSeal(postCh3), 2);
+
+  // 3. Seal III shrineHealPenalty + Seal V maxHpPenalty/fleeHpCost/xpGoldBonusPct
+  const seal3Run = createNewRun('whispering-crypt', 'SEAL3', { sovereignSeal: 3 });
+  seal3Run.hp = 10;
+  seal3Run.room = [{ id: 'shrine-1', suit: 'shrine', type: 'shrine', value: 0 }, null, null, null];
+  const healed = resolveCard(seal3Run, 'shrine-1', { shrineChoice: 'heal' }).state;
+  assert.equal(healed.hp, seal3Run.maxHp - 1);
+
+  const baseRun = createNewRun('whispering-crypt', 'SEAL5', {});
+  const seal5Run = createNewRun('whispering-crypt', 'SEAL5', { sovereignSeal: 5 });
+  assert.equal(seal5Run.maxHp, baseRun.maxHp - 1);
+  const fled = fleeRoom(seal5Run).state;
+  assert.equal(fled.hp, seal5Run.hp - 1);
+
+  const baseGold = calculateGoldReward({ monstersSlain: 20, status: 'won', dungeonDifficulty: 1 });
+  const seal5Gold = calculateGoldReward({ monstersSlain: 20, status: 'won', dungeonDifficulty: 1, sovereignSeal: 5 });
+  assert.equal(seal5Gold, Math.round(baseGold * 1.45));
+  const baseXp = calculateRunXp({ runXpFromMonsters: 200, status: 'won', dungeonDifficulty: 1 });
+  const seal5Xp = calculateRunXp({ runXpFromMonsters: 200, status: 'won', dungeonDifficulty: 1, sovereignSeal: 5 });
+  assert.equal(seal5Xp, Math.round(baseXp * 1.45));
+
+  // 4. Weapon Style Mastery & Seal contracts unlock Prestige Titles
+  const newlyCompleted = evaluateContracts(postCh3, { status: 'won', dungeonId: 'gilded-opera' });
+  const ids = newlyCompleted.map((c) => c.id);
+  assert.ok(ids.includes('c-style-bows'));
+  assert.ok(ids.includes('c-seal-1'));
+  postCh3.completedContracts.push(...ids);
+
+  const titles = getUnlockedTitles(postCh3).map((t) => t.name);
+  assert.ok(titles.includes('Master Archer'));
+  assert.ok(titles.includes('Sealbreaker'));
+  postCh3.selectedTitle = 'title-bows';
+  assert.equal(getEquippedTitle(postCh3)?.name, 'Master Archer');
+});
