@@ -672,6 +672,12 @@ test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree wor
   const multiShattered = resolveCard(multiBrawl, 'w7');
   assert.equal(multiShattered.state.hp, 19); // +1 HP under Split Focus
 
+  // Cumulative -Max HP skill penalties cap at -3 so multi-penalty & multiclass builds remain viable
+  const multiPenRun = createNewRun('obsidian-throne', 'HP_CAP1', {
+    activeSkills: ['bitter-tonic', 'double-draught', 'crimson-alchemist'],
+  });
+  assert.equal(multiPenRun.maxHp, 17); // 20 - 3 cap (instead of 20 - 7 = 13)
+
   // Purist Mode disables all skills cleanly (both global Purist and Unbound Rift Purist)
   const pureRun = createNewRun('whispering-crypt', 'PURE1', {
     puristMode: true,

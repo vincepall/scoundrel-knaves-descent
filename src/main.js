@@ -597,8 +597,20 @@ function renderGameTable() {
   if (dom.bossAuraBanner) {
     if (activeBossPassive) {
       dom.bossAuraBanner.hidden = false;
+      let phasePipsHtml = '';
+      if (bossInRoom && bossInRoom.bossId === 'grand-croupier') {
+        const curPhase = Math.max(1, Math.min(3, Number(run.croupierPhase || 1)));
+        const roman = curPhase === 3 ? 'III' : curPhase === 2 ? 'II' : 'I';
+        phasePipsHtml = `<span class="croupier-phase-pips" aria-label="Phase ${roman} of 3">
+          <span class="cp-pip ${curPhase >= 1 ? 'is-lit' : ''}">◆</span>
+          <span class="cp-pip ${curPhase >= 2 ? 'is-lit' : ''}">◆</span>
+          <span class="cp-pip ${curPhase >= 3 ? 'is-lit' : ''}">◆</span>
+          <b>P${roman}</b>
+        </span>`;
+      }
       dom.bossAuraBanner.innerHTML = `
         <span class="boss-aura-tag">${iconSvg('crown', 'meta-ico')} ${esc(activeBossPassive.name)}</span>
+        ${phasePipsHtml}
         <span class="boss-aura-text"><span class="boss-aura-text-inner">${esc(activeBossPassive.summary)}</span></span>
       `;
       dom.bossAuraBanner.onclick = () => openRunModifiersModal(run);
@@ -674,8 +686,9 @@ function renderGameTable() {
     openDeckBreakdownModal(run);
   });
 
-  // Track newly discovered artwork for the Bestiary & Armory Codex (exact CODEX_ENTRIES IDs only)
+  // Track newly discovered artwork for the Vault Codex (exact CODEX_ENTRIES IDs only)
   let discoveredChanged = false;
+  let newlyDiscoveredName = '';
   if (!Array.isArray(appState.profile.discoveredArt)) appState.profile.discoveredArt = [];
   for (const c of run.room) {
     if (!c) continue;
@@ -690,9 +703,17 @@ function renderGameTable() {
     if (key && !appState.profile.discoveredArt.includes(key)) {
       appState.profile.discoveredArt.push(key);
       discoveredChanged = true;
+      if (!newlyDiscoveredName && entry?.name && !run.isTutorial) {
+        newlyDiscoveredName = entry.name;
+      }
     }
   }
-  if (discoveredChanged) saveProfile(appState.profile);
+  if (discoveredChanged) {
+    saveProfile(appState.profile);
+    if (newlyDiscoveredName && run.status === 'playing') {
+      showCodexDiscoveryToast(newlyDiscoveredName);
+    }
+  }
 
   // Trigger dramatic Boss Entrance Banner + Deep War-Horn once per Boss card (supports every Endless Wave Boss!)
   const bossCard = run.room.find((c) => c && c.isBoss);
@@ -1498,6 +1519,12 @@ function executeCard(cardId, options) {
       fx.spawnBurst(x, y, 'boss');
       playSfx('boss', appState.profile.soundEnabled);
       triggerHaptic([45, 55, 85], appState.profile.hapticsEnabled);
+      if (dom.gameView) {
+        dom.gameView.classList.remove('croupier-phase-flash');
+        void dom.gameView.offsetWidth;
+        dom.gameView.classList.add('croupier-phase-flash');
+        setTimeout(() => dom.gameView?.classList.remove('croupier-phase-flash'), 650);
+      }
       const pLabel =
         ev.croupierPhaseShift === 2 ? 'PHASE II · THE BURNED RAISE!' : 'PHASE III · THE FINAL ALL-IN!';
       spawnFloatingCallout(x, Math.max(90, y - 48), pLabel, 'chain');
@@ -1588,8 +1615,36 @@ function executeCard(cardId, options) {
   }
 
   if (result.state.status !== 'playing') {
+    if (bossSlainNow && result.state.status === 'won') {
+      // Brief celebratory boss-shatter beat before Victory modal opens
+      fx.spawnBurst(window.innerWidth / 2, window.innerHeight * 0.45, 'boss');
+      setTimeout(() => {
+        if (appState.activeRun && appState.activeRun.status === 'won') {
+          handleRunFinished(appState.activeRun);
+        }
+      }, 600);
+      return;
+    }
     handleRunFinished(result.state);
   }
+}
+
+let codexToastEl = null;
+let codexToastTimer = null;
+function showCodexDiscoveryToast(entryName) {
+  if (typeof document === 'undefined' || !entryName) return;
+  if (!codexToastEl) {
+    codexToastEl = document.createElement('div');
+    codexToastEl.className = 'codex-discovery-toast';
+    codexToastEl.setAttribute('role', 'status');
+    document.body.appendChild(codexToastEl);
+  }
+  codexToastEl.innerHTML = `<span class="cdt-kicker">✦ Vault Codex</span><strong>${esc(entryName)}</strong>`;
+  codexToastEl.classList.add('is-visible');
+  clearTimeout(codexToastTimer);
+  codexToastTimer = setTimeout(() => {
+    codexToastEl?.classList.remove('is-visible');
+  }, 2600);
 }
 
 function recordMonsterDefeat(card) {
@@ -2777,7 +2832,6 @@ const EXPANDED_MODAL_IDS = new Set([
   'contracts',
   'rules',
   'story',
-  'archetypes',
   'journal',
   'skills',
   'dungeon-entry',
@@ -3542,25 +3596,6 @@ function openModifierBreakdownModal(run, kind, baseVal, isEquipped = false) {
 function openSkillTreeModal() {
   appState.menuTab = 'knave';
   setMenuOpen(true, { keepTab: true });
-}
-
-function openArchetypesModal() {
-  const render = () => {
-    renderArchetypesModal({
-      bodyEl: dom.modalBody,
-      profile: appState.profile,
-      selectedDungeonId: appState.selectedDungeonId,
-      onSelectArchetype: (archId) => {
-        appState.profile.selectedArchetype = archId;
-        saveProfile(appState.profile);
-        playSfx('card', appState.profile.soundEnabled);
-        showToast(`Selected ${getArchetypeById(archId).name}`);
-        render();
-        renderCurrentView();
-      },
-    });
-  };
-  openModal('archetypes', 'Knave Archetypes', render);
 }
 
 function openContractsModal() {

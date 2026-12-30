@@ -1,11 +1,10 @@
 // Offline-First Service Worker for Scroundrel (GitHub Pages subpath-safe)
-const CACHE_NAME = 'scroundrel-v238';
+const CACHE_NAME = 'scroundrel-v239';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/icon-192.png',
-  './assets/art/logo-crest.webp',
   './styles/themes.css',
   './styles/main.css',
   './styles/cinematics.css',
@@ -93,7 +92,6 @@ const ART_ASSETS = [
   './assets/art/boss-seraph.webp',
   './assets/art/boss-soulsmith.webp',
   './assets/art/boss-warden.webp',
-  './assets/art/btn-gold.webp',
   './assets/art/btn-iron.webp',
   './assets/art/ch2-m0.webp',
   './assets/art/ch2-m1.webp',
@@ -133,7 +131,6 @@ const ART_ASSETS = [
   './assets/art/hud-obsidian-crown.webp',
   './assets/art/hud-transparent.webp',
   './assets/art/hud-wrought-iron.webp',
-  './assets/art/logo-crest.webp',
   './assets/art/map-chapter2.webp',
   './assets/art/map-chapter3.webp',
   './assets/art/map-realm.webp',
@@ -212,7 +209,6 @@ const ART_ASSETS = [
   './assets/art/portrait-oath-knight.webp',
   './assets/art/portrait-vault-delver.webp',
   './assets/art/potion-0.webp',
-  './assets/art/potion-1.webp',
   './assets/art/potion-2.webp',
   './assets/art/potion-3.webp',
   './assets/art/potion-4.webp',

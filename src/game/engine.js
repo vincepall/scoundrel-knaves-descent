@@ -586,14 +586,18 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
   const bonusHp = (relics?.bonusMaxHp || 0) + provHpBonus;
   const archHpDelta = archetypeId === 'alchemist' ? -2 : archetypeId === 'gambler' ? -4 : 0;
   const initMulti = isMulticlassSkills(activeSkills);
-  const skillHpDelta =
+  const rawSkillHpPenalty =
     (hasInitSkill('runesmith-reforge') ? -2 : 0) +
-    (hasInitSkill('warlord-bulwark') ? (initMulti ? 2 : 3) : 0) +
     (hasInitSkill('double-draught') ? -2 : 0) +
     (hasInitSkill('bitter-tonic') ? -2 : 0) +
     (hasInitSkill('crimson-alchemist') ? -3 : 0) +
-    (hasInitSkill('panacea-vessel') ? (initMulti ? 2 : 4) : 0) +
     (hasInitSkill('cutpurse') ? -2 : 0);
+  // Cap cumulative -Max HP skill penalties at -3 so creative 2/3-skill & Multiclass builds stay viable
+  const skillHpPenalty = Math.max(-3, rawSkillHpPenalty);
+  const skillHpGain =
+    (hasInitSkill('warlord-bulwark') ? (initMulti ? 2 : 3) : 0) +
+    (hasInitSkill('panacea-vessel') ? (initMulti ? 2 : 4) : 0);
+  const skillHpDelta = skillHpPenalty + skillHpGain;
   const dailyHpDelta = dailyMod?.maxHpDelta || 0;
   const baseMaxHp =
     typeof dailyMod?.overrideMaxHp === 'number'
