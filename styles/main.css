@@ -10562,7 +10562,7 @@ body.graphics-mode[data-bg="starry-night"]::after {
 
 /* Press & Hold on empty map terrain to admire the painted world map unobstructed */
 .map-canvas-wrap .map-node,
-.map-canvas-wrap .map-roads-svg,
+.map-canvas-wrap .map-svg,
 .map-canvas-wrap .map-travel-arrow,
 .map-canvas-wrap .chapter-title-pill,
 .map-canvas-wrap .chapter-locked-pill,
@@ -10577,7 +10577,7 @@ body.graphics-mode[data-bg="starry-night"]::after {
 }
 
 .map-canvas-wrap.is-peeking-map .map-node,
-.map-canvas-wrap.is-peeking-map .map-roads-svg,
+.map-canvas-wrap.is-peeking-map .map-svg,
 .map-canvas-wrap.is-peeking-map .map-travel-arrow,
 .map-canvas-wrap.is-peeking-map .chapter-title-pill,
 .map-canvas-wrap.is-peeking-map .chapter-locked-pill,
