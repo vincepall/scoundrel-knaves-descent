@@ -447,6 +447,7 @@ function formatEventText(ev, run) {
   }
   if (ev.type === 'potion-wasted') return `${name} wasted — 1 potion per encounter.`;
   if (ev.type === 'combat-weapon') {
+    if (ev.shadowDodgeTriggered) return `Shadow Gambit! Slipped past a lethal blow from ${name} for 0 damage!`;
     if (ev.gritTriggered) return `Scoundrel’s Grit defied a lethal blow from ${name} — clung to life at 1 HP!`;
     const wName = run.weapon ? getCardFlavorName(run.weapon.card) : 'weapon';
     return ev.damage === 0
@@ -454,6 +455,7 @@ function formatEventText(ev, run) {
       : `Slew ${name} with ${wName} (-${ev.damage} HP).`;
   }
   if (ev.type === 'combat-bare') {
+    if (ev.shadowDodgeTriggered) return `Shadow Gambit! Slipped past a lethal blow from ${name} for 0 damage!`;
     if (ev.gritTriggered) return `Scoundrel’s Grit defied a lethal blow from ${name} — clung to life at 1 HP!`;
     return `Fought ${name} barehanded (-${ev.damage} HP).`;
   }
@@ -823,7 +825,9 @@ function renderGameTable() {
           statHtml = `${iconSvg('fist', 'badge-ico')} Shatter (+${isMulti ? 1 : 2} HP)`;
         } else {
           const forgeBonus = runSkills.includes('bloodforged-edge') ? (isMulti ? 1 : 2) : 0;
-          const netWepMod = forgeBonus;
+          const temperedBonus = runSkills.includes('tempered-steel') && !isMulti ? 1 : 0;
+          const salvePen = runSkills.includes('soothing-salve') ? -1 : 0;
+          const netWepMod = forgeBonus + temperedBonus + salvePen;
           const hasHeavy = runSkills.includes('heavy-hand');
           const heavyTag = isMulti ? '+1*' : '+2*';
           const modChipHtml =
@@ -844,7 +848,8 @@ function renderGameTable() {
           const archHealDelta = run.archetypeId === 'alchemist' ? -2 : 0;
           const skillHealDelta =
             (runSkills.includes('bitter-tonic') ? (isMulti ? 2 : 3) : 0) +
-            (runSkills.includes('bloodforged-edge') ? -2 : 0);
+            (runSkills.includes('bloodforged-edge') ? -2 : 0) +
+            (runSkills.includes('ambush-blade') ? -1 : 0);
           const chaliceBonus = !run.puristMode && (run.activeBoons || []).includes('boon-sovereign-chalice') ? 2 : 0;
           const dailyHealBonus = run.dailyModifier?.potionBonus || 0;
           const bossPotionDelta = activeBossPassive?.potionDelta || 0;
@@ -1439,6 +1444,15 @@ function executeCard(cardId, options) {
       spawnFloatingCallout(x, y, ev.vampHeal > 0 ? 'SLAIN · +1 HP!' : `SLAIN!${ptsTag}`, 'safe');
       if (ev.vampHeal > 0) pulseHeal();
     }
+    if (ev.shadowDodgeTriggered) {
+      fx.spawnBurst(x, y, 'boss');
+      setTimeout(() => {
+        playSfx('unlock', appState.profile.soundEnabled);
+        triggerHaptic([30, 40, 60], appState.profile.hapticsEnabled);
+        spawnFloatingCallout(x, Math.max(90, y - 40), 'SHADOW GAMBIT · DODGED!', 'chain');
+        showToast('Shadow Gambit slipped past a lethal blow for 0 damage!');
+      }, 100);
+    }
     if (ev.gritTriggered) {
       fx.spawnBurst(x, y, 'boss');
       setTimeout(() => {
@@ -1462,10 +1476,20 @@ function executeCard(cardId, options) {
   } else if (ev?.type === 'combat-bare') {
     recordMonsterDefeat(ev.card);
     playSfx('hit', appState.profile.soundEnabled);
-    fx.spawnBurst(x, y, ev.gritTriggered ? 'boss' : 'hit');
-    pulseDamage(ev.damage >= 8 || ev.isBoss);
+    fx.spawnBurst(x, y, ev.gritTriggered || ev.shadowDodgeTriggered ? 'boss' : 'hit');
+    if (!ev.shadowDodgeTriggered) pulseDamage(ev.damage >= 8 || ev.isBoss);
     const ptsTag = result.state.isEndless && ev.killPoints ? ` · +${ev.killPoints}` : '';
-    spawnFloatingCallout(x, y, `-${ev.damage} HP${ptsTag}`, 'dmg');
+    spawnFloatingCallout(
+      x,
+      y,
+      ev.shadowDodgeTriggered ? 'SHADOW GAMBIT · DODGED!' : `-${ev.damage} HP${ptsTag}`,
+      ev.shadowDodgeTriggered ? 'chain' : 'dmg'
+    );
+    if (ev.shadowDodgeTriggered) {
+      playSfx('unlock', appState.profile.soundEnabled);
+      triggerHaptic([30, 40, 60], appState.profile.hapticsEnabled);
+      showToast('Shadow Gambit slipped past a lethal blow for 0 damage!');
+    }
     if (ev.gritTriggered) {
       setTimeout(() => {
         playSfx('unlock', appState.profile.soundEnabled);
@@ -3215,6 +3239,23 @@ function openModifierBreakdownModal(run, kind, baseVal, isEquipped = false) {
       });
       total += bloodforgedVal;
     }
+    if (runSkills.includes('tempered-steel') && !isMulti) {
+      rows.push({ label: 'Tempered Steel (Fighter Skill)', val: '+1', tone: 'pos' });
+      total += 1;
+    }
+    if (runSkills.includes('ambush-blade') && (run.weaponStrikesThisRoom || 0) === 0) {
+      const ambVal = isMulti ? 1 : 2;
+      rows.push({
+        label: `Ambush Blade (1st Strike${isMulti ? ' · Split' : ''})`,
+        val: `+${ambVal}`,
+        tone: 'pos',
+      });
+      total += ambVal;
+    }
+    if (runSkills.includes('soothing-salve')) {
+      rows.push({ label: 'Soothing Salve (Healer Con)', val: '-1', tone: 'neg' });
+      total = Math.max(1, total - 1);
+    }
     if (isEquipped && run.weapon) {
       const shrineBonus =
         typeof run.weapon.card.shrineReforgeBonus === 'number'
@@ -3251,6 +3292,10 @@ function openModifierBreakdownModal(run, kind, baseVal, isEquipped = false) {
     if (runSkills.includes('bloodforged-edge')) {
       rows.push({ label: 'Bloodforged Edge (Fighter Con)', val: '-2', tone: 'neg' });
       total -= 2;
+    }
+    if (runSkills.includes('ambush-blade')) {
+      rows.push({ label: 'Ambush Blade (Rogue Con)', val: '-1', tone: 'neg' });
+      total -= 1;
     }
     if (!run.puristMode && (run.activeBoons || []).includes('boon-sovereign-chalice')) {
       rows.push({ label: 'Sovereign’s Chalice (Shrine Boon)', val: '+2', tone: 'pos' });

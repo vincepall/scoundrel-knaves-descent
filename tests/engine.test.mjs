@@ -619,11 +619,19 @@ test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree wor
   assert.equal(isDailyUnlocked({ xp: 510, dungeonsCleared: 1 }), false);
   assert.equal(isDailyUnlocked({ xp: 930, dungeonsCleared: 1 }), true);
 
-  // Skill prerequisites & Skill Point cost checks
-  assert.equal(SKILLS.length, 12);
+  // Skill prerequisites & Skill Point cost checks (1 -> 2 -> 1 -> 2 diamond tree = 18 skills)
+  assert.equal(SKILLS.length, 18);
   const lv3Profile = { xp: 510, unlockedSkills: [] };
   assert.equal(canUnlockSkill('heavy-hand', lv3Profile).ok, true);
   assert.equal(canUnlockSkill('iron-knuckles', lv3Profile).ok, false); // Requires heavy-hand
+  assert.equal(canUnlockSkill('tempered-steel', lv3Profile).ok, false); // Requires heavy-hand
+  // T3 unlocks from EITHER T2 branch (reqAny)
+  const t2bProfile = { xp: 6950, unlockedSkills: ['heavy-hand', 'tempered-steel'] };
+  assert.equal(canUnlockSkill('runesmith-reforge', t2bProfile).ok, true);
+  const t2bHealer = { xp: 6950, unlockedSkills: ['double-draught', 'soothing-salve'] };
+  assert.equal(canUnlockSkill('overflow-elixir', t2bHealer).ok, true);
+  const t2bRogue = { xp: 6950, unlockedSkills: ['cutpurse', 'ambush-blade'] };
+  assert.equal(canUnlockSkill('loaded-dice', t2bRogue).ok, true);
 
   // Pure Path vs. Multiclass Split Focus:
   // Pure Fighter (Heavy Hand + Bloodforged Edge) keeps full +2/+2 Pros
@@ -714,6 +722,52 @@ test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree wor
   const fledCapped = fleeRoom(fleeRun);
   assert.equal(fledCapped.ok, true);
   assert.equal(fledCapped.state.hp, 10); // No 4th flee heal!
+
+  // New Diamond Branch Skills (T2B & T4B across all 3 classes)
+  // 1. Tempered Steel: +1 weapon power Pure, durability floor 3, +2 barehanded con
+  const tsRun = createNewRun('whispering-crypt', 'TSTEEL', { activeSkills: ['tempered-steel'] });
+  assert.equal(tsRun.weapon.card.value, 5); // 4 starter + 1
+  const lowWorn = { card: { value: 5 }, slain: [{ value: 2 }] };
+  assert.equal(getWeaponMaxTarget(lowWorn, 'scoundrel', tsRun), 3); // Floor 3
+  assert.equal(previewMonsterDamage(tsRun, m9, false), 11); // 9 + 2 barehanded con
+
+  // 2. Warlord's Bulwark: +3 Max HP Pure, -2 dmg on 1st monster hit per room
+  const wbRun = createNewRun('whispering-crypt', 'WBULW', { activeSkills: ['warlord-bulwark'] });
+  assert.equal(wbRun.maxHp, 27); // 24 + 3
+  assert.equal(previewMonsterDamage(wbRun, m9, false), 7); // 9 - 2
+
+  // 3. Soothing Salve: +2 Overheal Shield on potion Pure, -1 weapon power con
+  const ssRun = createNewRun('whispering-crypt', 'SSALVE', { activeSkills: ['soothing-salve'] });
+  ssRun.room = [{ id: 'p4', suit: 'hearts', value: 4, rank: '4', type: 'potion' }, null, null, null];
+  const ssAfter = resolveCard(ssRun, 'p4');
+  assert.equal(ssAfter.state.overhealShield, 2);
+  assert.equal(previewMonsterDamage(ssRun, m9, true), 6); // 9 - (4 - 1) = 6
+
+  // 4. Panacea Vessel: +4 Max HP Pure, wasted 2nd potion heals +2 HP, fleeing costs 2 HP
+  const pvRun = createNewRun('whispering-crypt', 'PANACEA', { activeSkills: ['panacea-vessel'] });
+  assert.equal(pvRun.maxHp, 28); // 24 + 4
+  pvRun.hp = 20;
+  pvRun.potionsUsedThisRoom = 1;
+  pvRun.potionUsedThisRoom = true;
+  pvRun.room = [{ id: 'p5', suit: 'hearts', value: 5, rank: '5', type: 'potion' }, null, null, null];
+  const pvSalvage = resolveCard(pvRun, 'p5');
+  assert.equal(pvSalvage.state.hp, 22); // +2 HP salvage
+  const pvFlee = createNewRun('whispering-crypt', 'PANFLEE', { activeSkills: ['panacea-vessel'] });
+  pvFlee.hp = 20;
+  assert.equal(fleeRoom(pvFlee).state.hp, 18); // -2 HP flee cost
+
+  // 5. Ambush Blade: +2 Power on 1st weapon strike per room Pure
+  const abRun = createNewRun('whispering-crypt', 'AMBUSH', { activeSkills: ['ambush-blade'] });
+  assert.equal(previewMonsterDamage(abRun, m9, true), 3); // 9 - (4 + 2) = 3
+
+  // 6. Shadow Gambit: dodges 1 lethal hit per dungeon for 0 damage
+  const sgRun = createNewRun('whispering-crypt', 'SGAMB', { activeSkills: ['shadow-gambit'] });
+  sgRun.hp = 5;
+  sgRun.room = [{ id: 'm14', suit: 'spades', value: 14, rank: 'A', type: 'monster' }, null, null, null];
+  const sgRes = resolveCard(sgRun, 'm14', { mode: 'barehanded' });
+  assert.equal(sgRes.state.hp, 5); // Dodged lethal completely!
+  assert.equal(sgRes.state.shadowGambitUsed, true);
+  assert.equal(sgRes.state.lastEvent.shadowDodgeTriggered, true);
 });
 
 test('deterministic anti-clump shuffle prevents dead openings and >6 monster streaks outside purist mode', () => {

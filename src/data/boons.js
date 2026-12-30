@@ -180,5 +180,6 @@ export function calculateGoldReward(runState) {
   const multi = isMulticlassSkills(skills);
   if (skills.includes('cutpurse')) mult += multi ? 0.2 : 0.35;
   if (skills.includes('high-roller') && runState.status === 'won') mult += multi ? 0.25 : 0.5;
-  return Math.round(base * mult);
+  if (skills.includes('warlord-bulwark')) mult -= 0.25;
+  return Math.round(base * Math.max(0.25, mult));
 }

@@ -12,13 +12,18 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
   const weaponAtk = hasWeapon ? runState.weapon.card.value : 0;
   const weaponBaseAtk = hasWeapon ? (runState.weapon.card.baseValue ?? runState.weapon.card.value) : 0;
   const runSkills = !runState.puristMode && (!runState.isDailyDeal || runState.dailyFeaturedSkill) ? runState.activeSkills || [] : [];
+  const isMulti = isMulticlassState(runState);
   const isFreshWeapon = hasWeapon && (!runState.weapon.slain || runState.weapon.slain.length === 0);
+  const ambushReady = hasWeapon && runSkills.includes('ambush-blade') && (runState.weaponStrikesThisRoom || 0) === 0;
+  const salvePen = hasWeapon && runSkills.includes('soothing-salve') ? -1 : 0;
   const flatMod =
     (weaponAtk - weaponBaseAtk) +
-    (isFreshWeapon && !runState.puristMode && (runState.activeBoons || []).includes('boon-first-strike') ? 2 : 0);
+    (isFreshWeapon && !runState.puristMode && (runState.activeBoons || []).includes('boon-first-strike') ? 2 : 0) +
+    (ambushReady ? (isMulti ? 1 : 2) : 0) +
+    salvePen;
   const hasConditionalMod = hasWeapon && runSkills.includes('heavy-hand');
   const showModChip = hasWeapon && (flatMod !== 0 || hasConditionalMod);
-  const heavyTag = isMulticlassState(runState) ? '+1*' : '+2*';
+  const heavyTag = isMulti ? '+1*' : '+2*';
   const modLabel = flatMod > 0 ? `+${flatMod}` : flatMod < 0 ? `${flatMod}` : heavyTag;
   const modToneCls = flatMod < 0 ? 'is-neg' : 'is-pos';
   const totalModSources =

@@ -110,54 +110,107 @@ export function buildKnaveSkillTreeHtml({
        </div>`
     : '';
 
-  // 3-Column Visual Skill Tree
-  const columnsHtml = SKILL_BRANCHES.map((branch) => {
-    const branchSkills = SKILLS.filter((s) => s.branch === branch.id).sort((a, b) => a.tier - b.tier);
-    const nodesHtml = branchSkills
-      .map((sk, idx) => {
-        const isUnlocked = unlockedSet.has(sk.id);
-        const isEquipped = equippedSet.has(sk.id);
-        const isSelected = sk.id === selectedSkill.id;
-        const canBuy = !isUnlocked && canUnlockSkill(sk.id, profile).ok;
-        const prevUnlocked = idx === 0 ? true : unlockedSet.has(branchSkills[idx - 1].id);
-        const stateCls = isEquipped
-          ? 'is-equipped'
-          : isUnlocked
-          ? 'is-unlocked'
-          : canBuy
-          ? 'is-unlockable'
-          : 'is-locked';
-        const shortName = sk.name.replace(/^Runesmith’s /, '').replace(/^Bloodforged /, 'Blood ');
-        return `
-          ${idx > 0 ? `<div class="st-vert-line ${prevUnlocked ? 'is-lit' : ''}"></div>` : ''}
-          <button
-            type="button"
-            class="st-node ${stateCls} ${isSelected ? 'is-selected' : ''}"
-            data-select-skill="${esc(sk.id)}"
-            title="${esc(sk.name)}"
-          >
-            <span class="st-node-orb">
-              ${iconSvg(sk.icon || 'sparkle', 'st-node-ico')}
-              ${isEquipped ? '<span class="st-node-eq" aria-hidden="true">✓</span>' : ''}
-              ${!isUnlocked ? `<span class="st-node-cost">${sk.cost}</span>` : ''}
-            </span>
-            <span class="st-node-lbl">${esc(shortName)}</span>
-          </button>
-        `;
-      })
-      .join('');
+  const activeBranch = selBranch;
+  const branchSkills = SKILLS.filter((s) => s.branch === activeBranch.id);
+  const t1 = branchSkills.find((s) => s.tier === 1);
+  const t2Left = branchSkills.find((s) => s.tier === 2 && s.slot === 'left');
+  const t2Right = branchSkills.find((s) => s.tier === 2 && s.slot === 'right');
+  const t3 = branchSkills.find((s) => s.tier === 3);
+  const t4Left = branchSkills.find((s) => s.tier === 4 && s.slot === 'left');
+  const t4Right = branchSkills.find((s) => s.tier === 4 && s.slot === 'right');
 
+  const renderNode = (sk) => {
+    if (!sk) return '';
+    const isUnlocked = unlockedSet.has(sk.id);
+    const isEquipped = equippedSet.has(sk.id);
+    const isSelected = sk.id === selectedSkill.id;
+    const canBuy = !isUnlocked && canUnlockSkill(sk.id, profile).ok;
+    const stateCls = isEquipped
+      ? 'is-equipped'
+      : isUnlocked
+      ? 'is-unlocked'
+      : canBuy
+      ? 'is-unlockable'
+      : 'is-locked';
     return `
-      <div class="st-branch-col" style="--branch-accent:${branch.accent};">
-        <div class="st-branch-head">
-          <span class="st-branch-title">${esc(branch.name)}</span>
-        </div>
-        <div class="st-branch-nodes">
-          ${nodesHtml}
-        </div>
-      </div>
+      <button
+        type="button"
+        class="st-node st-diamond-node ${stateCls} ${isSelected ? 'is-selected' : ''}"
+        data-select-skill="${esc(sk.id)}"
+        title="${esc(sk.name)}"
+      >
+        <span class="st-node-orb">
+          ${iconSvg(sk.icon || 'sparkle', 'st-node-ico')}
+          ${isEquipped ? '<span class="st-node-eq" aria-hidden="true">✓</span>' : ''}
+          ${!isUnlocked ? `<span class="st-node-cost">${sk.cost}</span>` : ''}
+        </span>
+        <span class="st-node-lbl">${esc(sk.name)}</span>
+      </button>
+    `;
+  };
+
+  // Class Branch Tabs (Fighter / Healer / Rogue)
+  const branchTabsHtml = SKILL_BRANCHES.map((branch) => {
+    const bSkills = SKILLS.filter((s) => s.branch === branch.id);
+    const bUnlocked = bSkills.filter((s) => unlockedSet.has(s.id)).length;
+    const bEquipped = bSkills.filter((s) => equippedSet.has(s.id)).length;
+    const isActive = branch.id === activeBranch.id;
+    const targetSkill = bSkills.find((s) => equippedSet.has(s.id)) || bSkills[0];
+    return `
+      <button
+        type="button"
+        class="st-branch-tab ${isActive ? 'is-active' : ''}"
+        style="--branch-accent:${branch.accent};"
+        data-select-skill="${esc(targetSkill.id)}"
+      >
+        ${iconSvg(branch.icon || 'sparkle', 'inline-ico')}
+        <span class="st-branch-tab-name">${esc(branch.name)}</span>
+        <span class="st-branch-tab-cnt ${bEquipped > 0 ? 'has-eq' : ''}">${bUnlocked}/${bSkills.length}</span>
+      </button>
     `;
   }).join('');
+
+  const t1Lit = Boolean(t1 && unlockedSet.has(t1.id));
+  const t2LeftLit = Boolean(t2Left && unlockedSet.has(t2Left.id));
+  const t2RightLit = Boolean(t2Right && unlockedSet.has(t2Right.id));
+  const t3Lit = Boolean(t3 && unlockedSet.has(t3.id));
+
+  const diamondTreeHtml = `
+    <div class="st-diamond-tree" style="--branch-accent:${activeBranch.accent};">
+      <div class="st-diamond-row is-single">
+        ${renderNode(t1)}
+      </div>
+
+      <svg class="st-diamond-conn" viewBox="0 0 240 24" preserveAspectRatio="none" aria-hidden="true">
+        <path class="st-conn-path ${t1Lit ? 'is-lit' : ''}" d="M 120 0 L 120 10 L 60 10 L 60 24" />
+        <path class="st-conn-path ${t1Lit ? 'is-lit' : ''}" d="M 120 0 L 120 10 L 180 10 L 180 24" />
+      </svg>
+
+      <div class="st-diamond-row is-split">
+        ${renderNode(t2Left)}
+        ${renderNode(t2Right)}
+      </div>
+
+      <svg class="st-diamond-conn" viewBox="0 0 240 24" preserveAspectRatio="none" aria-hidden="true">
+        <path class="st-conn-path ${t2LeftLit ? 'is-lit' : ''}" d="M 60 0 L 60 12 L 120 12 L 120 24" />
+        <path class="st-conn-path ${t2RightLit ? 'is-lit' : ''}" d="M 180 0 L 180 12 L 120 12 L 120 24" />
+      </svg>
+
+      <div class="st-diamond-row is-single">
+        ${renderNode(t3)}
+      </div>
+
+      <svg class="st-diamond-conn" viewBox="0 0 240 24" preserveAspectRatio="none" aria-hidden="true">
+        <path class="st-conn-path ${t3Lit ? 'is-lit' : ''}" d="M 120 0 L 120 10 L 60 10 L 60 24" />
+        <path class="st-conn-path ${t3Lit ? 'is-lit' : ''}" d="M 120 0 L 120 10 L 180 10 L 180 24" />
+      </svg>
+
+      <div class="st-diamond-row is-split">
+        ${renderNode(t4Left)}
+        ${renderNode(t4Right)}
+      </div>
+    </div>
+  `;
 
   // Selected Skill Inspector Card
   let inspectActionHtml = '';
@@ -211,15 +264,10 @@ export function buildKnaveSkillTreeHtml({
       </div>
 
       <div class="st-canvas">
-        <svg class="st-trunk-svg st-trunk-compact" viewBox="0 0 300 22" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M 50 4 L 250 4" stroke="rgba(234,185,92,0.58)" stroke-width="2" fill="none" />
-          <path d="M 50 4 L 50 22" stroke="rgba(224,139,76,0.75)" stroke-width="2" fill="none" />
-          <path d="M 150 4 L 150 22" stroke="rgba(224,88,114,0.75)" stroke-width="2" fill="none" />
-          <path d="M 250 4 L 250 22" stroke="rgba(234,185,92,0.75)" stroke-width="2" fill="none" />
-        </svg>
-        <div class="st-branches-grid">
-          ${columnsHtml}
+        <div class="st-branch-tabs" role="tablist" aria-label="Skill Tree Classes">
+          ${branchTabsHtml}
         </div>
+        ${diamondTreeHtml}
       </div>
     </div>
   `;

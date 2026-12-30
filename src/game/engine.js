@@ -575,11 +575,14 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
 
   const bonusHp = (relics?.bonusMaxHp || 0) + provHpBonus;
   const archHpDelta = archetypeId === 'alchemist' ? -2 : archetypeId === 'gambler' ? -4 : 0;
+  const initMulti = isMulticlassSkills(activeSkills);
   const skillHpDelta =
     (hasInitSkill('runesmith-reforge') ? -2 : 0) +
+    (hasInitSkill('warlord-bulwark') ? (initMulti ? 2 : 3) : 0) +
     (hasInitSkill('double-draught') ? -2 : 0) +
     (hasInitSkill('bitter-tonic') ? -2 : 0) +
     (hasInitSkill('crimson-alchemist') ? -3 : 0) +
+    (hasInitSkill('panacea-vessel') ? (initMulti ? 2 : 4) : 0) +
     (hasInitSkill('cutpurse') ? -2 : 0);
   const dailyHpDelta = dailyMod?.maxHpDelta || 0;
   const baseMaxHp =
@@ -667,8 +670,9 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       : bonusStarterAtk > 0
       ? 2
       : 0;
-  const initBloodBonus = hasInitSkill('bloodforged-edge') ? (isMulticlassSkills(activeSkills) ? 1 : 2) : 0;
-  const starterAtk = baseStarterTotal > 0 ? baseStarterTotal + initBloodBonus : 0;
+  const initBloodBonus = hasInitSkill('bloodforged-edge') ? (initMulti ? 1 : 2) : 0;
+  const initTemperedBonus = hasInitSkill('tempered-steel') && !initMulti ? 1 : 0;
+  const starterAtk = baseStarterTotal > 0 ? baseStarterTotal + initBloodBonus + initTemperedBonus : 0;
   const starterWeapon =
     starterAtk > 0
       ? {
@@ -704,11 +708,14 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     dailyFeaturedSkill: options.dailyDeal?.featuredSkillId || null,
     overhealShield: 0,
     barehandedThisRoom: 0,
+    weaponStrikesThisRoom: 0,
+    monsterHitsThisRoom: 0,
     sleightHealsUsed: 0,
     lastDoubleFleeRoom: -99,
     runXpFromMonsters: 0,
     isChapter2: Boolean(dungeon.chapter === 2),
     reforgeUsed: false,
+    shadowGambitUsed: false,
     activeBoons: [],
     boonPool: puristMode
       ? []
@@ -969,6 +976,8 @@ export function dealRoom(state) {
   next.roomNumber += 1;
   next.resolvedInRoom = 0;
   next.barehandedThisRoom = 0;
+  next.weaponStrikesThisRoom = 0;
+  next.monsterHitsThisRoom = 0;
   next.potionUsedThisRoom = false;
   next.potionsUsedThisRoom = 0;
   if (!next.roomHands || typeof next.roomHands !== 'object') next.roomHands = {};
@@ -1016,6 +1025,8 @@ export function fleeRoom(state) {
   next.fleeCount = (next.fleeCount || 0) + 1;
   next.resolvedInRoom = 0;
   next.barehandedThisRoom = 0;
+  next.weaponStrikesThisRoom = 0;
+  next.monsterHitsThisRoom = 0;
   next.potionUsedThisRoom = false;
   next.potionsUsedThisRoom = 0;
   next.turnsTaken += 1;
@@ -1025,6 +1036,12 @@ export function fleeRoom(state) {
     const fleeHeal = isMulticlassState(next) ? 2 : 3;
     next.hp = Math.min(next.maxHp, next.hp + fleeHeal);
     next.sleightHealsUsed = (next.sleightHealsUsed || 0) + 1;
+  }
+
+  // Flee HP costs from Panacea Vessel (-2 HP) and Shadow Gambit (-1 HP), clamped to 1 HP min
+  const fleeCost = (hasSkill(next, 'panacea-vessel') ? 2 : 0) + (hasSkill(next, 'shadow-gambit') ? 1 : 0);
+  if (fleeCost > 0 && next.hp > 1) {
+    next.hp = Math.max(1, next.hp - fleeCost);
   }
 
   // Deal a brand new encounter of 4
@@ -1065,7 +1082,8 @@ export function getWeaponMaxTarget(weapon, archetypeId = 'scoundrel', state = nu
   const heavyDecay = hasSkill(state, 'heavy-hand') ? 1 : 0;
   const step = (archetypeId === 'brawler' ? 2 : 1) + heavyDecay + (lastSlain.maxPenalty || 0);
   const raw = Math.max(0, lastSlain.value - step);
-  return hasBoon(state, 'boon-honed-floor') ? Math.max(4, raw) : raw;
+  const floor = hasBoon(state, 'boon-honed-floor') ? 4 : hasSkill(state, 'tempered-steel') ? 3 : 0;
+  return Math.max(floor, raw);
 }
 
 export function canUseWeaponOnMonster(weapon, monsterCard, archetypeId = 'scoundrel', state = null) {
@@ -1080,21 +1098,27 @@ export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
   const effPower = getEffectiveMonsterPower(state, monsterCard);
   const multi = isMulticlassState(state);
   const overflowPen = hasSkill(state, 'overflow-elixir') && effPower >= 12 ? 1 : 0;
+  const bulwarkBlock = hasSkill(state, 'warlord-bulwark') && (state.monsterHitsThisRoom || 0) === 0 ? (multi ? 1 : 2) : 0;
   if (useWeapon && canUseWeaponOnMonster(state.weapon, monsterCard, state.archetypeId, state)) {
     const isFresh = !state.weapon.slain || state.weapon.slain.length === 0;
     const oilBonus = isFresh && hasBoon(state, 'boon-first-strike') ? 2 : 0;
     const heavyBonus = hasSkill(state, 'heavy-hand') && effPower >= 10 ? (multi ? 1 : 2) : 0;
-    const weaponAtk = Math.max(0, state.weapon.card.value + oilBonus + heavyBonus);
-    return Math.max(0, effPower + overflowPen - weaponAtk);
+    const ambushBonus = hasSkill(state, 'ambush-blade') && (state.weaponStrikesThisRoom || 0) === 0 ? (multi ? 1 : 2) : 0;
+    const salvePen = hasSkill(state, 'soothing-salve') ? -1 : 0;
+    const weaponAtk = Math.max(1, state.weapon.card.value + oilBonus + heavyBonus + ambushBonus + salvePen);
+    const rawDmg = Math.max(0, effPower + overflowPen - weaponAtk);
+    return rawDmg > 0 ? Math.max(0, rawDmg - bulwarkBlock) : 0;
   }
   const brawlerBlock = hasSkill(state, 'iron-knuckles') ? (multi ? 3 : 4) : state.archetypeId === 'brawler' ? 3 : 0;
   const boonBlock = hasBoon(state, 'boon-iron-knuckles') ? 2 : 0;
   const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock);
   const sleightPen = hasSkill(state, 'sleight-of-hand') && (state.barehandedThisRoom || 0) === 0 ? 1 : 0;
+  const temperedPen = hasSkill(state, 'tempered-steel') ? 2 : 0;
   const dailyPen = state.dailyModifier?.barehandedPenalty || 0;
   const bossPassive = monsterCard.isBoss ? getActiveRoomBossPassive(state) : null;
   const bossBarePen = bossPassive?.barehandedBonusDmg || 0;
-  return Math.max(0, effPower + overflowPen - totalBareBlock + sleightPen + dailyPen + bossBarePen);
+  const rawDmg = Math.max(0, effPower + overflowPen - totalBareBlock + sleightPen + temperedPen + dailyPen + bossBarePen);
+  return rawDmg > 0 ? Math.max(0, rawDmg - bulwarkBlock) : 0;
 }
 
 export function useRunesmithReforge(state) {
@@ -1163,10 +1187,13 @@ export function resolveCard(state, cardId, options = {}) {
       if (next.weapon) {
         next.discard.push(next.weapon.card, ...next.weapon.slain);
       }
-      const bloodBonus = multi ? 1 : 2;
-      const equippedCard = hasSkill(next, 'bloodforged-edge')
-        ? { ...card, baseValue: card.value, value: card.value + bloodBonus }
-        : { ...card, baseValue: card.value };
+      const bloodBonus = hasSkill(next, 'bloodforged-edge') ? (multi ? 1 : 2) : 0;
+      const temperedBonus = hasSkill(next, 'tempered-steel') && !multi ? 1 : 0;
+      const equipBonus = bloodBonus + temperedBonus;
+      const equippedCard =
+        equipBonus > 0
+          ? { ...card, baseValue: card.value, value: card.value + equipBonus }
+          : { ...card, baseValue: card.value };
       next.weapon = { card: equippedCard, slain: [] };
       next.weaponChain = 0;
       next.weaponsEquipped = (next.weaponsEquipped || 0) + 1;
@@ -1200,19 +1227,26 @@ export function resolveCard(state, cardId, options = {}) {
     if (usedSoFar >= maxPotions) {
       next.wastedPotions = (next.wastedPotions || 0) + 1;
       const wasteTag = `${potLabel} (${card.rank}♥)`;
-      if (hasBoon(next, 'boon-alchemist-residue')) {
+      const multi = isMulticlassState(next);
+      const salvageHeal =
+        (hasBoon(next, 'boon-alchemist-residue') ? 2 : 0) +
+        (hasSkill(next, 'panacea-vessel') ? (multi ? 1 : 2) : 0);
+      if (salvageHeal > 0) {
         const prevHp = next.hp;
-        next.hp = Math.min(next.maxHp, next.hp + 2);
+        next.hp = Math.min(next.maxHp, next.hp + salvageHeal);
         deltaHp = next.hp - prevHp;
         next.potionHpHealed = (next.potionHpHealed || 0) + Math.max(0, deltaHp);
+        const srcName = hasSkill(next, 'panacea-vessel') && !hasBoon(next, 'boon-alchemist-residue')
+          ? 'Panacea Vessel'
+          : 'Alchemist’s Residue';
         next.lastEvent = {
           type: 'potion',
           card,
           deltaHp,
           text:
             deltaHp > 0
-              ? `Alchemist’s Residue salvaged ${wasteTag} for +${deltaHp} HP!`
-              : `Alchemist’s Residue salvaged ${wasteTag}, though vitality was already full.`,
+              ? `${srcName} salvaged ${wasteTag} for +${deltaHp} HP!`
+              : `${srcName} salvaged ${wasteTag}, though vitality was already full.`,
         };
       } else {
         const wasteLine = pickAdventureLine(
@@ -1239,7 +1273,9 @@ export function resolveCard(state, cardId, options = {}) {
       const multi = isMulticlassState(next);
       const archHealDelta = next.archetypeId === 'alchemist' ? -2 : 0;
       const skillHealDelta =
-        (hasSkill(next, 'bitter-tonic') ? (multi ? 2 : 3) : 0) + (hasSkill(next, 'bloodforged-edge') ? -2 : 0);
+        (hasSkill(next, 'bitter-tonic') ? (multi ? 2 : 3) : 0) +
+        (hasSkill(next, 'bloodforged-edge') ? -2 : 0) +
+        (hasSkill(next, 'ambush-blade') ? -1 : 0);
       const dailyHealBonus = next.dailyModifier?.potionBonus || 0;
       const bossPotionDelta = activeBossPassive?.potionDelta || 0;
       const chaliceBonus = hasBoon(next, 'boon-sovereign-chalice') ? 2 : 0;
@@ -1258,6 +1294,11 @@ export function resolveCard(state, cardId, options = {}) {
         const overflow = rawNextHp - next.maxHp;
         const shieldCap = multi ? 4 : 6;
         next.overhealShield = Math.min(shieldCap, (next.overhealShield || 0) + overflow);
+      }
+      if (hasSkill(next, 'soothing-salve')) {
+        const salveShield = multi ? 1 : 2;
+        const shieldCap = multi ? 4 : 6;
+        next.overhealShield = Math.min(shieldCap, (next.overhealShield || 0) + salveShield);
       }
       next.potionsUsedThisRoom = usedSoFar + 1;
       next.potionsDrankCount = (next.potionsDrankCount || 0) + 1;
@@ -1381,20 +1422,29 @@ export function resolveCard(state, cardId, options = {}) {
     let chainBonus = 0;
     let vampHeal = 0;
     let gritTriggered = false;
+    let shadowDodgeTriggered = false;
     let critTriggered = false;
     const multi = isMulticlassState(next);
-    const critChance = multi ? 0.15 : 0.2;
+    const baseCritChance = hasSkill(next, 'loaded-dice') ? (multi ? 0.15 : 0.2) : 0;
+    const bossCritBonus = card.isBoss && hasSkill(next, 'shadow-gambit') && !multi ? 0.2 : 0;
+    const critChance = Math.min(0.65, baseCritChance + bossCritBonus);
     const overflowPen = hasSkill(next, 'overflow-elixir') && effPower >= 12 ? 1 : 0;
+    const bulwarkBlock = hasSkill(next, 'warlord-bulwark') && (next.monsterHitsThisRoom || 0) === 0 ? (multi ? 1 : 2) : 0;
     if (usedWeapon) {
       const isFresh = !next.weapon.slain || next.weapon.slain.length === 0;
       const oilBonus = isFresh && hasBoon(next, 'boon-first-strike') ? 2 : 0;
       const heavyBonus = hasSkill(next, 'heavy-hand') && effPower >= 10 ? (multi ? 1 : 2) : 0;
-      const weaponAtk = Math.max(0, next.weapon.card.value + oilBonus + heavyBonus);
-      damage = Math.max(0, effPower + overflowPen - weaponAtk);
-      if (damage > 0 && hasSkill(next, 'loaded-dice') && skillRoll(next, card.id, 'crit') < critChance) {
+      const ambushBonus = hasSkill(next, 'ambush-blade') && (next.weaponStrikesThisRoom || 0) === 0 ? (multi ? 1 : 2) : 0;
+      const salvePen = hasSkill(next, 'soothing-salve') ? -1 : 0;
+      const weaponAtk = Math.max(1, next.weapon.card.value + oilBonus + heavyBonus + ambushBonus + salvePen);
+      const rawDamage = Math.max(0, effPower + overflowPen - weaponAtk);
+      damage = rawDamage > 0 ? Math.max(0, rawDamage - bulwarkBlock) : 0;
+      if (rawDamage > 0) next.monsterHitsThisRoom = (next.monsterHitsThisRoom || 0) + 1;
+      if (damage > 0 && critChance > 0 && skillRoll(next, card.id, 'crit') < critChance) {
         damage = 0;
         critTriggered = true;
       }
+      next.weaponStrikesThisRoom = (next.weaponStrikesThisRoom || 0) + 1;
       next.weapon.slain.push({
         ...card,
         value: effPower,
@@ -1424,10 +1474,13 @@ export function resolveCard(state, cardId, options = {}) {
       const boonBlock = hasBoon(next, 'boon-iron-knuckles') ? 2 : 0;
       const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock);
       const sleightPen = hasSkill(next, 'sleight-of-hand') && (next.barehandedThisRoom || 0) === 0 ? 1 : 0;
+      const temperedPen = hasSkill(next, 'tempered-steel') ? 2 : 0;
       const dailyPen = next.dailyModifier?.barehandedPenalty || 0;
       const bossBarePen = card.isBoss ? activeBossPassive?.barehandedBonusDmg || 0 : 0;
-      damage = Math.max(0, effPower + overflowPen - totalBareBlock + sleightPen + dailyPen + bossBarePen);
-      if (damage > 0 && hasSkill(next, 'loaded-dice') && skillRoll(next, card.id, 'crit') < critChance) {
+      const rawDamage = Math.max(0, effPower + overflowPen - totalBareBlock + sleightPen + temperedPen + dailyPen + bossBarePen);
+      damage = rawDamage > 0 ? Math.max(0, rawDamage - bulwarkBlock) : 0;
+      if (rawDamage > 0) next.monsterHitsThisRoom = (next.monsterHitsThisRoom || 0) + 1;
+      if (damage > 0 && critChance > 0 && skillRoll(next, card.id, 'crit') < critChance) {
         damage = 0;
         critTriggered = true;
       }
@@ -1437,12 +1490,20 @@ export function resolveCard(state, cardId, options = {}) {
       next.discard.push(card);
     }
 
-    // Absorb incoming damage with Overflow Elixir shield first
+    // Absorb incoming damage with Overflow Elixir / Soothing Salve shield first
     let hpDamage = damage;
     if (hpDamage > 0 && (next.overhealShield || 0) > 0) {
       const absorbed = Math.min(next.overhealShield, hpDamage);
       next.overhealShield -= absorbed;
       hpDamage -= absorbed;
+    }
+
+    // Shadow Gambit: once per dungeon, dodge a lethal hit completely (0 damage)
+    if (hpDamage >= next.hp && hasSkill(next, 'shadow-gambit') && !next.shadowGambitUsed) {
+      hpDamage = 0;
+      damage = 0;
+      next.shadowGambitUsed = true;
+      shadowDodgeTriggered = true;
     }
 
     next.hp -= hpDamage;
@@ -1537,8 +1598,11 @@ export function resolveCard(state, cardId, options = {}) {
       chainBonus,
       vampHeal,
       gritTriggered,
+      shadowDodgeTriggered,
       critTriggered,
-      text: critTriggered
+      text: shadowDodgeTriggered
+        ? `Shadow Gambit! Slipped past a lethal blow from ${label} for 0 damage!`
+        : critTriggered
         ? `Loaded Dice Crit! Vanquished ${label} for 0 damage!${chainTag}`
         : gritTriggered
         ? `${combatLine} Scoundrel’s Grit held death at bay (1 HP)!`

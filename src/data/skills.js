@@ -1,6 +1,8 @@
 // Knave Leveling, Progressive System Unlocks, Knave Portraits, and 3-Branch Pro/Con Skill Tree
 
-export const SKILL_POINT_LEVELS = [3, 4, 5, 6, 8, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 34];
+export const SKILL_POINT_LEVELS = [
+  3, 4, 5, 6, 8, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 43, 45, 47, 48, 49,
+];
 
 export const KNAVE_PORTRAITS = [
   { id: 'crimson-knave', name: 'Crimson Knave', src: 'assets/art/boss-scoundrel.webp' },
@@ -82,11 +84,12 @@ export const SKILL_BRANCHES = [
 ];
 
 export const SKILLS = [
-  // ---- PATH OF IRON ----
+  // ---- PATH OF IRON (1 -> 2 -> 1 -> 2) ----
   {
     id: 'heavy-hand',
     branch: 'iron',
     tier: 1,
+    slot: 'center',
     cost: 1,
     name: 'Heavy Hand',
     icon: 'sword',
@@ -98,6 +101,7 @@ export const SKILLS = [
     id: 'iron-knuckles',
     branch: 'iron',
     tier: 2,
+    slot: 'left',
     cost: 1,
     req: 'heavy-hand',
     name: 'Iron Knuckles',
@@ -107,11 +111,25 @@ export const SKILLS = [
     con: 'Cannot equip weapons (diamonds shatter for +2 HP; +1 HP Multiclass).',
   },
   {
+    id: 'tempered-steel',
+    branch: 'iron',
+    tier: 2,
+    slot: 'right',
+    cost: 1,
+    req: 'heavy-hand',
+    name: 'Tempered Steel',
+    icon: 'sword',
+    pro: 'New weapons gain +1 Power & never degrade below 3.',
+    multiPro: 'Weapons never degrade below 3.',
+    con: 'Barehanded attacks take +2 extra damage.',
+  },
+  {
     id: 'runesmith-reforge',
     branch: 'iron',
     tier: 3,
+    slot: 'center',
     cost: 2,
-    req: 'iron-knuckles',
+    reqAny: ['iron-knuckles', 'tempered-steel'],
     name: 'Runesmith’s Reforge',
     icon: 'sparkle',
     pro: 'Reset equipped weapon’s durability cap once per dungeon.',
@@ -121,6 +139,7 @@ export const SKILLS = [
     id: 'bloodforged-edge',
     branch: 'iron',
     tier: 4,
+    slot: 'left',
     cost: 2,
     req: 'runesmith-reforge',
     name: 'Bloodforged Edge',
@@ -129,12 +148,26 @@ export const SKILLS = [
     multiPro: 'Every equipped weapon gains +1 Power.',
     con: 'Potions heal -2 less HP (min 1).',
   },
+  {
+    id: 'warlord-bulwark',
+    branch: 'iron',
+    tier: 4,
+    slot: 'right',
+    cost: 2,
+    req: 'runesmith-reforge',
+    name: 'Warlord’s Bulwark',
+    icon: 'shield',
+    pro: '+3 Max HP & first monster hit each room deals -2 damage.',
+    multiPro: '+2 Max HP & first monster hit each room deals -1 damage.',
+    con: 'Earn -25% Gold from runs.',
+  },
 
-  // ---- PATH OF VIALS ----
+  // ---- PATH OF VIALS (1 -> 2 -> 1 -> 2) ----
   {
     id: 'double-draught',
     branch: 'vials',
     tier: 1,
+    slot: 'center',
     cost: 1,
     name: 'Double Draught',
     icon: 'potion',
@@ -145,6 +178,7 @@ export const SKILLS = [
     id: 'bitter-tonic',
     branch: 'vials',
     tier: 2,
+    slot: 'left',
     cost: 1,
     req: 'double-draught',
     name: 'Bitter Tonic',
@@ -154,11 +188,25 @@ export const SKILLS = [
     con: 'Max HP -2.',
   },
   {
+    id: 'soothing-salve',
+    branch: 'vials',
+    tier: 2,
+    slot: 'right',
+    cost: 1,
+    req: 'double-draught',
+    name: 'Soothing Salve',
+    icon: 'shield',
+    pro: 'Drinking a Potion also grants +2 Overheal Shield (up to +6).',
+    multiPro: 'Drinking a Potion also grants +1 Overheal Shield (up to +4).',
+    con: 'Weapons deal -1 Power (min 1).',
+  },
+  {
     id: 'overflow-elixir',
     branch: 'vials',
     tier: 3,
+    slot: 'center',
     cost: 2,
-    req: 'bitter-tonic',
+    reqAny: ['bitter-tonic', 'soothing-salve'],
     name: 'Overflow Elixir',
     icon: 'shield',
     pro: 'Excess Potion healing becomes Overheal Shield (up to +6).',
@@ -169,6 +217,7 @@ export const SKILLS = [
     id: 'crimson-alchemist',
     branch: 'vials',
     tier: 4,
+    slot: 'left',
     cost: 2,
     req: 'overflow-elixir',
     name: 'Crimson Alchemist',
@@ -177,12 +226,26 @@ export const SKILLS = [
     multiPro: 'Slaying a Face Card (J/Q/K/A) or Boss heals +2 HP.',
     con: 'Max HP -3.',
   },
+  {
+    id: 'panacea-vessel',
+    branch: 'vials',
+    tier: 4,
+    slot: 'right',
+    cost: 2,
+    req: 'overflow-elixir',
+    name: 'Panacea Vessel',
+    icon: 'heart',
+    pro: '+4 Max HP & wasted 2nd Potions still heal +2 HP.',
+    multiPro: '+2 Max HP & wasted 2nd Potions still heal +1 HP.',
+    con: 'Fleeing a room costs 2 HP.',
+  },
 
-  // ---- PATH OF GUILE ----
+  // ---- PATH OF GUILE (1 -> 2 -> 1 -> 2) ----
   {
     id: 'cutpurse',
     branch: 'guile',
     tier: 1,
+    slot: 'center',
     cost: 1,
     name: 'Cutpurse',
     icon: 'crown',
@@ -194,6 +257,7 @@ export const SKILLS = [
     id: 'sleight-of-hand',
     branch: 'guile',
     tier: 2,
+    slot: 'left',
     cost: 1,
     req: 'cutpurse',
     name: 'Sleight of Hand',
@@ -203,11 +267,25 @@ export const SKILLS = [
     con: 'First barehanded hit each room deals +1 extra damage.',
   },
   {
+    id: 'ambush-blade',
+    branch: 'guile',
+    tier: 2,
+    slot: 'right',
+    cost: 1,
+    req: 'cutpurse',
+    name: 'Ambush Blade',
+    icon: 'sword',
+    pro: 'First weapon strike each room gains +2 Power.',
+    multiPro: 'First weapon strike each room gains +1 Power.',
+    con: 'Potions heal -1 less HP (min 1).',
+  },
+  {
     id: 'loaded-dice',
     branch: 'guile',
     tier: 3,
+    slot: 'center',
     cost: 2,
-    req: 'sleight-of-hand',
+    reqAny: ['sleight-of-hand', 'ambush-blade'],
     name: 'Loaded Dice',
     icon: 'dice',
     pro: '20% chance to Critical-Slay any monster for 0 damage.',
@@ -218,6 +296,7 @@ export const SKILLS = [
     id: 'high-roller',
     branch: 'guile',
     tier: 4,
+    slot: 'left',
     cost: 2,
     req: 'loaded-dice',
     name: 'High Roller',
@@ -225,6 +304,19 @@ export const SKILLS = [
     pro: 'Flee back-to-back once per 4 rooms & +50% Gold on Victory.',
     multiPro: 'Flee back-to-back once per 4 rooms & +25% Gold on Victory.',
     con: 'Start each dungeon at -4 HP (healable).',
+  },
+  {
+    id: 'shadow-gambit',
+    branch: 'guile',
+    tier: 4,
+    slot: 'right',
+    cost: 2,
+    req: 'loaded-dice',
+    name: 'Shadow Gambit',
+    icon: 'dice',
+    pro: 'Once per dungeon dodge a lethal hit (0 dmg) & +20% Boss Crit chance.',
+    multiPro: 'Once per dungeon dodge a lethal hit completely (0 damage).',
+    con: 'Fleeing a room costs 1 HP.',
   },
 ];
 
@@ -278,7 +370,13 @@ export function canUnlockSkill(skillId, profile) {
   if (!sk) return { ok: false, reason: 'Unknown skill' };
   const unlocked = new Set(Array.isArray(profile?.unlockedSkills) ? profile.unlockedSkills : []);
   if (unlocked.has(skillId)) return { ok: false, reason: 'Already unlocked' };
-  if (sk.req && !unlocked.has(sk.req)) {
+  if (Array.isArray(sk.reqAny) && sk.reqAny.length > 0) {
+    const hasAny = sk.reqAny.some((reqId) => unlocked.has(reqId));
+    if (!hasAny) {
+      const names = sk.reqAny.map((reqId) => getSkillById(reqId)?.name || reqId).join(' or ');
+      return { ok: false, reason: `Requires ${names}` };
+    }
+  } else if (sk.req && !unlocked.has(sk.req)) {
     const reqSkill = getSkillById(sk.req);
     return { ok: false, reason: `Requires ${reqSkill?.name || 'prior tier'}` };
   }
