@@ -1862,16 +1862,21 @@ export function renderVesperModal({
     `;
   }
 
+  const activeHeroPortrait = getKnavePortrait(chosenPortraitId);
+  const heroArtSrc = showNameEditor ? `./${activeHeroPortrait.src}` : './assets/art/vesper-portrait.webp';
+  const heroKicker = showNameEditor ? 'KNAVE IDENTITY · SOVEREIGN LEDGER' : 'CROSSROADS KEEPER OF THE LEDGER';
+  const heroTitle = showNameEditor ? (currentName || 'Nameless Knave') : 'Vesper the Scribe';
+  const heroSub = showNameEditor ? activeHeroPortrait.name : 'Last Witness of the Shattered Deck';
+
   bodyEl.innerHTML = `
     <div class="vesper-modal">
-      <div class="vesper-hero">
-        <div class="vesper-portrait has-photo" role="img" aria-label="Vesper, Keeper of the Ledger">
-          <img class="vesper-portrait-img" src="./assets/art/vesper-portrait.webp" alt="Vesper the Scribe" />
-        </div>
-        <div class="vesper-header-meta">
-          <span class="vesper-kicker">CROSSROADS KEEPER OF THE LEDGER</span>
-          <h3 class="vesper-name">Vesper the Scribe</h3>
-          <span class="vesper-role">Last Witness of the Shattered Deck</span>
+      <div class="entry-hero-banner vesper-hero-banner">
+        <img class="entry-hero-img vesper-hero-img" data-vesper-hero-img src="${esc(heroArtSrc)}" alt="${esc(heroTitle)}" />
+        <div class="entry-hero-scrim"></div>
+        <div class="entry-hero-content">
+          <div class="entry-hero-kicker">${esc(heroKicker)}</div>
+          <h3 class="entry-hero-title" data-vesper-hero-title>${esc(heroTitle)}</h3>
+          <span class="vesper-hero-role" data-vesper-hero-sub>${esc(heroSub)}</span>
         </div>
       </div>
 
@@ -1898,12 +1903,18 @@ export function renderVesperModal({
 
   const input = bodyEl.querySelector('#vesper-name-input');
   const speakerEls = bodyEl.querySelectorAll('[data-vesper-speaker]');
+  const heroTitleEl = bodyEl.querySelector('[data-vesper-hero-title]');
+  const heroImgEl = bodyEl.querySelector('[data-vesper-hero-img]');
+  const heroSubEl = bodyEl.querySelector('[data-vesper-hero-sub]');
   const syncSpeaker = () => {
     const val = (input?.value || '').trim();
     const label = `${val || 'Knave'}:`;
     speakerEls.forEach((el) => {
       el.textContent = label;
     });
+    if (showNameEditor && heroTitleEl) {
+      heroTitleEl.textContent = val || 'Nameless Knave';
+    }
   };
   input?.addEventListener('input', syncSpeaker);
 
@@ -1916,6 +1927,8 @@ export function renderVesperModal({
       chosenPortraitId = pid;
       const pObj = getKnavePortrait(pid);
       if (portraitNameEl) portraitNameEl.textContent = pObj.name;
+      if (showNameEditor && heroImgEl) heroImgEl.src = `./${pObj.src}`;
+      if (showNameEditor && heroSubEl) heroSubEl.textContent = pObj.name;
       bodyEl.querySelectorAll('[data-vesper-portrait]').forEach((el) => {
         const active = el.getAttribute('data-vesper-portrait') === pid;
         el.classList.toggle('is-selected', active);
