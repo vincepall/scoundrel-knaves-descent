@@ -2634,12 +2634,28 @@ function setMenuOpen(open) {
     dom.popupBackdrop.classList.add('open');
   } else {
     dom.popupBackdrop.classList.remove('open');
+    if (appState.returnToDungeonEntryId && appState.view === 'map') {
+      const returnId = appState.returnToDungeonEntryId;
+      appState.returnToDungeonEntryId = null;
+      openDungeonEntryModal(returnId);
+      return;
+    }
   }
   syncFxPause();
 }
 
 // ---------------- Modal Management ----------------
-const EXPANDED_MODAL_IDS = new Set(['customize', 'codex', 'contracts', 'rules', 'story', 'archetypes', 'journal', 'skills']);
+const EXPANDED_MODAL_IDS = new Set([
+  'customize',
+  'codex',
+  'contracts',
+  'rules',
+  'story',
+  'archetypes',
+  'journal',
+  'skills',
+  'dungeon-entry',
+]);
 
 function openModal(id, title, renderFn) {
   appState.openModal = id;
@@ -2675,7 +2691,13 @@ function dismissModal() {
     appState.resultReturnFn();
     return;
   }
+  const closingId = appState.openModal;
   closeModal();
+  if (closingId !== 'dungeon-entry' && appState.returnToDungeonEntryId && appState.view === 'map') {
+    const returnId = appState.returnToDungeonEntryId;
+    appState.returnToDungeonEntryId = null;
+    openDungeonEntryModal(returnId);
+  }
 }
 
 function openCustomizeModal() {
@@ -3530,6 +3552,7 @@ function openDungeonEntryModal(dungeonId) {
         render();
       },
       onStartDungeon: (id, seed) => {
+        appState.returnToDungeonEntryId = null;
         closeModal();
         if (id !== 'tutorial-grounds' && !appState.profile.tutorialPrompted) {
           openModal('tutorial-prompt', 'Welcome, Scoundrel', () => {
@@ -3553,14 +3576,25 @@ function openDungeonEntryModal(dungeonId) {
         }
         startNewDungeon(id, seed);
       },
-      onInspectDetails: (d) => openDungeonDetailsModal(d),
-      onOpenEndlessBoard: () => openEndlessBoardModal(),
+      onInspectDetails: (d) => {
+        appState.returnToDungeonEntryId = dungeon.id;
+        openDungeonDetailsModal(d);
+      },
+      onOpenEndlessBoard: () => {
+        appState.returnToDungeonEntryId = dungeon.id;
+        openEndlessBoardModal();
+      },
       onOpenSkills: () => {
+        appState.returnToDungeonEntryId = dungeon.id;
         closeModal();
         openSkillTreeModal();
       },
       onOpenShop: () => {
-        openBoonVaultModal(() => openDungeonEntryModal(dungeon.id));
+        appState.returnToDungeonEntryId = dungeon.id;
+        openBoonVaultModal(() => {
+          appState.returnToDungeonEntryId = null;
+          openDungeonEntryModal(dungeon.id);
+        });
       },
     });
   };

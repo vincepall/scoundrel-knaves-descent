@@ -2210,19 +2210,91 @@ export function renderDungeonEntryModal({
   const relicClaimed = Boolean(relic && defeatedBossSet.has(relic.bossId));
   const bossPassive = dungeon.boss ? getBossPassive(dungeon.boss.id) : null;
 
-  const metaBadges = [];
+  const accordions = [];
+  if (bossPassive) {
+    accordions.push(`
+      <details class="entry-accordion is-boss">
+        <summary class="entry-acc-head">
+          <span class="entry-acc-title">${iconSvg('crown', 'inline-ico')} <strong>Boss:</strong> ${esc(dungeon.boss.name)}</span>
+          <span class="entry-acc-badge">${esc(bossPassive.name)} ▸</span>
+        </summary>
+        <div class="entry-acc-body">
+          <p>${esc(bossPassive.desc)}</p>
+        </div>
+      </details>
+    `);
+  }
+
   if (seal) {
-    metaBadges.push(`
-      <button type="button" class="detail-chip ${sealClaimed ? 'is-done' : 'is-gold'}" data-entry-action="details">
-        ${iconSvg(sealClaimed ? 'check' : seal.icon, 'inline-ico')}
-        <span>${sealClaimed ? 'Seal Claimed' : esc(seal.name)}</span>
-      </button>
+    accordions.push(`
+      <details class="entry-accordion ${sealClaimed ? 'is-done' : 'is-gold'}">
+        <summary class="entry-acc-head">
+          <span class="entry-acc-title">${iconSvg(sealClaimed ? 'check' : seal.icon, 'inline-ico')} <strong>${esc(seal.name)}</strong></span>
+          <span class="entry-acc-badge">${sealClaimed ? 'Claimed ✓' : 'Story Seal ▸'}</span>
+        </summary>
+        <div class="entry-acc-body">
+          <p>${esc(seal.lore || `Defeat ${dungeon.boss?.name || 'the guardian'} to reclaim this Seal of the Vault.`)}</p>
+        </div>
+      </details>
     `);
   } else if (relic) {
-    metaBadges.push(`
-      <button type="button" class="detail-chip ${relicClaimed ? 'is-done' : 'is-relic'}" data-entry-action="details">
-        ${iconSvg(relicClaimed ? 'check' : relic.icon, 'inline-ico')}
-        <span>${relicClaimed ? 'Relic Active' : esc(relic.name)}</span>
+    accordions.push(`
+      <details class="entry-accordion ${relicClaimed ? 'is-done' : 'is-relic'}">
+        <summary class="entry-acc-head">
+          <span class="entry-acc-title">${iconSvg(relicClaimed ? 'check' : relic.icon, 'inline-ico')} <strong>${esc(relic.name)}</strong></span>
+          <span class="entry-acc-badge">${relicClaimed ? 'Active ✓' : 'Chapter 2 Relic ▸'}</span>
+        </summary>
+        <div class="entry-acc-body">
+          <p>${esc(relic.effect || relic.desc || 'Permanent passive blessing across Campaign dungeons.')}</p>
+        </div>
+      </details>
+    `);
+  }
+
+  if (!dungeon.isEndless && dungeon.hasReward) {
+    accordions.push(`
+      <details class="entry-accordion ${cleared ? 'is-done' : 'is-gold'}">
+        <summary class="entry-acc-head">
+          <span class="entry-acc-title">${iconSvg(cleared ? 'check' : 'gift', 'inline-ico')} <strong>Completion Reward</strong></span>
+          <span class="entry-acc-badge">${cleared ? 'Claimed ✓' : 'Unclaimed ▸'}</span>
+        </summary>
+        <div class="entry-acc-body">
+          <p>${esc(dungeon.rewardText || 'Clears this dungeon and unlocks its themed cosmetic rewards & progression.')}</p>
+        </div>
+      </details>
+    `);
+  }
+
+  const blessingItems = [];
+  if (!isPurist && !dungeon.isTutorial) {
+    if (relics.hasSilentBell) blessingItems.push('Silent Bell: +2 Max HP in Campaign dungeons.');
+    if (relics.hasFirstWhetstone) blessingItems.push('First Whetstone: +1 Starter Weapon ATK in Campaign dungeons.');
+  }
+  if (blessingItems.length > 0) {
+    accordions.push(`
+      <details class="entry-accordion ${dungeon.isEndless ? 'is-rift' : 'is-relic'}">
+        <summary class="entry-acc-head">
+          <span class="entry-acc-title">${iconSvg('sparkle', 'inline-ico')} <strong>${dungeon.isEndless ? 'Rift Field Interference' : `Active Blessings (${blessingItems.length})`}</strong></span>
+          <span class="entry-acc-badge">${dungeon.isEndless ? 'Suppressed ▸' : 'Details ▸'}</span>
+        </summary>
+        <div class="entry-acc-body">
+          ${
+            dungeon.isEndless
+              ? `<p>The Unbound Rift suppresses permanent Chapter 2 Relics so every endless wave stays fair and competitive.</p>`
+              : `<ul class="entry-acc-list">${blessingItems.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>`
+          }
+        </div>
+      </details>
+    `);
+  }
+
+  const quickActions = [];
+  if (!isPurist && !dungeon.isTutorial && skillsUnlocked) {
+    quickActions.push(`
+      <button type="button" class="entry-quick-btn" data-entry-action="skills">
+        ${iconSvg('sparkle', 'inline-ico')}
+        <span>Skills (${equippedSkills.length}/${lvProg.maxActiveSlots})</span>
+        ${unspentSp > 0 ? `<span class="skill-sp-dot">${unspentSp}</span>` : ''}
       </button>
     `);
   }
@@ -2232,48 +2304,10 @@ export function renderDungeonEntryModal({
       .filter((row) => (row.difficulty || 'adventurer') === activeDiff)
       .sort((a, b) => (b.score || 0) - (a.score || 0));
     const topScore = board.length > 0 ? Number(board[0].score || 0).toLocaleString() : null;
-    metaBadges.push(`
-      <button type="button" class="detail-chip is-gold" data-entry-action="endless-board">
+    quickActions.push(`
+      <button type="button" class="entry-quick-btn is-gold" data-entry-action="endless-board">
         ${iconSvg('trophy', 'inline-ico')}
-        <span>${topScore ? `Best · ${topScore}` : 'Leaderboard'}</span>
-      </button>
-    `);
-  } else if (!unlocked) {
-    metaBadges.push(`
-      <span class="detail-chip is-locked">
-        ${iconSvg('lock', 'inline-ico')}
-        <span>${esc(getUnlockProgressText(dungeon.unlock, profile))}</span>
-      </span>
-    `);
-  } else if (dungeon.hasReward) {
-    metaBadges.push(`
-      <button type="button" class="detail-chip ${cleared ? 'is-muted' : 'is-gold'}" data-entry-action="details">
-        ${iconSvg(cleared ? 'check' : 'gift', 'inline-ico')}
-        <span>${cleared ? 'Reward Claimed' : 'Reward'}</span>
-      </button>
-    `);
-  }
-
-  const blessingCount =
-    !isPurist && !dungeon.isTutorial
-      ? (relics.hasSilentBell ? 1 : 0) + (relics.hasFirstWhetstone ? 1 : 0)
-      : 0;
-  if (blessingCount > 0) {
-    metaBadges.push(`
-      <button type="button" class="detail-chip ${dungeon.isEndless ? 'is-rift' : 'is-relic'}" data-entry-action="details">
-        ${iconSvg('sparkle', 'inline-ico')}
-        <span>${dungeon.isEndless ? 'Rift Field' : `${blessingCount} Blessing${blessingCount === 1 ? '' : 's'}`}</span>
-      </button>
-    `);
-  }
-
-  if (!isPurist && !dungeon.isTutorial && skillsUnlocked) {
-    metaBadges.push(`
-      <button type="button" class="detail-chip is-arch-picker" data-entry-action="skills">
-        ${iconSvg('sparkle', 'inline-ico')}
-        <span class="arch-picker-kicker">Skills:</span>
-        <span class="arch-picker-name">${equippedSkills.length}/${lvProg.maxActiveSlots}</span>
-        ${unspentSp > 0 ? `<span class="skill-sp-dot">${unspentSp}</span>` : ''}
+        <span>${topScore ? `Leaderboard · ${topScore}` : 'Leaderboard'}</span>
       </button>
     `);
   }
@@ -2337,11 +2371,8 @@ export function renderDungeonEntryModal({
       <div class="entry-rule-bar">${esc(ruleText)}</div>
 
       ${
-        bossPassive
-          ? `<div class="entry-boss-note">
-               <strong>${iconSvg('crown', 'inline-ico')} Boss · ${esc(dungeon.boss.name)}:</strong>
-               <span>${esc(bossPassive.name)} — ${esc(bossPassive.desc)}</span>
-             </div>`
+        !unlocked
+          ? `<div class="entry-locked-bar">${iconSvg('lock', 'inline-ico')} <span>Unlock Requirement: ${esc(getUnlockProgressText(dungeon.unlock, profile))}</span></div>`
           : ''
       }
 
@@ -2361,7 +2392,8 @@ export function renderDungeonEntryModal({
           : ''
       }
 
-      ${metaBadges.length > 0 ? `<div class="detail-chips-row">${metaBadges.join('')}</div>` : ''}
+      ${accordions.length > 0 ? `<div class="entry-accordions-list">${accordions.join('')}</div>` : ''}
+      ${quickActions.length > 0 ? `<div class="entry-quick-row">${quickActions.join('')}</div>` : ''}
       ${satchelHtml}
 
       <div class="dungeon-detail-foot entry-modal-foot">
