@@ -1789,9 +1789,9 @@ export function renderVesperModal({
       `Pull out the red-thread Chronicles (${pinnedCount}/10).`,
     ];
     const codexLines = [
-      'Let me study the Bestiary & Armory.',
-      'Open the Bestiary—I want to check the monsters.',
-      'Show me what we’ve catalogued in the Bestiary.',
+      'Let me study the Vault Codex.',
+      'Open the Codex—I want to review monsters, weapons & realms.',
+      'Show me what we’ve catalogued in the Vault Codex.',
     ];
     const farewellLines = [
       'I’m heading back into the vaults.',
@@ -1831,7 +1831,7 @@ export function renderVesperModal({
         <span class="boss-choice-num">3.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
-          <span class="vesper-choice-tag">[Bestiary]</span>
+          <span class="vesper-choice-tag">[Codex]</span>
           <span class="boss-choice-text">“${esc(codexLines[vIdx % codexLines.length])}”</span>
         </span>
       </button>
@@ -2172,6 +2172,7 @@ const DUNGEON_BANNER_ART = {
   'sunken-catacombs': './assets/art/place-catacombs.webp',
   'sunken-reliquary': './assets/art/place-catacombs.webp',
   'sunscorched-tomb': './assets/art/bg-sunscorched-sands.webp',
+  'sunscorched-necropolis': './assets/art/bg-sunscorched-sands.webp',
   'ash-foundry': './assets/art/place-foundry.webp',
   'ashen-foundry': './assets/art/place-foundry.webp',
   'thorned-belfry': './assets/art/place-belfry.webp',
@@ -2183,7 +2184,9 @@ const DUNGEON_BANNER_ART = {
   'gate-of-oaths': './assets/art/story-ch2-0.webp',
   'hollowed-causeway': './assets/art/story-ch2-1.webp',
   'bell-reliquary': './assets/art/boss-seraph.webp',
+  'weeping-belfry': './assets/art/boss-seraph.webp',
   'ashen-ossuary': './assets/art/boss-soulsmith.webp',
+  'forged-vault': './assets/art/boss-soulsmith.webp',
   'eclipse-citadel': './assets/art/story-ch2-2.webp',
   'citadel-first-deal': './assets/art/story-ch2-2.webp',
   'gilded-opera': './assets/art/place-opera.webp',

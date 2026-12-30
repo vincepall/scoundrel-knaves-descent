@@ -392,7 +392,7 @@ export function renderCareerStatsModal({ bodyEl, profile }) {
       <div class="career-stat-box"><strong>${profile.dailyStreak || 0}</strong><span>Daily Streak</span></div>
       <div class="career-stat-box"><strong>${seals} / 5</strong><span>Seals Reclaimed</span></div>
       <div class="career-stat-box"><strong>${contracts} / ${MASTERY_CONTRACTS.length}</strong><span>Contracts</span></div>
-      <div class="career-stat-box"><strong>${codexFound} / ${CODEX_ENTRIES.length}</strong><span>Bestiary Found</span></div>
+      <div class="career-stat-box"><strong>${codexFound} / ${CODEX_ENTRIES.length}</strong><span>Codex Found</span></div>
       <div class="career-stat-box"><strong>${masteredCount}</strong><span>Gilded Masteries</span></div>
       <div class="career-stat-box"><strong>${(profile.dailyDealsCompleted || []).length}</strong><span>Dailies Cleared</span></div>
       <div class="career-stat-box"><strong>${profile.weeklyCrowns || 0}</strong><span>Weekly Crowns</span></div>

@@ -2155,7 +2155,7 @@ function renderPopupMenu() {
       </button>
       <button type="button" class="popup-item" data-menu="codex">
         ${iconSvg('codex', 'menu-ico')}
-        <span>Bestiary &amp; Armory</span>
+        <span>Vault Codex</span>
         <span class="menu-pill is-gold">${codexFoundCount}/${CODEX_ENTRIES.length}</span>
       </button>
       <button type="button" class="popup-item" data-menu="vesper">
@@ -4119,7 +4119,7 @@ function openCodexModal() {
       dom.modalBody.scrollTop = savedScroll;
     }
   };
-  openModal('codex', 'Bestiary & Armory', () => render(false));
+  openModal('codex', 'Vault Codex', () => render(false));
 }
 
 // ---------------- Android Hardware / Gesture Back Button Support ----------------
