@@ -390,7 +390,10 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
   appState.undoSnapshot = null;
   appState.musicOverride = null; // Every dungeon always starts with its default soundtrack!
   const chosenSeed = extraOptions.dailyDeal?.seed || seedInput || appState.pendingSeed || generateRandomSeed();
-  const isPureOrDaily = Boolean(extraOptions.dailyDeal || appState.profile.puristMode || dungeonId === 'tutorial-grounds');
+  const isRiftPurist = dungeonId === 'infinite-abyss' && appState.endlessDifficulty === 'legend';
+  const isPureOrDaily = Boolean(
+    extraOptions.dailyDeal || appState.profile.puristMode || isRiftPurist || dungeonId === 'tutorial-grounds'
+  );
   const lvProg = getLevelProgress(appState.profile.xp || 0);
   const unlockedSkillSet = new Set(Array.isArray(appState.profile.unlockedSkills) ? appState.profile.unlockedSkills : []);
   const activeSkills =

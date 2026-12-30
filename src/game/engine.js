@@ -532,8 +532,8 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     return createTutorialRun();
   }
   const dungeon = getDungeonById(dungeonId);
-  const puristMode = Boolean(options.puristMode && !options.dailyDeal);
   const endlessPreset = dungeon.isEndless ? getEndlessDifficulty(options.endlessDifficulty) : null;
+  const puristMode = Boolean((options.puristMode || endlessPreset?.id === 'legend') && !options.dailyDeal);
   let seed;
   let rng;
   if (typeof seedOrRng === 'function') {
@@ -599,7 +599,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
   const endlessWave1 = dungeon.isEndless ? getEndlessWaveConfig(1) : null;
   const runBoss = dungeon.isEndless ? endlessWave1.boss : dungeon.boss;
   const runBiome = dungeon.isEndless ? 'rift' : dungeon.biome || 'crypt';
-  const baseBossVal = puristMode ? 14 : dungeon.isEndless ? endlessWave1.bossPower : dungeon.bossValue || 14;
+  const baseBossVal = dungeon.isEndless ? endlessWave1.bossPower : puristMode ? 14 : dungeon.bossValue || 14;
   const bossValue =
     typeof dailyMod?.overrideBossPower === 'number'
       ? dailyMod.overrideBossPower
@@ -691,10 +691,10 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
         }
       : null;
 
-  const baseScoreMult = puristMode
-    ? 1.0
-    : endlessPreset
+  const baseScoreMult = endlessPreset
     ? endlessPreset.scoreMultiplier
+    : puristMode
+    ? 1.0
     : dungeon.scoreMultiplier || 1.0;
   const archScoreMult = archetypeId === 'gambler' ? 1.15 : 1.0;
   const dailyScoreMult = dailyMod?.scoreBonusMult || 1.0;

@@ -672,13 +672,24 @@ test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree wor
   const multiShattered = resolveCard(multiBrawl, 'w7');
   assert.equal(multiShattered.state.hp, 19); // +1 HP under Split Focus
 
-  // Purist Mode disables all skills cleanly
+  // Purist Mode disables all skills cleanly (both global Purist and Unbound Rift Purist)
   const pureRun = createNewRun('whispering-crypt', 'PURE1', {
     puristMode: true,
     activeSkills: ['cutpurse', 'bloodforged-edge'],
   });
   assert.deepEqual(pureRun.activeSkills, []);
   assert.equal(pureRun.maxHp, 20);
+  const riftPurist = createNewRun('infinite-abyss', 'RPURE1', {
+    endlessDifficulty: 'legend',
+    activeSkills: ['bitter-tonic', 'overflow-elixir', 'panacea-vessel'],
+    provisions: ['prov-tonic'],
+  });
+  assert.equal(riftPurist.puristMode, true);
+  assert.deepEqual(riftPurist.activeSkills, []);
+  assert.deepEqual(riftPurist.activeProvisions, []);
+  assert.equal(riftPurist.maxHp, 20);
+  assert.equal(riftPurist.weapon, null);
+  assert.equal(riftPurist.scoreMultiplier, 1.5);
 
   // Cutpurse boosts both Gold (+35% Pure) and XP (+25% Pure)
   const xpNormal = calculateRunXp({ runXpFromMonsters: 200, status: 'won', activeSkills: [] });
