@@ -109,7 +109,10 @@ import {
   recordDailyDealWin,
   resetAllProgress,
   exportBackupCode,
+  exportCompactBackupCode,
+  exportBackupFileJson,
   importBackupCode,
+  importBackupCodeAsync,
 } from './game/storage.js';
 import {
   playSfx,
@@ -3461,31 +3464,73 @@ function openCareerStatsModal() {
   });
 }
 
-function openBackupModal() {
+async function openBackupModal() {
+  const compactCode = await exportCompactBackupCode();
+  const handleRestore = async (raw, errMsg = null) => {
+    if (errMsg) {
+      showToast(errMsg);
+      return;
+    }
+    const res = await importBackupCodeAsync(raw);
+    if (!res.ok) {
+      showToast(res.reason || 'Invalid backup code');
+      return;
+    }
+    appState.profile = res.profile;
+    appState.activeRun = null;
+    appState.undoSnapshot = null;
+    applyCosmetics();
+    closeModal();
+    setView('map');
+    playSfx('unlock', appState.profile.soundEnabled);
+    showToast('Backup restored successfully!');
+  };
+
   openModal('backup', 'Backup & Transfer', () => {
     renderBackupModal({
       bodyEl: dom.modalBody,
-      backupCode: exportBackupCode(),
-      onCopyCode: (code) => {
-        navigator.clipboard?.writeText(code).catch(() => {});
-        playSfx('card', appState.profile.soundEnabled);
-        showToast('Backup code copied to clipboard!');
-      },
-      onImportCode: (raw) => {
-        const res = importBackupCode(raw);
-        if (!res.ok) {
-          showToast(res.reason || 'Invalid backup code');
-          return;
+      backupCode: compactCode,
+      onCopyCode: async (code, textareaEl) => {
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(code);
+          } else if (textareaEl) {
+            textareaEl.focus();
+            textareaEl.select();
+            document.execCommand('copy');
+          }
+        } catch {
+          if (textareaEl) {
+            textareaEl.focus();
+            textareaEl.select();
+            try {
+              document.execCommand('copy');
+            } catch {}
+          }
         }
-        appState.profile = res.profile;
-        appState.activeRun = null;
-        appState.undoSnapshot = null;
-        applyCosmetics();
-        closeModal();
-        setView('map');
-        playSfx('unlock', appState.profile.soundEnabled);
-        showToast('Backup restored successfully!');
+        playSfx('card', appState.profile.soundEnabled);
+        showToast(`Compact code copied (${code.length.toLocaleString()} chars)!`);
       },
+      onDownloadFile: () => {
+        try {
+          const json = exportBackupFileJson();
+          const blob = new Blob([json], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `knaves-descent-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          playSfx('card', appState.profile.soundEnabled);
+          showToast('Backup file downloaded — share it to your other phone!');
+        } catch {
+          showToast('Could not download backup file on this browser.');
+        }
+      },
+      onImportCode: (raw) => handleRestore(raw),
+      onImportFile: (text, err) => handleRestore(text, err),
     });
   });
 }

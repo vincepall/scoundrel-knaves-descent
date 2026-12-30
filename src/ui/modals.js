@@ -1627,33 +1627,76 @@ export function renderShortStoryModal({ bodyEl, profile, onBack }) {
   });
 }
 
-export function renderBackupModal({ bodyEl, backupCode, onCopyCode, onImportCode }) {
+export function renderBackupModal({
+  bodyEl,
+  backupCode,
+  onCopyCode,
+  onDownloadFile,
+  onImportCode,
+  onImportFile,
+}) {
+  const charCount = (backupCode || '').length;
   bodyEl.innerHTML = `
     <div class="rule-block">
-      <h3>${iconSvg('save', 'inline-ico')} Export Backup Code</h3>
-      <p>Copy this code to back up your Bestiary, Mastery Contracts, Seals, Chapter 2 progress, and all 3 Save Slots—or transfer them between your phone and PC.</p>
+      <h3>${iconSvg('save', 'inline-ico')} Export Compact Transfer Code</h3>
+      <p>Compressed profile code (<strong>${charCount.toLocaleString()} chars</strong>) carrying your XP, Skills, Gold, Codex, Seals, Titles & Contracts—or download a full backup file (includes Save Slots & Journals) to send between phones.</p>
       <textarea class="backup-textarea" id="backup-export-area" readonly rows="3">${esc(backupCode)}</textarea>
-      <button type="button" class="primary-btn" data-action="copy-backup" style="width:100%; margin-top:8px;">
-        ${iconSvg('copy', 'btn-ico')} Copy Backup Code
-      </button>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+        <button type="button" class="primary-btn" data-action="copy-backup">
+          ${iconSvg('copy', 'btn-ico')} Copy Code
+        </button>
+        <button type="button" class="metal-btn" data-action="download-backup">
+          ${iconSvg('save', 'btn-ico')} Save File
+        </button>
+      </div>
     </div>
 
     <div class="rule-block">
-      <h3>${iconSvg('play', 'inline-ico')} Import Backup Code</h3>
-      <p>Paste a saved backup code below to restore your profile and Save Slots.</p>
-      <textarea class="backup-textarea" id="backup-import-area" rows="3" placeholder="Paste SKD1:... backup code here"></textarea>
-      <button type="button" class="metal-btn" data-action="import-backup" style="width:100%; margin-top:8px;">
-        Restore Backup
-      </button>
+      <h3>${iconSvg('play', 'inline-ico')} Restore Backup</h3>
+      <p>Paste a compact <code>SKD2:</code> / <code>SKD1:</code> code below, or import a saved <code>.json</code> backup file.</p>
+      <textarea class="backup-textarea" id="backup-import-area" rows="3" placeholder="Paste SKD2:... or SKD1:... backup code here"></textarea>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+        <button type="button" class="primary-btn" data-action="import-backup">
+          Restore Code
+        </button>
+        <button type="button" class="metal-btn" data-action="import-backup-file">
+          Import File
+        </button>
+      </div>
+      <input type="file" id="backup-file-input" accept=".json,application/json" style="display:none;" />
     </div>
   `;
 
   bodyEl.querySelector('[data-action="copy-backup"]').addEventListener('click', () => {
-    if (onCopyCode) onCopyCode(backupCode);
+    const area = bodyEl.querySelector('#backup-export-area');
+    if (onCopyCode) onCopyCode(backupCode, area);
+  });
+  bodyEl.querySelector('[data-action="download-backup"]').addEventListener('click', () => {
+    if (onDownloadFile) onDownloadFile();
   });
   bodyEl.querySelector('[data-action="import-backup"]').addEventListener('click', () => {
     const val = bodyEl.querySelector('#backup-import-area')?.value || '';
     if (onImportCode) onImportCode(val);
+  });
+  const fileInput = bodyEl.querySelector('#backup-file-input');
+  bodyEl.querySelector('[data-action="import-backup-file"]').addEventListener('click', () => {
+    fileInput?.click();
+  });
+  fileInput?.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    if (file.size > 262144) {
+      if (onImportFile) onImportFile(null, 'Backup file is too large (max 256 KB).');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (onImportFile) onImportFile(String(reader.result || ''), null);
+    };
+    reader.onerror = () => {
+      if (onImportFile) onImportFile(null, 'Could not read backup file.');
+    };
+    reader.readAsText(file);
   });
 }
 

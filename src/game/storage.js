@@ -358,8 +358,65 @@ export function resetAllProgress() {
   return fresh;
 }
 
-// Offline Export / Import Backup Code (base64-encoded JSON with strict validation & 256 KB cap)
-export function exportBackupCode() {
+function bytesToBase64Url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
+
+function base64UrlToBytes(str) {
+  const norm = str.replaceAll('-', '+').replaceAll('_', '/');
+  const pad = norm.length % 4 ? '='.repeat(4 - (norm.length % 4)) : '';
+  const bin = atob(norm + pad);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function applyParsedBackup(parsed) {
+  if (!parsed || parsed.app !== 'scoundrel-knaves-descent' || !parsed.profile || typeof parsed.profile !== 'object') {
+    return { ok: false, reason: 'Unrecognized backup format.' };
+  }
+  const mergedProfile = { ...getDefaultProfile(), ...parsed.profile };
+  saveProfile(mergedProfile);
+  if (Array.isArray(parsed.slots)) {
+    const cleanSlots = [null, null, null];
+    for (let i = 0; i < MAX_SAVE_SLOTS; i++) {
+      const entry = parsed.slots[i];
+      if (entry && (isValidRunState(entry.state) || (entry.profile && typeof entry.profile === 'object'))) {
+        cleanSlots[i] = entry;
+      }
+    }
+    safeWriteJson(STORAGE_KEYS.SLOTS, cleanSlots);
+  }
+  return { ok: true, profile: loadProfile() };
+}
+
+// Compact profile-only payload for clipboard transfer (omits duplicated Save Slots & long journal prose)
+function buildCompactProfilePayload() {
+  const full = loadProfile();
+  const compactProfile = { ...full };
+  delete compactProfile.pinnedJournals;
+  // Strip defaults to keep code extra short
+  const defaults = getDefaultProfile();
+  for (const key of Object.keys(compactProfile)) {
+    if (
+      key !== 'playerName' &&
+      JSON.stringify(compactProfile[key]) === JSON.stringify(defaults[key])
+    ) {
+      delete compactProfile[key];
+    }
+  }
+  return {
+    app: 'scoundrel-knaves-descent',
+    v: 2,
+    exportedAt: Date.now(),
+    profile: compactProfile,
+  };
+}
+
+// Full offline backup JSON (includes all 3 Save Slots & Pinned Journals) for .json file export
+export function exportBackupFileJson() {
   const payload = {
     app: 'scoundrel-knaves-descent',
     v: 1,
@@ -367,11 +424,35 @@ export function exportBackupCode() {
     profile: loadProfile(),
     slots: loadSaveSlots(),
   };
-  const json = JSON.stringify(payload);
+  return JSON.stringify(payload);
+}
+
+// Legacy sync export (compact profile-only so it never overflows clipboards)
+export function exportBackupCode() {
+  const json = JSON.stringify(buildCompactProfilePayload());
   const bytes = new TextEncoder().encode(json);
   let bin = '';
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
   return `SKD1:${btoa(bin)}`;
+}
+
+// Compressed SKD2 transfer code using native CompressionStream('deflate-raw') (~85-95% smaller!)
+export async function exportCompactBackupCode() {
+  const json = JSON.stringify(buildCompactProfilePayload());
+  const bytes = new TextEncoder().encode(json);
+  if (typeof CompressionStream === 'function') {
+    try {
+      const cs = new CompressionStream('deflate-raw');
+      const writer = cs.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+      return `SKD2:${bytesToBase64Url(compressed)}`;
+    } catch {
+      // Fall through to uncompressed SKD1
+    }
+  }
+  return exportBackupCode();
 }
 
 export function importBackupCode(rawCode) {
@@ -379,30 +460,49 @@ export function importBackupCode(rawCode) {
   if (!trimmed || trimmed.length > 262144) {
     return { ok: false, reason: 'Invalid or oversized backup code.' };
   }
+  if (trimmed.startsWith('{')) {
+    try {
+      return applyParsedBackup(JSON.parse(trimmed));
+    } catch {
+      return { ok: false, reason: 'Backup file could not be parsed.' };
+    }
+  }
   const b64 = trimmed.startsWith('SKD1:') ? trimmed.slice(5) : trimmed;
   try {
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     const json = new TextDecoder().decode(bytes);
-    const parsed = JSON.parse(json);
-    if (!parsed || parsed.app !== 'scoundrel-knaves-descent' || !parsed.profile || typeof parsed.profile !== 'object') {
-      return { ok: false, reason: 'Unrecognized backup format.' };
-    }
-    const mergedProfile = { ...getDefaultProfile(), ...parsed.profile };
-    saveProfile(mergedProfile);
-    if (Array.isArray(parsed.slots)) {
-      const cleanSlots = [null, null, null];
-      for (let i = 0; i < MAX_SAVE_SLOTS; i++) {
-        const entry = parsed.slots[i];
-        if (entry && (isValidRunState(entry.state) || (entry.profile && typeof entry.profile === 'object'))) {
-          cleanSlots[i] = entry;
-        }
-      }
-      safeWriteJson(STORAGE_KEYS.SLOTS, cleanSlots);
-    }
-    return { ok: true, profile: loadProfile() };
+    return applyParsedBackup(JSON.parse(json));
   } catch {
     return { ok: false, reason: 'Backup code could not be decoded. Check that you copied the full text.' };
   }
+}
+
+export async function importBackupCodeAsync(rawCode) {
+  const trimmed = String(rawCode || '').trim();
+  if (!trimmed || trimmed.length > 262144) {
+    return { ok: false, reason: 'Invalid or oversized backup code.' };
+  }
+  if (trimmed.startsWith('SKD2:')) {
+    if (typeof DecompressionStream !== 'function') {
+      return { ok: false, reason: 'This browser cannot decode compressed SKD2 codes. Use a .json backup file instead.' };
+    }
+    try {
+      const compressed = base64UrlToBytes(trimmed.slice(5));
+      const ds = new DecompressionStream('deflate-raw');
+      const writer = ds.writable.getWriter();
+      writer.write(compressed);
+      writer.close();
+      const rawBuf = await new Response(ds.readable).arrayBuffer();
+      if (rawBuf.byteLength > 524288) {
+        return { ok: false, reason: 'Backup payload exceeds safety size limit.' };
+      }
+      const json = new TextDecoder().decode(new Uint8Array(rawBuf));
+      return applyParsedBackup(JSON.parse(json));
+    } catch {
+      return { ok: false, reason: 'Compressed backup code could not be decoded. Check that you copied the full text.' };
+    }
+  }
+  return importBackupCode(trimmed);
 }
