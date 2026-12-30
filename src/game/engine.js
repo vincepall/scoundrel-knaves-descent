@@ -1111,14 +1111,13 @@ export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
   }
   const brawlerBlock = hasSkill(state, 'iron-knuckles') ? (multi ? 3 : 4) : state.archetypeId === 'brawler' ? 3 : 0;
   const boonBlock = hasBoon(state, 'boon-iron-knuckles') ? 2 : 0;
-  const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock);
+  const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock + bulwarkBlock);
   const sleightPen = hasSkill(state, 'sleight-of-hand') && (state.barehandedThisRoom || 0) === 0 ? 1 : 0;
   const temperedPen = hasSkill(state, 'tempered-steel') ? 2 : 0;
   const dailyPen = state.dailyModifier?.barehandedPenalty || 0;
   const bossPassive = monsterCard.isBoss ? getActiveRoomBossPassive(state) : null;
   const bossBarePen = bossPassive?.barehandedBonusDmg || 0;
-  const rawDmg = Math.max(0, effPower + overflowPen - totalBareBlock + sleightPen + temperedPen + dailyPen + bossBarePen);
-  return rawDmg > 0 ? Math.max(0, rawDmg - bulwarkBlock) : 0;
+  return Math.max(0, effPower + overflowPen - totalBareBlock + sleightPen + temperedPen + dailyPen + bossBarePen);
 }
 
 export function useRunesmithReforge(state) {
@@ -1472,14 +1471,14 @@ export function resolveCard(state, cardId, options = {}) {
     } else {
       const brawlerBlock = hasSkill(next, 'iron-knuckles') ? (multi ? 3 : 4) : next.archetypeId === 'brawler' ? 3 : 0;
       const boonBlock = hasBoon(next, 'boon-iron-knuckles') ? 2 : 0;
-      const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock);
+      const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock + bulwarkBlock);
       const sleightPen = hasSkill(next, 'sleight-of-hand') && (next.barehandedThisRoom || 0) === 0 ? 1 : 0;
       const temperedPen = hasSkill(next, 'tempered-steel') ? 2 : 0;
       const dailyPen = next.dailyModifier?.barehandedPenalty || 0;
       const bossBarePen = card.isBoss ? activeBossPassive?.barehandedBonusDmg || 0 : 0;
       const rawDamage = Math.max(0, effPower + overflowPen - totalBareBlock + sleightPen + temperedPen + dailyPen + bossBarePen);
-      damage = rawDamage > 0 ? Math.max(0, rawDamage - bulwarkBlock) : 0;
-      if (rawDamage > 0) next.monsterHitsThisRoom = (next.monsterHitsThisRoom || 0) + 1;
+      damage = rawDamage;
+      if (rawDamage > 0 || bulwarkBlock > 0) next.monsterHitsThisRoom = (next.monsterHitsThisRoom || 0) + 1;
       if (damage > 0 && critChance > 0 && skillRoll(next, card.id, 'crit') < critChance) {
         damage = 0;
         critTriggered = true;

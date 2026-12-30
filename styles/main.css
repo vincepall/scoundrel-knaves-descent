@@ -8299,71 +8299,33 @@ body.battery-saver .boss-cine-overlay {
   white-space: nowrap;
 }
 
-/* 1 -> 2 -> 1 -> 2 Diamond Branching Skill Tree */
-.st-branch-tabs {
+/* 3-Column Unified 1 -> 2 -> 1 -> 2 Diamond Branching Skill Tree */
+.st-diamond-grid {
+  width: 100%;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
-  width: 100%;
-  margin-bottom: 10px;
+  gap: 6px;
+  align-items: start;
 }
 
-.st-branch-tab {
-  display: inline-flex;
+.st-diamond-col {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 6px 5px;
-  border-radius: 5px;
-  border: 1px solid rgba(196, 160, 102, 0.24);
-  background: linear-gradient(180deg, rgba(24, 19, 32, 0.92), rgba(13, 10, 18, 0.96));
-  color: #a99d8d;
-  font-family: var(--font-display);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+  padding: 6px 2px 4px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(8, 6, 14, 0.42);
+  transition: border-color 0.16s ease, background 0.16s ease;
 }
 
-.st-branch-tab .inline-ico {
-  width: 12px;
-  height: 12px;
-  flex-shrink: 0;
-  color: var(--branch-accent, #eab95c);
-}
-
-.st-branch-tab.is-active {
-  border-color: var(--branch-accent, #eab95c);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--branch-accent, #eab95c) 22%, rgba(24, 18, 30, 0.96)),
-    rgba(13, 10, 18, 0.98)
-  );
-  color: #fff2d6;
-  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.18);
-}
-
-.st-branch-tab-cnt {
-  font-family: var(--font-ui);
-  font-size: 9px;
-  font-weight: 800;
-  padding: 1px 4px;
-  border-radius: 3px;
-  background: rgba(0, 0, 0, 0.45);
-  color: #b8ac98;
-}
-
-.st-branch-tab-cnt.has-eq {
-  color: #5eead4;
-  border: 1px solid rgba(94, 234, 212, 0.4);
+.st-diamond-col.is-active-branch {
+  border-color: color-mix(in srgb, var(--branch-accent, #eab95c) 45%, transparent);
+  background: color-mix(in srgb, var(--branch-accent, #eab95c) 7%, rgba(10, 7, 16, 0.72));
 }
 
 .st-diamond-tree {
   width: 100%;
-  max-width: 310px;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -8382,29 +8344,42 @@ body.battery-saver .boss-cine-overlay {
 
 .st-diamond-row.is-split {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 2px;
+}
+
+.st-diamond-node {
+  padding: 1px;
+  gap: 2px;
 }
 
 .st-diamond-node .st-node-orb {
-  width: 48px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
 }
 
 .st-diamond-node .st-node-ico {
-  width: 21px;
-  height: 21px;
+  width: 17px;
+  height: 17px;
 }
 
+.st-diamond-node .st-node-cost,
+.st-diamond-node .st-node-eq {
+  width: 14px;
+  height: 14px;
+  font-size: 8.5px;
+  line-height: 12px;
+  bottom: -3px;
+  right: -3px;
+}
+
+/* Hide orb text labels on phones — Inspector above shows full Name/Pro/Con */
 .st-diamond-node .st-node-lbl {
-  font-size: 10.5px;
-  white-space: normal;
-  line-height: 1.18;
-  max-width: 132px;
+  display: none;
 }
 
 .st-diamond-conn {
   width: 100%;
-  height: 22px;
+  height: 18px;
   display: block;
   overflow: visible;
 }
@@ -8412,7 +8387,7 @@ body.battery-saver .boss-cine-overlay {
 .st-conn-path {
   fill: none;
   stroke: rgba(255, 255, 255, 0.16);
-  stroke-width: 2.2;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -8420,6 +8395,42 @@ body.battery-saver .boss-cine-overlay {
 .st-conn-path.is-lit {
   stroke: var(--branch-accent, #eab95c);
   filter: drop-shadow(0 0 3px color-mix(in srgb, var(--branch-accent, #eab95c) 65%, transparent));
+}
+
+@media (min-width: 680px) {
+  .st-diamond-grid {
+    gap: 12px;
+  }
+
+  .st-diamond-col {
+    padding: 10px 8px 8px;
+  }
+
+  .st-diamond-row.is-split {
+    gap: 8px;
+  }
+
+  .st-diamond-node .st-node-orb {
+    width: 46px;
+    height: 46px;
+  }
+
+  .st-diamond-node .st-node-ico {
+    width: 20px;
+    height: 20px;
+  }
+
+  .st-diamond-node .st-node-lbl {
+    display: block;
+    font-size: 10px;
+    white-space: normal;
+    line-height: 1.15;
+    max-width: 96px;
+  }
+
+  .st-diamond-conn {
+    height: 22px;
+  }
 }
 
 .st-node.is-unlocked .st-node-lbl,

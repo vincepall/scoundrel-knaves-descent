@@ -110,15 +110,6 @@ export function buildKnaveSkillTreeHtml({
        </div>`
     : '';
 
-  const activeBranch = selBranch;
-  const branchSkills = SKILLS.filter((s) => s.branch === activeBranch.id);
-  const t1 = branchSkills.find((s) => s.tier === 1);
-  const t2Left = branchSkills.find((s) => s.tier === 2 && s.slot === 'left');
-  const t2Right = branchSkills.find((s) => s.tier === 2 && s.slot === 'right');
-  const t3 = branchSkills.find((s) => s.tier === 3);
-  const t4Left = branchSkills.find((s) => s.tier === 4 && s.slot === 'left');
-  const t4Right = branchSkills.find((s) => s.tier === 4 && s.slot === 'right');
-
   const renderNode = (sk) => {
     if (!sk) return '';
     const isUnlocked = unlockedSet.has(sk.id);
@@ -137,6 +128,7 @@ export function buildKnaveSkillTreeHtml({
         type="button"
         class="st-node st-diamond-node ${stateCls} ${isSelected ? 'is-selected' : ''}"
         data-select-skill="${esc(sk.id)}"
+        aria-label="${esc(sk.name)}"
         title="${esc(sk.name)}"
       >
         <span class="st-node-orb">
@@ -149,68 +141,63 @@ export function buildKnaveSkillTreeHtml({
     `;
   };
 
-  // Class Branch Tabs (Fighter / Healer / Rogue)
-  const branchTabsHtml = SKILL_BRANCHES.map((branch) => {
+  // All 3 Class Branches in a single unified 1 -> 2 -> 1 -> 2 Diamond View
+  const allBranchesHtml = SKILL_BRANCHES.map((branch) => {
     const bSkills = SKILLS.filter((s) => s.branch === branch.id);
-    const bUnlocked = bSkills.filter((s) => unlockedSet.has(s.id)).length;
-    const bEquipped = bSkills.filter((s) => equippedSet.has(s.id)).length;
-    const isActive = branch.id === activeBranch.id;
-    const targetSkill = bSkills.find((s) => equippedSet.has(s.id)) || bSkills[0];
+    const t1 = bSkills.find((s) => s.tier === 1);
+    const t2Left = bSkills.find((s) => s.tier === 2 && s.slot === 'left');
+    const t2Right = bSkills.find((s) => s.tier === 2 && s.slot === 'right');
+    const t3 = bSkills.find((s) => s.tier === 3);
+    const t4Left = bSkills.find((s) => s.tier === 4 && s.slot === 'left');
+    const t4Right = bSkills.find((s) => s.tier === 4 && s.slot === 'right');
+    const t1Lit = Boolean(t1 && unlockedSet.has(t1.id));
+    const t2LeftLit = Boolean(t2Left && unlockedSet.has(t2Left.id));
+    const t2RightLit = Boolean(t2Right && unlockedSet.has(t2Right.id));
+    const t3Lit = Boolean(t3 && unlockedSet.has(t3.id));
+    const isSelBranch = branch.id === selBranch.id;
+
     return `
-      <button
-        type="button"
-        class="st-branch-tab ${isActive ? 'is-active' : ''}"
-        style="--branch-accent:${branch.accent};"
-        data-select-skill="${esc(targetSkill.id)}"
-      >
-        ${iconSvg(branch.icon || 'sparkle', 'inline-ico')}
-        <span class="st-branch-tab-name">${esc(branch.name)}</span>
-        <span class="st-branch-tab-cnt ${bEquipped > 0 ? 'has-eq' : ''}">${bUnlocked}/${bSkills.length}</span>
-      </button>
+      <div class="st-branch-col st-diamond-col ${isSelBranch ? 'is-active-branch' : ''}" style="--branch-accent:${branch.accent};">
+        <div class="st-branch-head">
+          <span class="st-branch-title">${esc(branch.name)}</span>
+        </div>
+        <div class="st-diamond-tree">
+          <div class="st-diamond-row is-single">
+            ${renderNode(t1)}
+          </div>
+
+          <svg class="st-diamond-conn" viewBox="0 0 120 18" preserveAspectRatio="none" aria-hidden="true">
+            <path class="st-conn-path ${t1Lit ? 'is-lit' : ''}" d="M 60 0 L 60 8 L 30 8 L 30 18" />
+            <path class="st-conn-path ${t1Lit ? 'is-lit' : ''}" d="M 60 0 L 60 8 L 90 8 L 90 18" />
+          </svg>
+
+          <div class="st-diamond-row is-split">
+            ${renderNode(t2Left)}
+            ${renderNode(t2Right)}
+          </div>
+
+          <svg class="st-diamond-conn" viewBox="0 0 120 18" preserveAspectRatio="none" aria-hidden="true">
+            <path class="st-conn-path ${t2LeftLit ? 'is-lit' : ''}" d="M 30 0 L 30 9 L 60 9 L 60 18" />
+            <path class="st-conn-path ${t2RightLit ? 'is-lit' : ''}" d="M 90 0 L 90 9 L 60 9 L 60 18" />
+          </svg>
+
+          <div class="st-diamond-row is-single">
+            ${renderNode(t3)}
+          </div>
+
+          <svg class="st-diamond-conn" viewBox="0 0 120 18" preserveAspectRatio="none" aria-hidden="true">
+            <path class="st-conn-path ${t3Lit ? 'is-lit' : ''}" d="M 60 0 L 60 8 L 30 8 L 30 18" />
+            <path class="st-conn-path ${t3Lit ? 'is-lit' : ''}" d="M 60 0 L 60 8 L 90 8 L 90 18" />
+          </svg>
+
+          <div class="st-diamond-row is-split">
+            ${renderNode(t4Left)}
+            ${renderNode(t4Right)}
+          </div>
+        </div>
+      </div>
     `;
   }).join('');
-
-  const t1Lit = Boolean(t1 && unlockedSet.has(t1.id));
-  const t2LeftLit = Boolean(t2Left && unlockedSet.has(t2Left.id));
-  const t2RightLit = Boolean(t2Right && unlockedSet.has(t2Right.id));
-  const t3Lit = Boolean(t3 && unlockedSet.has(t3.id));
-
-  const diamondTreeHtml = `
-    <div class="st-diamond-tree" style="--branch-accent:${activeBranch.accent};">
-      <div class="st-diamond-row is-single">
-        ${renderNode(t1)}
-      </div>
-
-      <svg class="st-diamond-conn" viewBox="0 0 240 24" preserveAspectRatio="none" aria-hidden="true">
-        <path class="st-conn-path ${t1Lit ? 'is-lit' : ''}" d="M 120 0 L 120 10 L 60 10 L 60 24" />
-        <path class="st-conn-path ${t1Lit ? 'is-lit' : ''}" d="M 120 0 L 120 10 L 180 10 L 180 24" />
-      </svg>
-
-      <div class="st-diamond-row is-split">
-        ${renderNode(t2Left)}
-        ${renderNode(t2Right)}
-      </div>
-
-      <svg class="st-diamond-conn" viewBox="0 0 240 24" preserveAspectRatio="none" aria-hidden="true">
-        <path class="st-conn-path ${t2LeftLit ? 'is-lit' : ''}" d="M 60 0 L 60 12 L 120 12 L 120 24" />
-        <path class="st-conn-path ${t2RightLit ? 'is-lit' : ''}" d="M 180 0 L 180 12 L 120 12 L 120 24" />
-      </svg>
-
-      <div class="st-diamond-row is-single">
-        ${renderNode(t3)}
-      </div>
-
-      <svg class="st-diamond-conn" viewBox="0 0 240 24" preserveAspectRatio="none" aria-hidden="true">
-        <path class="st-conn-path ${t3Lit ? 'is-lit' : ''}" d="M 120 0 L 120 10 L 60 10 L 60 24" />
-        <path class="st-conn-path ${t3Lit ? 'is-lit' : ''}" d="M 120 0 L 120 10 L 180 10 L 180 24" />
-      </svg>
-
-      <div class="st-diamond-row is-split">
-        ${renderNode(t4Left)}
-        ${renderNode(t4Right)}
-      </div>
-    </div>
-  `;
 
   // Selected Skill Inspector Card
   let inspectActionHtml = '';
@@ -264,10 +251,15 @@ export function buildKnaveSkillTreeHtml({
       </div>
 
       <div class="st-canvas">
-        <div class="st-branch-tabs" role="tablist" aria-label="Skill Tree Classes">
-          ${branchTabsHtml}
+        <svg class="st-trunk-svg st-trunk-compact" viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M 50 3 L 250 3" stroke="rgba(234,185,92,0.55)" stroke-width="1.8" fill="none" />
+          <path d="M 50 3 L 50 18" stroke="rgba(224,139,76,0.75)" stroke-width="1.8" fill="none" />
+          <path d="M 150 3 L 150 18" stroke="rgba(224,88,114,0.75)" stroke-width="1.8" fill="none" />
+          <path d="M 250 3 L 250 18" stroke="rgba(234,185,92,0.75)" stroke-width="1.8" fill="none" />
+        </svg>
+        <div class="st-branches-grid st-diamond-grid">
+          ${allBranchesHtml}
         </div>
-        ${diamondTreeHtml}
       </div>
     </div>
   `;
