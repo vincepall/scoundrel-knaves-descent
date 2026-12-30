@@ -720,16 +720,34 @@ export const BOSS_PASSIVES = {
     potionDelta: -1,
   },
   'grand-croupier': {
-    name: 'Final Wager',
-    summary: 'Cannot Flee, other monsters gain +1 Power & weapons degrade 1 extra MAX.',
+    name: 'Final Wager (Phase I)',
+    summary: 'Phase I/III · Cannot Flee & other monsters gain +1 Power. Shifts through 3 phases!',
     noFlee: true,
     otherMonsterBonus: 1,
+  },
+};
+
+const GRAND_CROUPIER_PHASES = {
+  2: {
+    name: 'The Burned Raise (Phase II)',
+    summary: 'Phase II/III · Cannot Flee & Potions heal -2 less HP.',
+    noFlee: true,
+    potionDelta: -2,
+  },
+  3: {
+    name: 'The Final All-In (Phase III)',
+    summary: 'Phase III/III · Cannot Flee & weapons degrade 1 extra MAX. Shatter him to break the Deck!',
+    noFlee: true,
     extraMaxDecay: 1,
   },
 };
 
-export function getBossPassive(bossId) {
-  return bossId ? BOSS_PASSIVES[bossId] || null : null;
+export function getBossPassive(bossId, phase = 1) {
+  if (!bossId) return null;
+  if (bossId === 'grand-croupier' && phase >= 2) {
+    return GRAND_CROUPIER_PHASES[phase >= 3 ? 3 : 2];
+  }
+  return BOSS_PASSIVES[bossId] || null;
 }
 
 // ==================== 7. WEAPON COMBO CHAIN BONUS ====================

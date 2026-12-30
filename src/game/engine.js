@@ -739,7 +739,9 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     sleightHealsUsed: 0,
     lastDoubleFleeRoom: -99,
     runXpFromMonsters: 0,
+    dungeonDifficulty: typeof dungeon.difficulty === 'number' ? dungeon.difficulty : 0,
     isChapter2: Boolean(dungeon.chapter === 2),
+    isChapter3: Boolean(dungeon.chapter === 3),
     reforgeUsed: false,
     shadowGambitUsed: false,
     activeBoons: [],
@@ -909,7 +911,7 @@ export function getActiveRoomBossPassive(state) {
   const bossCard = (state.room || []).find((c) => c && c.isBoss);
   if (!bossCard) return null;
   const id = bossCard.bossId || state.boss?.id || null;
-  const passive = getBossPassive(id);
+  const passive = getBossPassive(id, bossCard.croupierPhase || 1);
   return passive ? { ...passive, bossId: id, bossName: bossCard.bossName || state.boss?.name || 'Boss' } : null;
 }
 
@@ -1561,11 +1563,28 @@ export function resolveCard(state, cardId, options = {}) {
     }
     deltaHp = vampHeal - hpDamage;
 
+    let croupierPhaseShift = 0;
     if (card.isBoss && next.hp > 0) {
-      next.bossDefeated = true;
-      next.bossesSlainInRun = (next.bossesSlainInRun || 0) + 1;
-      if (!usedWeapon) next.bossKilledBarehanded = true;
-      else if (next.weapon) next.bossKilledWithWeaponAtk = next.weapon.card.value;
+      const curPhase = card.croupierPhase || 1;
+      if (card.bossId === 'grand-croupier' && curPhase < 3) {
+        croupierPhaseShift = curPhase + 1;
+        const nextVal = croupierPhaseShift === 2 ? 18 : 16;
+        const nextTitle =
+          croupierPhaseShift === 2 ? 'Phase II · The Burned Raise' : 'Phase III · The Final All-In';
+        next.room[idx] = {
+          ...card,
+          id: `${card.id}-p${croupierPhaseShift}`,
+          value: nextVal,
+          rank: String(nextVal),
+          croupierPhase: croupierPhaseShift,
+          bossTitle: nextTitle,
+        };
+      } else {
+        next.bossDefeated = true;
+        next.bossesSlainInRun = (next.bossesSlainInRun || 0) + 1;
+        if (!usedWeapon) next.bossKilledBarehanded = true;
+        else if (next.weapon) next.bossKilledWithWeaponAtk = next.weapon.card.value;
+      }
     }
 
     const suitSym = card.suit === 'spades' ? '♠' : '♣';
@@ -1622,8 +1641,13 @@ export function resolveCard(state, cardId, options = {}) {
       vampHeal,
       gritTriggered,
       shadowDodgeTriggered,
+      croupierPhaseShift,
       critTriggered,
-      text: shadowDodgeTriggered
+      text: croupierPhaseShift === 2
+        ? `The Grand Croupier laughs through the smoke — PHASE II: THE BURNED RAISE (Power 18)!`
+        : croupierPhaseShift === 3
+        ? `The Grand Croupier’s golden mask cracks — PHASE III: THE FINAL ALL-IN (Power 16)!`
+        : shadowDodgeTriggered
         ? `Shadow Gambit! Slipped past a lethal blow from ${label} for 0 damage!`
         : critTriggered
         ? `Loaded Dice Crit! Vanquished ${label} for 0 damage!${chainTag}`

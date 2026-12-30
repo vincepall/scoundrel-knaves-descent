@@ -845,3 +845,72 @@ test('weapon styles filter starter/deck/shrine weapons & Chapter 3 Burned Court 
   const places = CODEX_ENTRIES.filter((e) => e.category === 'places');
   assert.ok(places.length >= 12);
 });
+
+
+test('difficulty XP & Gold bonuses and 3-phase Grand Croupier boss shift work accurately', async () => {
+  const { calculateGoldReward, getDifficultyRewardBonus } = await import('../src/data/boons.js');
+  const { calculateRunXp } = await import('../src/data/skills.js');
+  const { getActiveRoomBossPassive } = await import('../src/game/engine.js');
+
+  // Difficulty XP & Gold Bonus: Novice 1.0x, Veteran 1.25x, Master/Legend/Ch3 1.4x
+  assert.equal(getDifficultyRewardBonus({ dungeonDifficulty: 1 }).mult, 1.0);
+  assert.equal(getDifficultyRewardBonus({ dungeonDifficulty: 3 }).mult, 1.25);
+  assert.equal(getDifficultyRewardBonus({ dungeonDifficulty: 5 }).mult, 1.4);
+  assert.equal(getDifficultyRewardBonus({ isEndless: true, endlessDifficulty: 'veteran' }).mult, 1.25);
+  assert.equal(getDifficultyRewardBonus({ isEndless: true, endlessDifficulty: 'legend' }).mult, 1.4);
+
+  const novGold = calculateGoldReward({ monstersSlain: 20, status: 'won', dungeonDifficulty: 1 });
+  const vetGold = calculateGoldReward({ monstersSlain: 20, status: 'won', dungeonDifficulty: 3 });
+  const legGold = calculateGoldReward({ monstersSlain: 20, status: 'won', dungeonDifficulty: 5 });
+  assert.equal(vetGold, Math.round(novGold * 1.25));
+  assert.equal(legGold, Math.round(novGold * 1.4));
+
+  const novXp = calculateRunXp({ runXpFromMonsters: 200, status: 'won', dungeonDifficulty: 1 });
+  const vetXp = calculateRunXp({ runXpFromMonsters: 200, status: 'won', dungeonDifficulty: 3 });
+  assert.equal(vetXp, Math.round(novXp * 1.25));
+
+  // 3-Phase Grand Croupier Shift: Phase 1 (20) -> Phase 2 (18) -> Phase 3 (16) -> Defeated!
+  const run = createNewRun('croupier-table', 'CROUP1', {});
+  run.hp = 20;
+  run.maxHp = 20;
+  run.weapon = { card: { id: 'w10', suit: 'diamonds', value: 10, rank: '10', type: 'weapon' }, slain: [] };
+  const croupierP1 = {
+    id: 'boss-croupier',
+    suit: 'spades',
+    value: 20,
+    rank: '20',
+    type: 'monster',
+    isBoss: true,
+    bossId: 'grand-croupier',
+    bossName: 'The Grand Croupier',
+    bossTitle: 'Sovereign of the Burned Court',
+    bossArtKey: 'boss-dealer',
+  };
+  run.room = [croupierP1, null, null, null];
+  run.deck = [];
+
+  // Hit Phase 1 -> Shifts to Phase 2 (Power 18), stays in room, not yet defeated
+  const p2 = resolveCard(run, 'boss-croupier', { mode: 'weapon' }).state;
+  assert.equal(p2.bossDefeated, false);
+  assert.equal(p2.lastEvent.croupierPhaseShift, 2);
+  assert.equal(p2.room[0].croupierPhase, 2);
+  assert.equal(p2.room[0].value, 18);
+  assert.equal(getActiveRoomBossPassive(p2).name, 'The Burned Raise (Phase II)');
+
+  // Hit Phase 2 -> Shifts to Phase 3 (Power 16)
+  p2.hp = 20;
+  p2.weapon = { card: { id: 'w10b', suit: 'diamonds', value: 10, rank: '10', type: 'weapon' }, slain: [] };
+  const p3 = resolveCard(p2, p2.room[0].id, { mode: 'weapon' }).state;
+  assert.equal(p3.bossDefeated, false);
+  assert.equal(p3.lastEvent.croupierPhaseShift, 3);
+  assert.equal(p3.room[0].croupierPhase, 3);
+  assert.equal(p3.room[0].value, 16);
+  assert.equal(getActiveRoomBossPassive(p3).name, 'The Final All-In (Phase III)');
+
+  // Hit Phase 3 -> Finally vanquished & Victory!
+  p3.hp = 20;
+  p3.weapon = { card: { id: 'w10c', suit: 'diamonds', value: 10, rank: '10', type: 'weapon' }, slain: [] };
+  const win = resolveCard(p3, p3.room[0].id, { mode: 'weapon' }).state;
+  assert.equal(win.bossDefeated, true);
+  assert.equal(win.status, 'won');
+});

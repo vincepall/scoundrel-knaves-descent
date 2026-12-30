@@ -327,6 +327,13 @@ function resolveCardEntry(card) {
     else if (card.bossArtKey === 'boss-seraph') file = 'boss-seraph.webp';
     else if (card.bossArtKey === 'boss-soulsmith') file = 'boss-soulsmith.webp';
     else if (card.bossArtKey === 'boss-dealer') file = 'boss-dealer.webp';
+    else if (card.bossArtKey === 'boss-masked-diviner') file = 'boss-masked-diviner.webp';
+    else if (card.bossArtKey === 'boss-lord-bullion') file = 'boss-lord-bullion.webp';
+    else if (card.bossArtKey === 'boss-glass-sovereign') file = 'boss-glass-sovereign.webp';
+    else if (card.bossArtKey === 'boss-primal-warden') file = 'boss-primal-warden.webp';
+    else if (card.bossArtKey === 'boss-lady-briar-rose') file = 'boss-lady-briar-rose.webp';
+    else if (card.bossArtKey === 'boss-arch-cantor-ash') file = 'boss-arch-cantor-ash.webp';
+    else if (card.bossArtKey === 'boss-grand-croupier') file = 'boss-grand-croupier.webp';
     return { name: card.bossName || 'Dungeon Boss', file };
   }
 

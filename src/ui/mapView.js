@@ -125,7 +125,7 @@ function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeated
 
   const bgSrc =
     chapterNum === 3
-      ? './assets/art/bg-molten-forge.webp'
+      ? './assets/art/map-chapter3.webp'
       : chapterNum === 2
       ? './assets/art/map-chapter2.webp'
       : './assets/art/map-realm.webp';

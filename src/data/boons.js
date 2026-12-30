@@ -164,6 +164,24 @@ export function getStarterBoonIds() {
   return SHRINE_BOONS.filter((b) => b.starter).map((b) => b.id);
 }
 
+export function getDifficultyRewardBonus(runOrDungeon, endlessDifficulty = null) {
+  if (!runOrDungeon || runOrDungeon.isTutorial) return { mult: 1.0, label: '' };
+  if (runOrDungeon.isEndless) {
+    const diff = runOrDungeon.endlessDifficulty || endlessDifficulty || 'adventurer';
+    if (diff === 'legend') return { mult: 1.4, label: '+40% XP & Gold' };
+    if (diff === 'veteran') return { mult: 1.25, label: '+25% XP & Gold' };
+    return { mult: 1.0, label: '' };
+  }
+  const diffNum = Number(runOrDungeon.dungeonDifficulty ?? runOrDungeon.difficulty ?? 0);
+  if (runOrDungeon.isChapter3 || runOrDungeon.chapter === 3 || diffNum >= 4) {
+    return { mult: 1.4, label: '+40% XP & Gold' };
+  }
+  if (diffNum >= 3) {
+    return { mult: 1.25, label: '+25% XP & Gold' };
+  }
+  return { mult: 1.0, label: '' };
+}
+
 /**
  * Calculates Gold earned at the end of a run (even on Defeat!).
  */
@@ -182,5 +200,6 @@ export function calculateGoldReward(runState) {
   if (skills.includes('cutpurse')) mult += multi ? 0.2 : 0.35;
   if (skills.includes('high-roller') && runState.status === 'won') mult += multi ? 0.25 : 0.5;
   if (skills.includes('warlord-bulwark')) mult -= 0.25;
-  return Math.round(base * Math.max(0.25, mult));
+  const diffMult = getDifficultyRewardBonus(runState).mult;
+  return Math.round(base * Math.max(0.25, mult) * diffMult);
 }

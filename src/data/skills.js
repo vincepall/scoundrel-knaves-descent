@@ -433,6 +433,18 @@ export function calculateRunXp(run) {
   const clearBonus = run.status === 'won' ? 25 : 0;
   const waveNum = Math.max(1, Number(run.waveNumber || run.wave || 1));
   const waveBonus = run.isEndless ? Math.max(0, waveNum - 1) * 35 : 0;
+  const diffNum = Number(run.dungeonDifficulty || 0);
+  const diffMult = run.isEndless
+    ? run.endlessDifficulty === 'legend'
+      ? 1.4
+      : run.endlessDifficulty === 'veteran'
+      ? 1.25
+      : 1
+    : run.isChapter3 || diffNum >= 4
+    ? 1.4
+    : diffNum >= 3
+    ? 1.25
+    : 1;
   const chapterMult = run.isChapter2 || (run.isEndless && waveNum >= 2) ? 1.25 : 1;
   const activeSkills = Array.isArray(run.activeSkills) ? run.activeSkills : [];
   const multi = isMulticlassSkills(activeSkills);
@@ -442,5 +454,5 @@ export function calculateRunXp(run) {
         ? 1.15
         : 1.25
       : 1;
-  return Math.max(0, Math.round((baseMonsterXp + clearBonus + waveBonus) * chapterMult * cutpurseMult));
+  return Math.max(0, Math.round((baseMonsterXp + clearBonus + waveBonus) * chapterMult * diffMult * cutpurseMult));
 }

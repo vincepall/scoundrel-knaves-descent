@@ -12,7 +12,13 @@ import {
   getActiveLoreRelics,
 } from './data/catalog.js';
 import { CODEX_ENTRIES, getCodexRarity } from './data/codexLore.js';
-import { STORY_SEALS, CHAPTER2_CINEMATIC_SCENES, CHAPTER2_RELICS, SHORT_STORY } from './data/storyLore.js';
+import {
+  STORY_SEALS,
+  CHAPTER2_CINEMATIC_SCENES,
+  CHAPTER2_RELICS,
+  CHAPTER3_EPILOGUE,
+  SHORT_STORY,
+} from './data/storyLore.js';
 import {
   ARCHETYPES,
   isArchetypeUnlocked,
@@ -486,6 +492,7 @@ function formatEventText(ev, run) {
   }
   if (ev.type === 'potion-wasted') return `${name} wasted — 1 potion per encounter.`;
   if (ev.type === 'combat-weapon') {
+    if (ev.croupierPhaseShift) return ev.text;
     if (ev.shadowDodgeTriggered) return `Shadow Gambit! Slipped past a lethal blow from ${name} for 0 damage!`;
     if (ev.gritTriggered) return `Scoundrel’s Grit defied a lethal blow from ${name} — clung to life at 1 HP!`;
     const wName = run.weapon ? getCardFlavorName(run.weapon.card) : 'weapon';
@@ -494,6 +501,7 @@ function formatEventText(ev, run) {
       : `Slew ${name} with ${wName} (-${ev.damage} HP).`;
   }
   if (ev.type === 'combat-bare') {
+    if (ev.croupierPhaseShift) return ev.text;
     if (ev.shadowDodgeTriggered) return `Shadow Gambit! Slipped past a lethal blow from ${name} for 0 damage!`;
     if (ev.gritTriggered) return `Scoundrel’s Grit defied a lethal blow from ${name} — clung to life at 1 HP!`;
     return `Fought ${name} barehanded (-${ev.damage} HP).`;
@@ -1486,6 +1494,15 @@ function executeCard(cardId, options) {
       spawnFloatingCallout(x, y, ev.vampHeal > 0 ? 'SLAIN · +1 HP!' : `SLAIN!${ptsTag}`, 'safe');
       if (ev.vampHeal > 0) pulseHeal();
     }
+    if (ev.croupierPhaseShift) {
+      fx.spawnBurst(x, y, 'boss');
+      playSfx('boss', appState.profile.soundEnabled);
+      triggerHaptic([45, 55, 85], appState.profile.hapticsEnabled);
+      const pLabel =
+        ev.croupierPhaseShift === 2 ? 'PHASE II · THE BURNED RAISE!' : 'PHASE III · THE FINAL ALL-IN!';
+      spawnFloatingCallout(x, Math.max(90, y - 48), pLabel, 'chain');
+      showToast(ev.text);
+    }
     if (ev.shadowDodgeTriggered) {
       fx.spawnBurst(x, y, 'boss');
       setTimeout(() => {
@@ -1931,6 +1948,19 @@ function handleRunFinished(runState) {
           onReturnMap: () => {
             appState.resultReturnFn = null;
             closeModal();
+          if (runState.status === 'won' && runState.dungeonId === 'croupier-table') {
+            if (appState.profile.musicEnabled) startBackgroundMusic('croupier');
+            playStoryCinematic({
+              scenes: CHAPTER3_EPILOGUE,
+              finishLabel: 'Return to Crossroads',
+              onFinish: () => {
+                appState.activeChapter = 3;
+                appState.selectedDungeonId = 'croupier-table';
+                setView('map');
+              },
+            });
+            return;
+          }
           if (justUnlockedCh2) {
             // Play Chapter 2 continuation cinematic, then slide map up to Chapter 2!
             if (appState.profile.musicEnabled) startBackgroundMusic('throne');

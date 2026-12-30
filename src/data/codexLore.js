@@ -1120,7 +1120,7 @@ export const CODEX_ENTRIES = [
   // ==================== CHAPTER 3: THE BURNED COURT BOSSES ====================
   {
     id: 'boss-masked-diviner',
-    img: 'boss-scoundrel.webp',
+    img: 'boss-masked-diviner.webp',
     bossId: 'masked-diviner',
     name: 'The Masked Diviner',
     category: 'monsters',
@@ -1130,7 +1130,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'boss-lord-bullion',
-    img: 'boss-ignis.webp',
+    img: 'boss-lord-bullion.webp',
     bossId: 'lord-bullion',
     name: 'Lord Bullion',
     category: 'monsters',
@@ -1140,7 +1140,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'boss-glass-sovereign',
-    img: 'boss-astral.webp',
+    img: 'boss-glass-sovereign.webp',
     bossId: 'glass-sovereign',
     name: 'The Glass Sovereign',
     category: 'monsters',
@@ -1150,7 +1150,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'boss-primal-warden',
-    img: 'boss-desert.webp',
+    img: 'boss-primal-warden.webp',
     bossId: 'primal-warden',
     name: 'The Primal Warden',
     category: 'monsters',
@@ -1160,7 +1160,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'boss-lady-briar-rose',
-    img: 'boss-briar.webp',
+    img: 'boss-lady-briar-rose.webp',
     bossId: 'lady-briar-rose',
     name: 'Lady Briar-Rose',
     category: 'monsters',
@@ -1170,7 +1170,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'boss-arch-cantor-ash',
-    img: 'boss-seraph.webp',
+    img: 'boss-arch-cantor-ash.webp',
     bossId: 'arch-cantor-ash',
     name: 'Arch-Cantor of Ash',
     category: 'monsters',
@@ -1180,13 +1180,13 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'boss-grand-croupier',
-    img: 'boss-dealer.webp',
+    img: 'boss-grand-croupier.webp',
     bossId: 'grand-croupier',
     name: 'The Grand Croupier',
     category: 'monsters',
     tier: 'Chapter 3 Grand Finale · The Sovereign’s Table',
     rarity: 'boss',
-    lore: 'Supreme keeper of the Burned Court and Death’s Seal. Only by outplaying his final hand can the Sovereign Deck be broken forever.',
+    lore: 'Supreme keeper of the Burned Court and Death’s Seal. Only by outplaying his 3-phase final hand can the Sovereign Deck be broken forever.',
   },
   // ==================== WEAPON STYLES ARMORY EXPANSION (24 NEW PAINTED WEAPONS) ====================
   ...NEW_STYLE_WEAPONS.map((w) => ({
@@ -1200,7 +1200,7 @@ export const CODEX_ENTRIES = [
   // ==================== REALM PLACES & DUNGEONS CHRONICLE ====================
   {
     id: 'place-whispering-crypt',
-    img: 'story-scene-0.webp',
+    img: 'place-crypt.webp',
     dungeonId: 'whispering-crypt',
     name: 'Whispering Crypt',
     category: 'places',
@@ -1209,7 +1209,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-sunken-catacombs',
-    img: 'bg-sunken-abyss.webp',
+    img: 'place-catacombs.webp',
     dungeonId: 'sunken-catacombs',
     name: 'Sunken Catacombs',
     category: 'places',
@@ -1218,7 +1218,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-ash-foundry',
-    img: 'bg-molten-forge.webp',
+    img: 'place-foundry.webp',
     dungeonId: 'ash-foundry',
     name: 'The Ash Foundry',
     category: 'places',
@@ -1227,7 +1227,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-thorned-belfry',
-    img: 'bg-emerald-overgrowth.webp',
+    img: 'place-belfry.webp',
     dungeonId: 'thorned-belfry',
     name: 'Thorned Belfry',
     category: 'places',
@@ -1236,7 +1236,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-shattered-spire',
-    img: 'bg-astral-void.webp',
+    img: 'place-spire.webp',
     dungeonId: 'shattered-spire',
     name: 'Shattered Spire',
     category: 'places',
@@ -1245,7 +1245,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-obsidian-throne',
-    img: 'bg-bloodmoon-cathedral.webp',
+    img: 'place-throne.webp',
     dungeonId: 'obsidian-throne',
     name: 'Obsidian Throne',
     category: 'places',
@@ -1308,7 +1308,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-burned-court',
-    img: 'bg-molten-forge.webp',
+    img: 'place-croupier.webp',
     dungeonId: 'croupier-table',
     name: 'The Burned Court',
     category: 'places',

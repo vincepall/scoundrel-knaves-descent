@@ -183,6 +183,31 @@ export const CHAPTER2_CINEMATIC_SCENES = [
   },
 ];
 
+// Chapter 3 Grand Finale Epilogue: The Burned Court Shatters
+export const CHAPTER3_EPILOGUE = [
+  {
+    img: './assets/art/place-croupier.webp',
+    kicker: 'GRAND FINALE · THE FINAL HAND',
+    caption:
+      'When The Grand Croupier’s third and final mask cracks across the green baize, the Burned Court falls utterly silent. Forty-four ivory cards rise from the table and catch fire in midair.',
+    pan: 'pan-zoom-in',
+  },
+  {
+    img: './assets/art/story-scene-4.webp',
+    kicker: 'DEATH’S SEAL BROKEN',
+    caption:
+      'At the Crossroads far below, Vesper’s lantern flares bright as the ink of your old debt burns cleanly off the Ledger’s page. You will never wake bound to the Vault again.',
+    pan: 'pan-right',
+  },
+  {
+    img: './assets/art/ch3-epilogue.webp',
+    kicker: 'EPILOGUE · BEYOND THE DECK',
+    caption:
+      'The Sovereign Deck is ash. The Unbound Rift remains for any Knave who craves the thrill of the draw—but at last, you walk out of the dark under an open sky, free.',
+    pan: 'pan-zoom-out',
+  },
+];
+
 // Full Atmospheric Short Story: "The Knave of the Shattered Deck"
 export const SHORT_STORY = {
   title: 'The Knave of the Shattered Deck',
