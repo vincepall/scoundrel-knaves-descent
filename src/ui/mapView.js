@@ -22,6 +22,34 @@ import { hasVesperNews } from '../data/bossDialogues.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
 
+const MAP_NODE_ART = {
+  'tutorial-grounds': './assets/art/bg-torchlit-vault.webp',
+  'whispering-crypt': './assets/art/place-crypt.webp',
+  'sunken-catacombs': './assets/art/place-catacombs.webp',
+  'sunken-reliquary': './assets/art/place-catacombs.webp',
+  'sunscorched-tomb': './assets/art/bg-sunscorched-sands.webp',
+  'ash-foundry': './assets/art/place-foundry.webp',
+  'ashen-foundry': './assets/art/place-foundry.webp',
+  'thorned-belfry': './assets/art/place-belfry.webp',
+  'verdant-ossuary': './assets/art/place-belfry.webp',
+  'shattered-spire': './assets/art/place-spire.webp',
+  'astral-observatory': './assets/art/place-spire.webp',
+  'obsidian-throne': './assets/art/place-throne.webp',
+  'infinite-abyss': './assets/art/bg-starry-night.webp',
+  'gate-of-oaths': './assets/art/story-ch2-0.webp',
+  'hollowed-causeway': './assets/art/story-ch2-1.webp',
+  'bell-reliquary': './assets/art/boss-seraph.webp',
+  'ashen-ossuary': './assets/art/boss-soulsmith.webp',
+  'citadel-first-deal': './assets/art/story-ch2-2.webp',
+  'gilded-opera': './assets/art/place-opera.webp',
+  'ashen-mint': './assets/art/place-foundry.webp',
+  'hall-of-mirrors': './assets/art/place-spire.webp',
+  'amber-menagerie': './assets/art/boss-primal-warden.webp',
+  'sanguine-conservatory': './assets/art/boss-lady-briar-rose.webp',
+  'cinder-cathedral': './assets/art/boss-arch-cantor-ash.webp',
+  'croupier-table': './assets/art/place-croupier.webp',
+};
+
 function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked, ch3Unlocked }) {
   const chapterDungeons = DUNGEONS.filter((d) => (d.chapter || 1) === chapterNum);
   const byId = new Map(chapterDungeons.map((d) => [d.id, d]));
@@ -67,14 +95,33 @@ function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeated
         <path class="map-road-ink map-road-ch2 ${ch2Unlocked ? 'unlocked is-ch2-open' : 'is-ch2-locked'}" d="${dUp}" />
       `);
     }
-  } else {
-    // Chapter 2: Entry road coming up from Chapter 1 at the bottom edge into Gate of Shattered Oaths
+  } else if (chapterNum === 2) {
+    // Chapter 2: Entry road coming up from Chapter 1 into Gate of Shattered Oaths
     const gate = byId.get('gate-of-oaths');
     if (gate) {
       const dEntry = `M ${gate.mapPos.x} 100 L ${gate.mapPos.x} ${gate.mapPos.y}`;
       roads.push(`
         <path class="map-road-shadow" d="${dEntry}" />
         <path class="map-road-ink unlocked" d="${dEntry}" />
+      `);
+    }
+    // Chapter 2 -> Chapter 3 path leading UP from Citadel of the First Deal!
+    const citadel = byId.get('citadel-first-deal');
+    if (citadel) {
+      const dUpCh3 = `M ${citadel.mapPos.x} ${citadel.mapPos.y} L ${citadel.mapPos.x} 0`;
+      roads.push(`
+        <path class="map-road-shadow" d="${dUpCh3}" />
+        <path class="map-road-ink map-road-ch2 ${ch3Unlocked ? 'unlocked is-ch2-open' : 'is-ch2-locked'}" d="${dUpCh3}" />
+      `);
+    }
+  } else if (chapterNum === 3) {
+    // Chapter 3: Entry road coming up from Chapter 2 into The Gilded Opera
+    const opera = byId.get('gilded-opera');
+    if (opera) {
+      const dEntry3 = `M ${opera.mapPos.x} 100 L ${opera.mapPos.x} ${opera.mapPos.y}`;
+      roads.push(`
+        <path class="map-road-shadow" d="${dEntry3}" />
+        <path class="map-road-ink unlocked" d="${dEntry3}" />
       `);
     }
   }
@@ -107,15 +154,21 @@ function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeated
       }
 
       const labelTop = d.id === 'hollowed-causeway';
+      const nodeArt = MAP_NODE_ART[d.id] || '';
+      const nodeVisual = nodeArt
+        ? `<img class="map-node-art-img" src="${nodeArt}" alt="" loading="lazy" />${
+            !unlocked ? `<span class="map-node-lock-veil">${iconSvg('lock', 'map-node-svg')}</span>` : ''
+          }`
+        : iconSvg(iconName, 'map-node-svg');
       return `
         <button
           type="button"
-          class="map-node ${isCenter ? 'is-center' : ''} ${d.isOptional ? 'is-optional' : ''} ${labelTop ? 'label-top' : ''} ${isSel ? 'selected' : ''} ${unlocked ? '' : 'locked'} ${cleared ? 'cleared' : ''}"
+          class="map-node ${nodeArt ? 'has-node-art' : ''} ${isCenter ? 'is-center' : ''} ${d.isOptional ? 'is-optional' : ''} ${labelTop ? 'label-top' : ''} ${isSel ? 'selected' : ''} ${unlocked ? '' : 'locked'} ${cleared ? 'cleared' : ''}"
           style="left:${d.mapPos.x}%; top:${d.mapPos.y}%; --node-accent:${d.accent};"
           data-dungeon-id="${esc(d.id)}"
           aria-label="${esc(d.name)}"
         >
-          ${iconSvg(iconName, 'map-node-svg')}
+          ${nodeVisual}
           ${cornerBadge}
           <span class="map-node-label">${esc(d.name)}</span>
         </button>
@@ -359,7 +412,7 @@ export function renderMapView({
       title="Speak with Vesper the Scribe"
     >
       ${vesperHasNews ? '<span class="vesper-speech-bubble" aria-hidden="true">!</span>' : ''}
-      <span class="map-vesper-ico">${iconSvg('book', 'inline-ico')}</span>
+      <span class="map-vesper-ico has-portrait"><img class="map-vesper-avatar" src="./assets/art/vesper-portrait.webp" alt="" /></span>
       <span class="map-vesper-lbl">Vesper</span>
     </button>
   `;
