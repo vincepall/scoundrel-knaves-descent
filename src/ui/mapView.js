@@ -114,10 +114,10 @@ function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeated
         <path class="map-road-ink unlocked" d="${dEntry}" />
       `);
     }
-    // Chapter 2 -> Chapter 3 path leading UP from Citadel of the First Deal!
+    // Chapter 2 -> Chapter 3 path winding along the snowy western mountain ridge (avoiding the solar eclipse sky!)
     const citadel = byId.get('citadel-first-deal');
     if (citadel) {
-      const dUpCh3 = `M ${citadel.mapPos.x} ${citadel.mapPos.y} L ${citadel.mapPos.x} 0`;
+      const dUpCh3 = `M ${citadel.mapPos.x} ${citadel.mapPos.y} Q 26 24 14 14 T 8 0`;
       roads.push(`
         <path class="map-road-shadow" d="${dUpCh3}" />
         <path class="map-road-ink map-road-ch2 ${ch3Unlocked ? 'unlocked is-ch2-open' : 'is-ch2-locked'}" d="${dUpCh3}" />

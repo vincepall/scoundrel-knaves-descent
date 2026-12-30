@@ -131,6 +131,42 @@ export const NEW_STYLE_WEAPONS = [
     maxRank: 10,
     lore: 'A mythic gilded warbow strung with woven starlight, loosing incandescent arrows that pierce shadow itself.',
   },
+  {
+    id: 'wpn-bow-8.webp',
+    name: 'Viperfang Recurve',
+    file: 'wpn-bow-8.webp',
+    style: 'bows',
+    minRank: 3,
+    maxRank: 7,
+    lore: 'Curved bone-and-ebony recurve tipped with hollow serpent fangs that coat every arrow in glowing emerald venom.',
+  },
+  {
+    id: 'wpn-bow-9.webp',
+    name: 'Sanguine Harp-Bow',
+    file: 'wpn-bow-9.webp',
+    style: 'bows',
+    minRank: 5,
+    maxRank: 8,
+    lore: 'A decadent Burned Court warbow wrapped in crimson velvet; its gilded harp-strings sing a mournful chord on release.',
+  },
+  {
+    id: 'wpn-bow-10.webp',
+    name: 'Tempest Greatbow',
+    file: 'wpn-bow-10.webp',
+    style: 'bows',
+    minRank: 6,
+    maxRank: 9,
+    lore: 'Storm-forged iron limbs crackling with pale blue lightning that accelerates heavy arrows to thunderclap speed.',
+  },
+  {
+    id: 'wpn-bow-11.webp',
+    name: 'Cinderphoenix Warbow',
+    file: 'wpn-bow-11.webp',
+    style: 'bows',
+    minRank: 8,
+    maxRank: 10,
+    lore: 'Mythic volcanic-iron and antique-gold warbow wreathed in living embers; its arrows burn straight through ash and bone.',
+  },
 
   // Crossbows (+4)
   {
@@ -204,6 +240,42 @@ export const NEW_STYLE_WEAPONS = [
     minRank: 9,
     maxRank: 10,
     lore: 'Royal obsidian-and-gold hand ballista firing blazing ruby bolts forged to fell sovereign bosses.',
+  },
+  {
+    id: 'wpn-xbow-8.webp',
+    name: 'Bone-Spring Skewer',
+    file: 'wpn-xbow-8.webp',
+    style: 'crossbows',
+    minRank: 2,
+    maxRank: 5,
+    lore: 'Jagged ossuary crossbow lashed from pale rib-bones and blackened iron; crude, loud, and brutally effective.',
+  },
+  {
+    id: 'wpn-xbow-9.webp',
+    name: 'Twin-Prod Viperbow',
+    file: 'wpn-xbow-9.webp',
+    style: 'crossbows',
+    minRank: 5,
+    maxRank: 8,
+    lore: 'Double-limbed obsidian assassin crossbow engineered to punch twin venom-tipped bolts through narrow visor slits.',
+  },
+  {
+    id: 'wpn-xbow-10.webp',
+    name: 'Sunburst Heavy Arbalest',
+    file: 'wpn-xbow-10.webp',
+    style: 'crossbows',
+    minRank: 7,
+    maxRank: 9,
+    lore: 'Gilded brass-and-walnut siege arbalest inlaid with a glowing amber sundial that steadies every heavy crank shot.',
+  },
+  {
+    id: 'wpn-xbow-11.webp',
+    name: 'Phantom Silver-Bolt',
+    file: 'wpn-xbow-11.webp',
+    style: 'crossbows',
+    minRank: 8,
+    maxRank: 10,
+    lore: 'Slender moonlit-silver gothic filigree crossbow firing pale spectral quarrels that pass cleanly through iron shields.',
   },
 
   // Magic (+8)
@@ -279,6 +351,42 @@ export const NEW_STYLE_WEAPONS = [
     maxRank: 10,
     lore: 'Imperial gilded archmage staff crowned with a blazing sun-and-crescent halo—the pinnacle of Vault sorcery.',
   },
+  {
+    id: 'wpn-magic-8.webp',
+    name: 'Mirror-Glass Rod',
+    file: 'wpn-magic-8.webp',
+    style: 'magic',
+    minRank: 3,
+    maxRank: 6,
+    lore: 'Blackened silver wand crowned with orbiting mirror-shards that refract candlelight into razor-sharp violet beams.',
+  },
+  {
+    id: 'wpn-magic-9.webp',
+    name: 'Censer of Black Incense',
+    file: 'wpn-magic-9.webp',
+    style: 'magic',
+    minRank: 5,
+    maxRank: 8,
+    lore: 'Swinging gothic cathedral thurible trailing golden-amber arcane smoke that blinds monsters and sears wraiths.',
+  },
+  {
+    id: 'wpn-magic-10.webp',
+    name: 'Astral Orrery Staff',
+    file: 'wpn-magic-10.webp',
+    style: 'magic',
+    minRank: 7,
+    maxRank: 9,
+    lore: 'Tall iron wizard staff crowned with interlocking spinning brass astrolabe rings around a blazing blue starlight core.',
+  },
+  {
+    id: 'wpn-magic-11.webp',
+    name: 'Sovereign Velvet Grimoire',
+    file: 'wpn-magic-11.webp',
+    style: 'magic',
+    minRank: 8,
+    maxRank: 10,
+    lore: 'Crimson-velvet and gilded-brass court spellbook whose floating golden sigils rewrite fate in a single incantation.',
+  },
 
   // Artificer (+4)
   {
@@ -353,6 +461,42 @@ export const NEW_STYLE_WEAPONS = [
     maxRank: 10,
     lore: 'Masterwork obsidian-and-gold rifle fitted with spinning astrolabe sights that calculate a fatal shot before the trigger falls.',
   },
+  {
+    id: 'wpn-artificer-8.webp',
+    name: 'Brass Sawblade Launcher',
+    file: 'wpn-artificer-8.webp',
+    style: 'artificer',
+    minRank: 3,
+    maxRank: 6,
+    lore: 'Oak-and-clockwork launcher wound to hurl serrated blackened-steel sawblades howling down stone corridors.',
+  },
+  {
+    id: 'wpn-artificer-9.webp',
+    name: 'Alchemical Acid Sprayer',
+    file: 'wpn-artificer-9.webp',
+    style: 'artificer',
+    minRank: 5,
+    maxRank: 8,
+    lore: 'Pressurized copper hand-cannon fitted with a glowing emerald glass alembic that melts rusted iron plate on contact.',
+  },
+  {
+    id: 'wpn-artificer-10.webp',
+    name: 'Clockwork Harpoon Gun',
+    file: 'wpn-artificer-10.webp',
+    style: 'artificer',
+    minRank: 6,
+    maxRank: 9,
+    lore: 'Heavy forged-iron chain-harpoon launcher whose spring-driven barbed spear pins towering monsters to the dungeon floor.',
+  },
+  {
+    id: 'wpn-artificer-11.webp',
+    name: 'Eclipse Tesla Coil-Staff',
+    file: 'wpn-artificer-11.webp',
+    style: 'artificer',
+    minRank: 8,
+    maxRank: 10,
+    lore: 'Dark-bronze twin-coil arc emitter discharging golden-violet lightning arcs that fry automata and revenants alike.',
+  },
 ];
 
 const NEW_WEAPON_BY_FILE = new Map(NEW_STYLE_WEAPONS.map((w) => [w.file, w]));
@@ -385,14 +529,26 @@ export function classifyWeaponStyle(file = '', name = '') {
     hay.includes('ballista') ||
     hay.includes('bolt-thrower') ||
     hay.includes('windlass') ||
-    hay.includes('cranequin')
+    hay.includes('cranequin') ||
+    hay.includes('skewer') ||
+    hay.includes('viperbow') ||
+    hay.includes('silver-bolt')
   ) {
     return 'crossbows';
   }
   if ((hay.includes('bow') && !hay.includes('crossbow')) || hay.includes('recurve') || hay.includes('briarwood hunter')) {
     return 'bows';
   }
-  if (hay.includes('wand') || hay.includes('staff') || hay.includes('grimoire') || hay.includes('scepter') || hay.includes('lantern') || hay.includes('rod') || hay.includes('tome')) {
+  if (
+    hay.includes('wand') ||
+    (hay.includes('staff') && !hay.includes('coil-staff')) ||
+    hay.includes('grimoire') ||
+    hay.includes('scepter') ||
+    hay.includes('lantern') ||
+    hay.includes('rod') ||
+    hay.includes('tome') ||
+    hay.includes('censer')
+  ) {
     return 'magic';
   }
   if (
@@ -404,7 +560,11 @@ export function classifyWeaponStyle(file = '', name = '') {
     hay.includes('cannon') ||
     hay.includes('rifle') ||
     hay.includes('blunderbuss') ||
-    hay.includes('steam-piston')
+    hay.includes('steam-piston') ||
+    hay.includes('sawblade') ||
+    hay.includes('sprayer') ||
+    hay.includes('harpoon') ||
+    hay.includes('tesla')
   ) {
     return 'artificer';
   }
