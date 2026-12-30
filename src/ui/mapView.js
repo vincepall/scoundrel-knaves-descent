@@ -499,4 +499,43 @@ export function renderMapView({
   if (vesperBtn && onOpenVesper) {
     vesperBtn.addEventListener('click', () => onOpenVesper());
   }
+
+  // Press & Hold on empty map terrain to hide orbs/paths/UI and admire the painted world map
+  const mapWrap = container.querySelector('.map-canvas-wrap');
+  if (mapWrap) {
+    let holdTimer = null;
+    let startX = 0;
+    let startY = 0;
+    const stopPeek = () => {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+      mapWrap.classList.remove('is-peeking-map');
+    };
+    mapWrap.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button, a, .map-node, .chapter-locked-pill')) return;
+      startX = e.clientX;
+      startY = e.clientY;
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(() => {
+        mapWrap.classList.add('is-peeking-map');
+      }, 220);
+    });
+    mapWrap.addEventListener('pointermove', (e) => {
+      if (!holdTimer) return;
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+    });
+    mapWrap.addEventListener('pointerup', stopPeek);
+    mapWrap.addEventListener('pointercancel', stopPeek);
+    mapWrap.addEventListener('pointerleave', stopPeek);
+    mapWrap.addEventListener('contextmenu', (e) => {
+      if (mapWrap.classList.contains('is-peeking-map') || holdTimer) {
+        e.preventDefault();
+      }
+    });
+  }
 }

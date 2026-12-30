@@ -10560,6 +10560,33 @@ body.graphics-mode[data-bg="starry-night"]::after {
   color: #dfb766;
 }
 
+/* Press & Hold on empty map terrain to admire the painted world map unobstructed */
+.map-canvas-wrap .map-node,
+.map-canvas-wrap .map-roads-svg,
+.map-canvas-wrap .map-travel-arrow,
+.map-canvas-wrap .chapter-title-pill,
+.map-canvas-wrap .chapter-locked-pill,
+.map-canvas-wrap .map-vesper-btn,
+.map-canvas-wrap .map-resume-fab {
+  transition: opacity 0.24s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+}
+
+.map-canvas-wrap.is-peeking-map {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.map-canvas-wrap.is-peeking-map .map-node,
+.map-canvas-wrap.is-peeking-map .map-roads-svg,
+.map-canvas-wrap.is-peeking-map .map-travel-arrow,
+.map-canvas-wrap.is-peeking-map .chapter-title-pill,
+.map-canvas-wrap.is-peeking-map .chapter-locked-pill,
+.map-canvas-wrap.is-peeking-map .map-vesper-btn,
+.map-canvas-wrap.is-peeking-map .map-resume-fab {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 .vesper-hero-banner {
   height: 245px;
 }
