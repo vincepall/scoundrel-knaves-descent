@@ -2004,7 +2004,7 @@ function renderPopupMenu() {
     bodyHtml = buildKnaveSkillTreeHtml({
       profile: appState.profile,
       selectedSkillId: appState.selectedSkillId || 'heavy-hand',
-      showPortraitPicker: Boolean(appState.showPortraitPicker),
+      skillPopoverOpen: Boolean(appState.skillPopoverOpen),
       inActiveDungeon,
       activeRunSkills: inActiveDungeon ? appState.activeRun.activeSkills || [] : null,
     });
@@ -2278,7 +2278,23 @@ function renderPopupMenu() {
   if (tab === 'knave') {
     wireKnaveSkillTreeEvents(dom.popupMenu, {
       onSelectSkill: (skillId) => {
+        if (appState.selectedSkillId === skillId && appState.skillPopoverOpen) {
+          appState.skillPopoverOpen = false;
+        } else {
+          appState.selectedSkillId = skillId;
+          appState.skillPopoverOpen = true;
+        }
+        playSfx('card', appState.profile.soundEnabled);
+        renderPopupMenu();
+      },
+      onSwitchBranch: (skillId) => {
         appState.selectedSkillId = skillId;
+        appState.skillPopoverOpen = false;
+        playSfx('card', appState.profile.soundEnabled);
+        renderPopupMenu();
+      },
+      onClosePopover: () => {
+        appState.skillPopoverOpen = false;
         playSfx('card', appState.profile.soundEnabled);
         renderPopupMenu();
       },
@@ -2328,21 +2344,6 @@ function renderPopupMenu() {
         }
         saveProfile(appState.profile);
         renderCurrentView();
-        renderPopupMenu();
-      },
-      onTogglePortraits: () => {
-        appState.showPortraitPicker = !appState.showPortraitPicker;
-        playSfx('card', appState.profile.soundEnabled);
-        renderPopupMenu();
-      },
-      onSelectPortrait: (portraitId) => {
-        appState.profile.selectedPortrait = portraitId;
-        appState.showPortraitPicker = false;
-        saveProfile(appState.profile);
-        updateDockPortraitButton();
-        renderCurrentView();
-        playSfx('card', appState.profile.soundEnabled);
-        showToast('Knave portrait updated!');
         renderPopupMenu();
       },
     });

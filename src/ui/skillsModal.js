@@ -1,12 +1,10 @@
-// AAA Visual 3-Branch Skill Tree (Root Portrait -> Fighter / Healer / Rogue) & Inline Portrait Picker
+// AAA Visual Branch-Colored 1-2-1-2 Diamond Skill Tree with Anchored Orb Popover
 import {
   SKILL_BRANCHES,
   SKILLS,
-  KNAVE_PORTRAITS,
   getLevelProgress,
   getUnspentSkillPoints,
   canUnlockSkill,
-  getKnavePortrait,
   getSkillById,
   getSkillFocusInfo,
 } from '../data/skills.js';
@@ -16,26 +14,23 @@ import { esc } from './domUtils.js';
 export function buildKnaveSkillTreeHtml({
   profile,
   selectedSkillId = 'heavy-hand',
-  showPortraitPicker = false,
+  skillPopoverOpen = false,
   inActiveDungeon = false,
   activeRunSkills = null,
 }) {
   const prog = getLevelProgress(profile?.xp || 0);
   const unspentSp = getUnspentSkillPoints(profile);
   const unlockedSet = new Set(Array.isArray(profile?.unlockedSkills) ? profile.unlockedSkills : []);
-  const equipped = inActiveDungeon && Array.isArray(activeRunSkills)
-    ? activeRunSkills.filter((id) => Boolean(getSkillById(id)))
-    : (Array.isArray(profile?.equippedSkills) ? profile.equippedSkills : [])
-        .filter((id) => unlockedSet.has(id))
-        .slice(0, prog.maxActiveSlots);
+  const equipped =
+    inActiveDungeon && Array.isArray(activeRunSkills)
+      ? activeRunSkills.filter((id) => Boolean(getSkillById(id)))
+      : (Array.isArray(profile?.equippedSkills) ? profile.equippedSkills : [])
+          .filter((id) => unlockedSet.has(id))
+          .slice(0, prog.maxActiveSlots);
   const equippedSet = new Set(equipped);
-  const portrait = getKnavePortrait(profile?.selectedPortrait);
 
   const selectedSkill = getSkillById(selectedSkillId) || SKILLS[0];
-  const selBranch = SKILL_BRANCHES.find((b) => b.id === selectedSkill.branch) || SKILL_BRANCHES[0];
-  const selUnlocked = unlockedSet.has(selectedSkill.id);
-  const selEquipped = equippedSet.has(selectedSkill.id);
-  const selCheck = canUnlockSkill(selectedSkill.id, profile);
+  const activeBranch = SKILL_BRANCHES.find((b) => b.id === selectedSkill.branch) || SKILL_BRANCHES[0];
   const slotsFull = equipped.length >= prog.maxActiveSlots;
   const focusInfo = getSkillFocusInfo(equipped);
   const focusPillHtml =
@@ -53,11 +48,11 @@ export function buildKnaveSkillTreeHtml({
   const vaultLockBannerHtml = inActiveDungeon
     ? `<div class="st-vault-lock-banner" role="note">
          <div class="st-vault-lock-title">${iconSvg('lock', 'inline-ico')} Vault-Bound Oath</div>
-         <p class="st-vault-lock-copy">The Sovereign Deck seals a delver’s stance at the threshold. Return to the Crossroads to alter your equipped skills.</p>
+         <p class="st-vault-lock-copy">The Sovereign Deck seals a delver’s stance at the threshold. Return to the Crossroads (or Abandon Run in Play) to alter equipped skills.</p>
        </div>`
     : '';
 
-  // Compact active loadout bar
+  // Compact active loadout bar with antique branch-tinted chips
   const loadoutHtml =
     prog.maxActiveSlots === 0
       ? `<div class="st-loadout-locked">
@@ -90,32 +85,64 @@ export function buildKnaveSkillTreeHtml({
            ${focusPillHtml}
          </div>`;
 
-  // Optional inline Portrait Picker drawer
-  const portraitPickerHtml = showPortraitPicker
-    ? `<div class="st-portrait-drawer">
-         <div class="st-drawer-head">
-           <strong>Choose Knave Portrait</strong>
-           <button type="button" class="metal-btn st-drawer-close" data-toggle-portraits>Done</button>
-         </div>
-         <div class="portrait-picker-grid">
-           ${KNAVE_PORTRAITS.map((p) => {
-             const isSel = p.id === portrait.id;
-             return `
-               <button type="button" class="portrait-pick-card ${isSel ? 'is-selected' : ''}" data-pick-portrait="${esc(p.id)}">
-                 <img src="${esc(p.src)}" alt="${esc(p.name)}" />
-                 <span>${esc(p.name)}</span>
-               </button>
-             `;
-           }).join('')}
-         </div>
-       </div>`
-    : '';
+  // Build anchored compact popover for the tapped orb (never covers other orbs!)
+  const buildOrbPopover = (sk) => {
+    if (!skillPopoverOpen || !sk || sk.id !== selectedSkill.id) return '';
+    const isUnlocked = unlockedSet.has(sk.id);
+    const isEquipped = equippedSet.has(sk.id);
+    const check = canUnlockSkill(sk.id, profile);
+    const ptrPos = sk.slot === 'left' ? 'is-left' : sk.slot === 'right' ? 'is-right' : 'is-center';
+
+    let actionBtnHtml = '';
+    if (isUnlocked) {
+      if (prog.maxActiveSlots === 0) {
+        actionBtnHtml = `<span class="cosmetic-status">Slot at Lv. 3</span>`;
+      } else if (inActiveDungeon) {
+        actionBtnHtml = `<button type="button" class="metal-btn skill-node-btn" disabled>
+          ${iconSvg('lock', 'inline-ico')} ${isEquipped ? 'Active (Locked)' : 'Locked in Vault'}
+        </button>`;
+      } else if (isEquipped) {
+        actionBtnHtml = `<button type="button" class="metal-btn skill-node-btn is-equipped" data-toggle-skill="${esc(sk.id)}">Unequip</button>`;
+      } else {
+        actionBtnHtml = `<button type="button" class="metal-btn skill-node-btn" data-toggle-skill="${esc(sk.id)}">${slotsFull ? 'Slots Full' : 'Equip'}</button>`;
+      }
+    } else {
+      actionBtnHtml = `<button type="button" class="metal-btn skill-node-btn is-unlock" data-unlock-skill="${esc(sk.id)}" ${check.ok ? '' : 'disabled'}>
+        ${check.ok ? `Unlock (${sk.cost} SP)` : esc(check.reason)}
+      </button>`;
+    }
+
+    return `
+      <div class="st-orb-popover ${ptrPos}" role="dialog" aria-label="${esc(sk.name)} details">
+        <div class="st-popover-head">
+          <div class="st-popover-title-wrap">
+            <span class="skill-tier-pill">${esc(activeBranch.name)} · T${sk.tier}</span>
+            <strong class="st-popover-name">${esc(sk.name)}</strong>
+          </div>
+          <button type="button" class="st-popover-close" data-close-popover aria-label="Close skill info">×</button>
+        </div>
+        <div class="skill-tradeoff-lines">
+          ${
+            focusInfo.isMulticlass && sk.multiPro
+              ? `<div class="skill-pro is-split"><span>+</span> ${esc(sk.multiPro)} <em>(Split Focus)</em></div>
+                 <div class="skill-multi-note">Pure Path: ${esc(sk.pro)}</div>`
+              : `<div class="skill-pro"><span>+</span> ${esc(sk.pro)}</div>
+                 ${sk.multiPro ? `<div class="skill-multi-note">Multiclass: ${esc(sk.multiPro)}</div>` : ''}`
+          }
+          <div class="skill-con"><span>−</span> ${esc(sk.con)}</div>
+        </div>
+        <div class="st-popover-foot">
+          ${actionBtnHtml}
+        </div>
+      </div>
+    `;
+  };
 
   const renderNode = (sk) => {
     if (!sk) return '';
     const isUnlocked = unlockedSet.has(sk.id);
     const isEquipped = equippedSet.has(sk.id);
-    const isSelected = sk.id === selectedSkill.id;
+    const isSelected = skillPopoverOpen && sk.id === selectedSkill.id;
     const canBuy = !isUnlocked && canUnlockSkill(sk.id, profile).ok;
     const stateCls = isEquipped
       ? 'is-equipped'
@@ -127,7 +154,7 @@ export function buildKnaveSkillTreeHtml({
     return `
       <button
         type="button"
-        class="st-node st-diamond-node ${stateCls} ${isSelected ? 'is-selected' : ''}"
+        class="st-node st-diamond-node st-hero-node ${stateCls} ${isSelected ? 'is-selected' : ''}"
         data-select-skill="${esc(sk.id)}"
         aria-label="${esc(sk.name)}"
         title="${esc(sk.name)}"
@@ -142,8 +169,7 @@ export function buildKnaveSkillTreeHtml({
     `;
   };
 
-  // Branch-Colored Class Tabs (Fighter / Healer / Rogue) + Spacious 1 -> 2 -> 1 -> 2 Diamond Tree
-  const activeBranch = selBranch;
+  // Branch-Colored Class Tabs (Fighter / Healer / Rogue)
   const activeBranchSkills = SKILLS.filter((s) => s.branch === activeBranch.id);
   const t1 = activeBranchSkills.find((s) => s.tier === 1);
   const t2Left = activeBranchSkills.find((s) => s.tier === 2 && s.slot === 'left');
@@ -167,7 +193,7 @@ export function buildKnaveSkillTreeHtml({
         type="button"
         class="st-branch-tab ${isActive ? 'is-active' : ''} ${bEquipped > 0 ? 'has-eq' : ''}"
         style="--branch-accent:${branch.accent};"
-        data-select-skill="${esc(targetSkill.id)}"
+        data-switch-branch="${esc(targetSkill.id)}"
       >
         ${iconSvg(branch.icon || 'sparkle', 'inline-ico')}
         <span class="st-branch-tab-name">${esc(branch.name)}</span>
@@ -176,99 +202,66 @@ export function buildKnaveSkillTreeHtml({
     `;
   }).join('');
 
+  const popT1 = selectedSkill.tier === 1 ? buildOrbPopover(t1) : '';
+  const popT2 = selectedSkill.tier === 2 ? buildOrbPopover(selectedSkill) : '';
+  const popT3 = selectedSkill.tier === 3 ? buildOrbPopover(t3) : '';
+  const popT4 = selectedSkill.tier === 4 ? buildOrbPopover(selectedSkill) : '';
+
   const diamondTreeHtml = `
-    <div class="st-diamond-tree" style="--branch-accent:${activeBranch.accent};">
+    <div class="st-diamond-tree st-diamond-hero" style="--branch-accent:${activeBranch.accent};">
       <div class="st-diamond-row is-single">
         ${renderNode(t1)}
       </div>
+      ${popT1}
 
-      <svg class="st-diamond-conn" viewBox="0 0 240 24" preserveAspectRatio="none" aria-hidden="true">
-        <path class="st-conn-path ${t1Lit ? 'is-lit' : ''}" d="M 120 0 L 120 10 L 60 10 L 60 24" />
-        <path class="st-conn-path ${t1Lit ? 'is-lit' : ''}" d="M 120 0 L 120 10 L 180 10 L 180 24" />
+      <svg class="st-diamond-conn st-conn-hero" viewBox="0 0 240 28" preserveAspectRatio="none" aria-hidden="true">
+        <path class="st-conn-path ${t1Lit ? 'is-lit' : ''}" d="M 120 0 L 120 12 L 60 12 L 60 28" />
+        <path class="st-conn-path ${t1Lit ? 'is-lit' : ''}" d="M 120 0 L 120 12 L 180 12 L 180 28" />
       </svg>
 
       <div class="st-diamond-row is-split">
         ${renderNode(t2Left)}
         ${renderNode(t2Right)}
       </div>
+      ${popT2}
 
-      <svg class="st-diamond-conn" viewBox="0 0 240 24" preserveAspectRatio="none" aria-hidden="true">
-        <path class="st-conn-path ${t2LeftLit ? 'is-lit' : ''}" d="M 60 0 L 60 12 L 120 12 L 120 24" />
-        <path class="st-conn-path ${t2RightLit ? 'is-lit' : ''}" d="M 180 0 L 180 12 L 120 12 L 120 24" />
+      <svg class="st-diamond-conn st-conn-hero" viewBox="0 0 240 28" preserveAspectRatio="none" aria-hidden="true">
+        <path class="st-conn-path ${t2LeftLit ? 'is-lit' : ''}" d="M 60 0 L 60 14 L 120 14 L 120 28" />
+        <path class="st-conn-path ${t2RightLit ? 'is-lit' : ''}" d="M 180 0 L 180 14 L 120 14 L 120 28" />
       </svg>
 
       <div class="st-diamond-row is-single">
         ${renderNode(t3)}
       </div>
+      ${popT3}
 
-      <svg class="st-diamond-conn" viewBox="0 0 240 24" preserveAspectRatio="none" aria-hidden="true">
-        <path class="st-conn-path ${t3Lit ? 'is-lit' : ''}" d="M 120 0 L 120 10 L 60 10 L 60 24" />
-        <path class="st-conn-path ${t3Lit ? 'is-lit' : ''}" d="M 120 0 L 120 10 L 180 10 L 180 24" />
+      <svg class="st-diamond-conn st-conn-hero" viewBox="0 0 240 28" preserveAspectRatio="none" aria-hidden="true">
+        <path class="st-conn-path ${t3Lit ? 'is-lit' : ''}" d="M 120 0 L 120 12 L 60 12 L 60 28" />
+        <path class="st-conn-path ${t3Lit ? 'is-lit' : ''}" d="M 120 0 L 120 12 L 180 12 L 180 28" />
       </svg>
 
       <div class="st-diamond-row is-split">
         ${renderNode(t4Left)}
         ${renderNode(t4Right)}
       </div>
+      ${popT4}
     </div>
   `;
-
-  // Selected Skill Inspector Card
-  let inspectActionHtml = '';
-  if (selUnlocked) {
-    if (prog.maxActiveSlots === 0) {
-      inspectActionHtml = `<span class="cosmetic-status">Slot at Lv. 3</span>`;
-    } else if (inActiveDungeon) {
-      inspectActionHtml = `<button type="button" class="metal-btn skill-node-btn" disabled title="Return to the Crossroads to alter equipped skills">
-        ${iconSvg('lock', 'inline-ico')} ${selEquipped ? 'Active (Locked in Vault)' : 'Locked in Vault'}
-      </button>`;
-    } else if (selEquipped) {
-      inspectActionHtml = `<button type="button" class="metal-btn skill-node-btn is-equipped" data-toggle-skill="${esc(selectedSkill.id)}">Unequip</button>`;
-    } else {
-      inspectActionHtml = `<button type="button" class="metal-btn skill-node-btn" data-toggle-skill="${esc(selectedSkill.id)}">${slotsFull ? 'Slots Full' : 'Equip'}</button>`;
-    }
-  } else {
-    inspectActionHtml = `<button type="button" class="metal-btn skill-node-btn is-unlock" data-unlock-skill="${esc(selectedSkill.id)}" ${selCheck.ok ? '' : 'disabled'}>
-      ${selCheck.ok ? `Unlock (${selectedSkill.cost} SP)` : esc(selCheck.reason)}
-    </button>`;
-  }
 
   return `
     <div class="st-wrap">
       ${vaultLockBannerHtml}
       ${loadoutHtml}
-      ${portraitPickerHtml}
-      <div class="st-hero-inspect-row" style="--branch-accent:${selBranch.accent};">
-        <button type="button" class="st-root-portrait" data-toggle-portraits title="Tap to change Knave Portrait">
-          <img src="${esc(portrait.src)}" alt="" />
-          <span class="st-root-edit">${showPortraitPicker ? 'Close' : 'Portrait'}</span>
-        </button>
-        <div class="st-inspector-inline">
-          <div class="st-inspector-head-line">
-            <span class="skill-tier-pill">${esc(selBranch.name)} · T${selectedSkill.tier}</span>
-            <strong class="st-inspector-name">${esc(selectedSkill.name)}</strong>
-          </div>
-          <div class="skill-tradeoff-lines">
-            ${
-              focusInfo.isMulticlass && selectedSkill.multiPro
-                ? `<div class="skill-pro is-split"><span>+</span> ${esc(selectedSkill.multiPro)} <em>(Split Focus)</em></div>
-                   <div class="skill-multi-note">Pure Path: ${esc(selectedSkill.pro)}</div>`
-                : `<div class="skill-pro"><span>+</span> ${esc(selectedSkill.pro)}</div>
-                   ${selectedSkill.multiPro ? `<div class="skill-multi-note">Multiclass: ${esc(selectedSkill.multiPro)}</div>` : ''}`
-            }
-            <div class="skill-con"><span>−</span> ${esc(selectedSkill.con)}</div>
-          </div>
-          <div class="st-inspector-action-row">
-            ${inspectActionHtml}
-          </div>
-        </div>
-      </div>
-
-      <div class="st-canvas">
+      <div class="st-canvas st-canvas-hero">
         <div class="st-branch-tabs" role="tablist" aria-label="Skill Tree Classes">
           ${branchTabsHtml}
         </div>
         ${diamondTreeHtml}
+        ${
+          !skillPopoverOpen
+            ? `<div class="st-tap-hint">Tap any skill orb to inspect, unlock, or equip</div>`
+            : ''
+        }
       </div>
     </div>
   `;
@@ -276,14 +269,20 @@ export function buildKnaveSkillTreeHtml({
 
 export function wireKnaveSkillTreeEvents(rootEl, {
   onSelectSkill,
+  onSwitchBranch,
+  onClosePopover,
   onUnlockSkill,
   onToggleEquipSkill,
-  onTogglePortraits,
-  onSelectPortrait,
 }) {
   if (!rootEl) return;
   rootEl.querySelectorAll('[data-select-skill]').forEach((btn) => {
     btn.addEventListener('click', () => onSelectSkill && onSelectSkill(btn.dataset.selectSkill));
+  });
+  rootEl.querySelectorAll('[data-switch-branch]').forEach((btn) => {
+    btn.addEventListener('click', () => onSwitchBranch && onSwitchBranch(btn.dataset.switchBranch));
+  });
+  rootEl.querySelectorAll('[data-close-popover]').forEach((btn) => {
+    btn.addEventListener('click', () => onClosePopover && onClosePopover());
   });
   rootEl.querySelectorAll('[data-unlock-skill]').forEach((btn) => {
     btn.addEventListener('click', () => onUnlockSkill && onUnlockSkill(btn.dataset.unlockSkill));
@@ -291,11 +290,5 @@ export function wireKnaveSkillTreeEvents(rootEl, {
   rootEl.querySelectorAll('[data-toggle-skill], [data-unequip-skill]').forEach((btn) => {
     const id = btn.dataset.toggleSkill || btn.dataset.unequipSkill;
     btn.addEventListener('click', () => onToggleEquipSkill && onToggleEquipSkill(id));
-  });
-  rootEl.querySelectorAll('[data-toggle-portraits]').forEach((btn) => {
-    btn.addEventListener('click', () => onTogglePortraits && onTogglePortraits());
-  });
-  rootEl.querySelectorAll('[data-pick-portrait]').forEach((btn) => {
-    btn.addEventListener('click', () => onSelectPortrait && onSelectPortrait(btn.dataset.pickPortrait));
   });
 }

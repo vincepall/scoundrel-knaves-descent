@@ -8410,28 +8410,142 @@ body.battery-saver .boss-cine-overlay {
 }
 
 .st-diamond-node .st-node-orb {
-  width: 50px;
-  height: 50px;
+  width: 64px;
+  height: 64px;
 }
 
 .st-diamond-node .st-node-ico {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
+}
+
+.st-diamond-node .st-node-cost,
+.st-diamond-node .st-node-eq {
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+  line-height: 18px;
+  bottom: -2px;
+  right: -2px;
 }
 
 .st-diamond-node .st-node-lbl {
   display: block;
-  font-size: 10.5px;
+  font-size: 11px;
   white-space: normal;
   line-height: 1.18;
-  max-width: 136px;
+  max-width: 140px;
 }
 
 .st-diamond-conn {
   width: 100%;
-  height: 22px;
+  height: 28px;
   display: block;
   overflow: visible;
+}
+
+.st-canvas-hero {
+  padding-top: 8px;
+  padding-bottom: 10px;
+}
+
+.st-tap-hint {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 10.5px;
+  color: #8f8270;
+  letter-spacing: 0.02em;
+}
+
+/* Anchored Compact Skill Popover (never covers other orbs) */
+.st-orb-popover {
+  position: relative;
+  width: 100%;
+  margin: 8px 0 4px;
+  padding: 10px 11px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--branch-accent, #c99e48) 58%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--branch-accent, #c99e48) 12%, rgba(20, 15, 28, 0.98)),
+    rgba(11, 8, 17, 0.99)
+  );
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 240, 200, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  animation: popIn 0.14s ease-out;
+}
+
+.st-orb-popover::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  background: color-mix(in srgb, var(--branch-accent, #c99e48) 14%, #16101f);
+  border-left: 1px solid color-mix(in srgb, var(--branch-accent, #c99e48) 58%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--branch-accent, #c99e48) 58%, transparent);
+}
+
+.st-orb-popover.is-center::before { left: calc(50% - 5px); }
+.st-orb-popover.is-left::before { left: calc(25% - 5px); }
+.st-orb-popover.is-right::before { left: calc(75% - 5px); }
+
+.st-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.st-popover-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.st-popover-name {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  color: #fff2d6;
+}
+
+.st-popover-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.35);
+  color: #b8ac98;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.st-popover-foot {
+  display: flex;
+  justify-content: stretch;
+}
+
+.st-popover-foot .skill-node-btn {
+  width: 100%;
+}
+
+@media (min-width: 680px) {
+  .st-diamond-node .st-node-orb {
+    width: 74px;
+    height: 74px;
+  }
+
+  .st-diamond-node .st-node-ico {
+    width: 32px;
+    height: 32px;
+  }
 }
 
 .st-conn-path {
@@ -8492,30 +8606,38 @@ body.battery-saver .boss-cine-overlay {
 .entry-modal-wrap {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  min-height: 58vh;
 }
 
 .entry-hero-banner {
   position: relative;
-  height: 122px;
+  height: 205px;
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid rgba(201, 158, 72, 0.34);
+  border: 1px solid rgba(201, 158, 72, 0.38);
   background: #0d0a14;
+  flex-shrink: 0;
+}
+
+@media (min-width: 680px) {
+  .entry-hero-banner {
+    height: 250px;
+  }
 }
 
 .entry-hero-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 28%;
-  filter: brightness(0.76) contrast(1.06);
+  object-position: center 26%;
+  filter: brightness(0.8) contrast(1.06);
 }
 
 .entry-hero-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(8, 6, 12, 0.12) 0%, rgba(10, 7, 15, 0.92) 100%);
+  background: linear-gradient(180deg, rgba(8, 6, 12, 0.06) 0%, rgba(10, 7, 15, 0.35) 55%, rgba(10, 7, 15, 0.94) 100%);
 }
 
 .entry-hero-content {
@@ -8687,7 +8809,8 @@ body.battery-saver .boss-cine-overlay {
 }
 
 .entry-modal-foot {
-  margin-top: 2px;
+  margin-top: auto;
+  padding-top: 6px;
 }
 
 .st-node.is-unlocked .st-node-lbl,
