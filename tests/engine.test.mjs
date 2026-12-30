@@ -942,7 +942,7 @@ test('Sovereign Seals I-X Trial of Three, modifiers, Weapon Style Mastery Contra
   const postCh3 = {
     bossesDefeated: ['crimson-scoundrel', 'dealer-of-fates', 'grand-croupier'],
     completedContracts: [],
-    weaponStyleKills: { crossbows: 150, bows: 35 },
+    weaponStyleKills: { crossbows: 100, bows: 25 },
   };
   assert.equal(isSovereignSealsUnlocked(postCh3), true);
   assert.equal(getMaxPlayableSeal(postCh3), 1);

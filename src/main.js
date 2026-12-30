@@ -1518,11 +1518,11 @@ function executeCard(cardId, options) {
     if (!result.state.isTutorial && result.state.hp > 0 && result.state.weapon?.card) {
       const styleId = getWeaponCardStyle(result.state.weapon.card);
       if (styleId) {
-        if (!appState.profile.weaponStyleKills || typeof appState.profile.weaponStyleKills !== 'object') {
-          appState.profile.weaponStyleKills = {};
+        if (!Array.isArray(result.state.pendingStyleKills)) {
+          result.state.pendingStyleKills = [];
         }
-        appState.profile.weaponStyleKills[styleId] = (Number(appState.profile.weaponStyleKills[styleId]) || 0) + 1;
-        saveProfile(appState.profile);
+        result.state.pendingStyleKills.push(styleId);
+        saveLastPlayed(result.state);
       }
     }
     playSfx('slash', appState.profile.soundEnabled);
@@ -1610,14 +1610,18 @@ function executeCard(cardId, options) {
 
   if (result.state.isEndless && result.state.hp > 0 && (result.state.waveNumber || 1) > prevWave) {
     const banked = bankPendingBestiaryKills(result.state);
-    if (banked.count > 0) {
-      saveProfile(appState.profile);
-      showToast(
-        banked.newlyGilded.length > 0
-          ? `Wave ${prevWave} Cleared · Gilded: ${banked.newlyGilded[0]}!`
-          : `Wave ${prevWave} Cleared · Banked +${banked.count} Bestiary kills!`
-      );
-    }
+    const styleBanked = bankPendingStyleKills(result.state);
+    const newWaveContracts = evaluateContracts(appState.profile, result.state, getDungeonById(result.state.dungeonId));
+    saveProfile(appState.profile);
+    saveLastPlayed(result.state);
+    playSfx('win', appState.profile.soundEnabled);
+    triggerHaptic([30, 40, 60], appState.profile.hapticsEnabled);
+    showWaveClearBanner(prevWave, result.state.waveNumber, {
+      bestiaryCount: banked.count,
+      styleCount: styleBanked.count,
+      newlyGilded: banked.newlyGilded,
+      newTitle: newWaveContracts.find((c) => c.reward && c.reward.startsWith('Title:'))?.reward || '',
+    });
   }
 
   renderGameTable();
@@ -1707,6 +1711,48 @@ function bankPendingBestiaryKills(runState) {
   }
   runState.pendingSlainKeys = [];
   return { count, newlyGilded };
+}
+
+function bankPendingStyleKills(runState) {
+  const styles = Array.isArray(runState?.pendingStyleKills) ? runState.pendingStyleKills : [];
+  if (!styles.length) return { count: 0 };
+  if (!appState.profile.weaponStyleKills || typeof appState.profile.weaponStyleKills !== 'object') {
+    appState.profile.weaponStyleKills = {};
+  }
+  for (const styleId of styles) {
+    if (!styleId) continue;
+    appState.profile.weaponStyleKills[styleId] = (Number(appState.profile.weaponStyleKills[styleId]) || 0) + 1;
+  }
+  const count = styles.length;
+  runState.pendingStyleKills = [];
+  return { count };
+}
+
+let waveBannerTimer = null;
+function showWaveClearBanner(clearedWave, nextWave, info = {}) {
+  if (!dom.gameView) return;
+  dom.gameView.querySelector('.wave-clear-banner')?.remove();
+  if (waveBannerTimer) clearTimeout(waveBannerTimer);
+  const parts = [];
+  if (info.bestiaryCount > 0) parts.push(`+${info.bestiaryCount} Bestiary`);
+  if (info.styleCount > 0) parts.push(`+${info.styleCount} Weapon Mastery`);
+  if (info.newlyGilded?.length) parts.push(`Gilded: ${info.newlyGilded[0]}`);
+  if (info.newTitle) parts.push(`Unlocked ${info.newTitle}`);
+  const subText = parts.length ? parts.join(' · ') : `Entering Wave ${nextWave}`;
+  const el = document.createElement('div');
+  el.className = 'wave-clear-banner';
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
+  el.innerHTML = `
+    <div class="wave-clear-kicker">UNBOUND RIFT · WAVE ${clearedWave} CLEARED</div>
+    <div class="wave-clear-title">Entering Wave ${nextWave}</div>
+    <div class="wave-clear-sub">${esc(subText)}</div>
+  `;
+  dom.gameView.appendChild(el);
+  waveBannerTimer = setTimeout(() => {
+    el.classList.add('is-fading');
+    setTimeout(() => el.remove(), 420);
+  }, 2600);
 }
 
 let heavyHitTimer = null;
@@ -1839,6 +1885,7 @@ function handleRunFinished(runState) {
       appState.profile.tutorialPrompted = true;
     } else {
       bankedMastery = bankPendingBestiaryKills(runState);
+      bankPendingStyleKills(runState);
       appState.profile.dungeonsCleared = (appState.profile.dungeonsCleared || 0) + 1;
       if (!appState.profile.clearedDungeonIds.includes(runState.dungeonId)) {
         appState.profile.clearedDungeonIds.push(runState.dungeonId);
@@ -1944,8 +1991,8 @@ function handleRunFinished(runState) {
     if ((runState.monstersSlain || 0) > 0) {
       defeatProgressLines.push(
         runState.isEndless
-          ? `Cleared waves kept their Gilded Mastery kills · +${runState.monstersSlain} added to Knave’s Record`
-          : `Conquer the dungeon to bank kills toward Gilded Mastery · +${runState.monstersSlain} added to Knave’s Record`
+          ? `Cleared waves kept their Bestiary & Weapon Mastery kills · +${runState.monstersSlain} added to Knave’s Record`
+          : `Conquer the dungeon to bank Bestiary & Weapon Mastery kills · +${runState.monstersSlain} added to Knave’s Record`
       );
     }
   }

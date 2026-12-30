@@ -1,6 +1,6 @@
 // Sovereign Seals I-X (Post-Chapter 3 Endgame Trial of Three) & Equipable Prestige Titles
 
-export const WEAPON_MASTERY_TIERS = [30, 75, 150];
+export const WEAPON_MASTERY_TIERS = [20, 50, 100];
 
 export const SOVEREIGN_SEALS = [
   {
@@ -175,34 +175,34 @@ export const SOVEREIGN_SEALS = [
 
 export const KNAVE_TITLES = [
   { id: 'none', name: 'No Title', contractId: null },
-  // 1-Handed Melee (30 / 75 / 150)
-  { id: 'title-1h-1', name: 'Iron Duelist', contractId: 'c-style-1h-1', styleId: '1h-melee', tier: 1, target: 30 },
-  { id: 'title-1h-2', name: 'Steel Sworn', contractId: 'c-style-1h-2', styleId: '1h-melee', tier: 2, target: 75 },
-  { id: 'title-1h-3', name: 'Blade Virtuoso', contractId: 'c-style-1h-3', styleId: '1h-melee', tier: 3, target: 150 },
-  // 2-Handed Melee (30 / 75 / 150)
-  { id: 'title-2h-1', name: 'Heavy Hand', contractId: 'c-style-2h-1', styleId: '2h-melee', tier: 1, target: 30 },
-  { id: 'title-2h-2', name: 'Skullbreaker', contractId: 'c-style-2h-2', styleId: '2h-melee', tier: 2, target: 75 },
-  { id: 'title-2h-3', name: 'Titan Cleaver', contractId: 'c-style-2h-3', styleId: '2h-melee', tier: 3, target: 150 },
-  // Daggers (30 / 75 / 150)
-  { id: 'title-daggers-1', name: 'Cutthroat', contractId: 'c-style-daggers-1', styleId: 'daggers', tier: 1, target: 30 },
-  { id: 'title-daggers-2', name: 'Night Fang', contractId: 'c-style-daggers-2', styleId: 'daggers', tier: 2, target: 75 },
-  { id: 'title-daggers-3', name: 'Shadowblade', contractId: 'c-style-daggers-3', styleId: 'daggers', tier: 3, target: 150 },
-  // Bows (30 / 75 / 150)
-  { id: 'title-bows-1', name: 'Fletched Hand', contractId: 'c-style-bows-1', styleId: 'bows', tier: 1, target: 30 },
-  { id: 'title-bows-2', name: 'Deadeye Hunter', contractId: 'c-style-bows-2', styleId: 'bows', tier: 2, target: 75 },
-  { id: 'title-bows-3', name: 'Master Archer', contractId: 'c-style-bows-3', styleId: 'bows', tier: 3, target: 150 },
-  // Crossbows (30 / 75 / 150)
-  { id: 'title-crossbows-1', name: 'Bolt Flinger', contractId: 'c-style-crossbows-1', styleId: 'crossbows', tier: 1, target: 30 },
-  { id: 'title-crossbows-2', name: 'Quarrel Warden', contractId: 'c-style-crossbows-2', styleId: 'crossbows', tier: 2, target: 75 },
-  { id: 'title-crossbows-3', name: 'Cocked & Loaded', contractId: 'c-style-crossbows-3', styleId: 'crossbows', tier: 3, target: 150 },
-  // Magic (30 / 75 / 150)
-  { id: 'title-magic-1', name: 'Spark Seeker', contractId: 'c-style-magic-1', styleId: 'magic', tier: 1, target: 30 },
-  { id: 'title-magic-2', name: 'Runecaster', contractId: 'c-style-magic-2', styleId: 'magic', tier: 2, target: 75 },
-  { id: 'title-magic-3', name: 'Arcane Sovereign', contractId: 'c-style-magic-3', styleId: 'magic', tier: 3, target: 150 },
-  // Artificer (30 / 75 / 150)
-  { id: 'title-artificer-1', name: 'Tinkerer', contractId: 'c-style-artificer-1', styleId: 'artificer', tier: 1, target: 30 },
-  { id: 'title-artificer-2', name: 'Powderwright', contractId: 'c-style-artificer-2', styleId: 'artificer', tier: 2, target: 75 },
-  { id: 'title-artificer-3', name: 'Grand Artificer', contractId: 'c-style-artificer-3', styleId: 'artificer', tier: 3, target: 150 },
+  // 1-Handed Melee (20 / 50 / 100)
+  { id: 'title-1h-1', name: 'Iron Duelist', contractId: 'c-style-1h-1', styleId: '1h-melee', tier: 1, target: 20 },
+  { id: 'title-1h-2', name: 'Steel Sworn', contractId: 'c-style-1h-2', styleId: '1h-melee', tier: 2, target: 50 },
+  { id: 'title-1h-3', name: 'Blade Virtuoso', contractId: 'c-style-1h-3', styleId: '1h-melee', tier: 3, target: 100 },
+  // 2-Handed Melee (20 / 50 / 100)
+  { id: 'title-2h-1', name: 'Heavy Hand', contractId: 'c-style-2h-1', styleId: '2h-melee', tier: 1, target: 20 },
+  { id: 'title-2h-2', name: 'Skullbreaker', contractId: 'c-style-2h-2', styleId: '2h-melee', tier: 2, target: 50 },
+  { id: 'title-2h-3', name: 'Titan Cleaver', contractId: 'c-style-2h-3', styleId: '2h-melee', tier: 3, target: 100 },
+  // Daggers (20 / 50 / 100)
+  { id: 'title-daggers-1', name: 'Cutthroat', contractId: 'c-style-daggers-1', styleId: 'daggers', tier: 1, target: 20 },
+  { id: 'title-daggers-2', name: 'Night Fang', contractId: 'c-style-daggers-2', styleId: 'daggers', tier: 2, target: 50 },
+  { id: 'title-daggers-3', name: 'Shadowblade', contractId: 'c-style-daggers-3', styleId: 'daggers', tier: 3, target: 100 },
+  // Bows (20 / 50 / 100)
+  { id: 'title-bows-1', name: 'Fletched Hand', contractId: 'c-style-bows-1', styleId: 'bows', tier: 1, target: 20 },
+  { id: 'title-bows-2', name: 'Deadeye Hunter', contractId: 'c-style-bows-2', styleId: 'bows', tier: 2, target: 50 },
+  { id: 'title-bows-3', name: 'Master Archer', contractId: 'c-style-bows-3', styleId: 'bows', tier: 3, target: 100 },
+  // Crossbows (20 / 50 / 100)
+  { id: 'title-crossbows-1', name: 'Bolt Flinger', contractId: 'c-style-crossbows-1', styleId: 'crossbows', tier: 1, target: 20 },
+  { id: 'title-crossbows-2', name: 'Quarrel Warden', contractId: 'c-style-crossbows-2', styleId: 'crossbows', tier: 2, target: 50 },
+  { id: 'title-crossbows-3', name: 'Cocked & Loaded', contractId: 'c-style-crossbows-3', styleId: 'crossbows', tier: 3, target: 100 },
+  // Magic (20 / 50 / 100)
+  { id: 'title-magic-1', name: 'Spark Seeker', contractId: 'c-style-magic-1', styleId: 'magic', tier: 1, target: 20 },
+  { id: 'title-magic-2', name: 'Runecaster', contractId: 'c-style-magic-2', styleId: 'magic', tier: 2, target: 50 },
+  { id: 'title-magic-3', name: 'Arcane Sovereign', contractId: 'c-style-magic-3', styleId: 'magic', tier: 3, target: 100 },
+  // Artificer (20 / 50 / 100)
+  { id: 'title-artificer-1', name: 'Tinkerer', contractId: 'c-style-artificer-1', styleId: 'artificer', tier: 1, target: 20 },
+  { id: 'title-artificer-2', name: 'Powderwright', contractId: 'c-style-artificer-2', styleId: 'artificer', tier: 2, target: 50 },
+  { id: 'title-artificer-3', name: 'Grand Artificer', contractId: 'c-style-artificer-3', styleId: 'artificer', tier: 3, target: 100 },
   // Sovereign Seal Titles
   { id: 'title-seal-1', name: 'Sealbreaker', contractId: 'c-seal-1' },
   { id: 'title-seal-5', name: 'Sovereign Warden', contractId: 'c-seal-5' },

@@ -436,7 +436,7 @@ export function renderCareerStatsModal({ bodyEl, profile }) {
       }
     </div>
     <section class="career-styles-section" aria-label="Weapon Style Mastery">
-      <div class="career-styles-title">${iconSvg('swords', 'inline-ico')} Weapon Style Mastery (30 / 75 / 150 Kills)</div>
+      <div class="career-styles-title">${iconSvg('swords', 'inline-ico')} Weapon Style Mastery (20 / 50 / 100 · Banked on Clear / Wave)</div>
       <div class="career-styles-list">${styleRowsHtml}</div>
     </section>
   `;
