@@ -10788,7 +10788,13 @@ body.graphics-mode[data-bg="starry-night"]::after {
 }
 
 .vesper-hero-banner {
-  height: 245px;
+  height: 285px;
+}
+
+@media (min-width: 680px) {
+  .vesper-hero-banner {
+    height: 330px;
+  }
 }
 
 .vesper-hero-img {

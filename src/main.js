@@ -2922,6 +2922,7 @@ const EXPANDED_MODAL_IDS = new Set([
   'journal',
   'skills',
   'dungeon-entry',
+  'vesper',
 ]);
 
 const HERO_TOP_MODAL_IDS = new Set([
