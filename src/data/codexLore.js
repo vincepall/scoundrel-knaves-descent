@@ -1254,7 +1254,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-infinite-abyss',
-    img: 'bg-starry-night.webp',
+    img: 'story-scene-3.webp',
     dungeonId: 'infinite-abyss',
     name: 'The Unbound Rift',
     category: 'places',

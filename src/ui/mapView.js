@@ -35,7 +35,7 @@ const MAP_NODE_ART = {
   'shattered-spire': './assets/art/place-spire.webp',
   'astral-observatory': './assets/art/place-spire.webp',
   'obsidian-throne': './assets/art/place-throne.webp',
-  'infinite-abyss': './assets/art/bg-starry-night.webp',
+  'infinite-abyss': './assets/art/story-scene-3.webp',
   'gate-of-oaths': './assets/art/story-ch2-0.webp',
   'hollowed-causeway': './assets/art/story-ch2-1.webp',
   'bell-reliquary': './assets/art/boss-seraph.webp',
