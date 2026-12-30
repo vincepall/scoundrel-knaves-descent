@@ -1,5 +1,7 @@
 // Bestiary & Armory Collector's Grimoire Modal
 import { CODEX_ENTRIES, getCodexRarity } from '../data/codexLore.js';
+import { WEAPON_STYLES, classifyWeaponStyle } from '../data/weaponStyles.js';
+import { getDungeonById, isUnlocked } from '../data/catalog.js';
 import { getBossPassive, getMasteryTarget } from '../data/endgame.js';
 import { getBossDialogue, resolveDialogue } from '../data/bossDialogues.js';
 import { iconSvg } from './icons.js';
@@ -20,10 +22,12 @@ export function renderCodexModal({
   const tabs = [
     { id: 'monsters', label: 'Monsters' },
     { id: 'weapons', label: 'Weapons' },
-    { id: 'relics', label: 'Potions & Relics' },
+    { id: 'relics', label: 'Relics' },
+    { id: 'places', label: 'Places' },
   ];
 
   const discoveredSet = new Set(profile.discoveredArt || []);
+  const clearedDungeonSet = new Set(profile.clearedDungeonIds || []);
   const defeatedMap = profile.defeatedMonsters || {};
   const defeatedBossSet = new Set(profile.bossesDefeated || []);
   const getKills = (entry) => {
@@ -31,8 +35,16 @@ export function renderCodexModal({
     if (entry.bossId && defeatedBossSet.has(entry.bossId)) return Math.max(1, direct);
     return direct;
   };
-  const isSeen = (entry) =>
-    Boolean(discoveredSet.has(entry.id) || (entry.bossId && defeatedBossSet.has(entry.bossId)));
+  const isSeen = (entry) => {
+    if (entry.category === 'places') {
+      if (!entry.dungeonId) return true;
+      const d = getDungeonById(entry.dungeonId);
+      return Boolean(clearedDungeonSet.has(entry.dungeonId) || (d && isUnlocked(d.unlock, profile)));
+    }
+    return Boolean(discoveredSet.has(entry.id) || (entry.bossId && defeatedBossSet.has(entry.bossId)));
+  };
+  const getEntryWeaponStyle = (entry) =>
+    entry.weaponStyle || classifyWeaponStyle(entry.img || entry.id, entry.name);
   const isMastered = (entry) =>
     entry.category === 'monsters' && getKills(entry) >= getMasteryTarget(getCodexRarity(entry));
   const tabItems = CODEX_ENTRIES.filter((e) => e.category === activeTab);
@@ -41,6 +53,8 @@ export function renderCodexModal({
       ? tabItems.filter(isMastered)
       : activeTab === 'monsters' && rarityFilter !== 'all'
       ? tabItems.filter((e) => getCodexRarity(e) === rarityFilter)
+      : activeTab === 'weapons' && rarityFilter !== 'all'
+      ? tabItems.filter((e) => getEntryWeaponStyle(e) === rarityFilter)
       : tabItems;
   const effectiveSort = sortBy === 'kills' && activeTab !== 'monsters' ? 'default' : sortBy;
   const items = [...filteredItems];
@@ -206,6 +220,18 @@ export function renderCodexModal({
               const countNum =
                 f.id === 'mastered' ? tabItems.filter(isMastered).length : bucket.filter(isSeen).length;
               return `<button type="button" class="codex-filter-pill ${f.id === rarityFilter ? 'active' : ''} rarity-${f.id}" data-codex-rarity="${f.id}"><span>${f.label}</span> <span class="codex-pill-count">${countNum}/${bucket.length}</span></button>`;
+            })
+            .join('')}
+        </div>
+      `
+      : activeTab === 'weapons'
+      ? `
+        <div class="codex-filter-row is-weapon-styles">
+          ${[{ id: 'all', short: 'All' }, ...WEAPON_STYLES]
+            .map((s) => {
+              const bucket = s.id === 'all' ? tabItems : tabItems.filter((e) => getEntryWeaponStyle(e) === s.id);
+              const countNum = bucket.filter(isSeen).length;
+              return `<button type="button" class="codex-filter-pill ${s.id === rarityFilter ? 'active' : ''}" data-codex-rarity="${s.id}"><span>${esc(s.short)}</span> <span class="codex-pill-count">${countNum}/${bucket.length}</span></button>`;
             })
             .join('')}
         </div>

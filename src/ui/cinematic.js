@@ -242,6 +242,7 @@ export function playBossDefeatCinematic({
   chosenLine = '',
   defeatReply = 'Well fought…',
   artSrc = '',
+  unmaskPortraitSrc = '',
   accent = '#eab95c',
   continueLabel = 'Continue ›',
   onFinish,
@@ -251,28 +252,40 @@ export function playBossDefeatCinematic({
 
   const overlay = document.createElement('div');
   overlay.id = 'boss-cinematic-overlay';
-  overlay.className = 'boss-cine-overlay is-defeat';
+  overlay.className = `boss-cine-overlay is-defeat${unmaskPortraitSrc ? ' is-unmask-reveal' : ''}`;
   overlay.style.setProperty('--boss-accent', accent || '#eab95c');
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
   overlay.setAttribute('aria-label', `${bossName} Vanquished`);
 
   const safeUrl = String(artSrc || '').replaceAll('"', '%22').replaceAll("'", '%27');
+  const safePortraitUrl = String(unmaskPortraitSrc || '').replaceAll('"', '%22').replaceAll("'", '%27');
   const speaker = (playerName || '').trim() || 'Knave';
+
+  const artContentHtml = safePortraitUrl
+    ? `<div
+         class="boss-cine-art unmask-face-art"
+         role="img"
+         aria-label="Your own unmasked face"
+         style="background-image:url('${safePortraitUrl}')"
+       ></div>
+       <div class="unmask-mask-half is-left" style="background-image:url('${safeUrl}')" aria-hidden="true"></div>
+       <div class="unmask-mask-half is-right" style="background-image:url('${safeUrl}')" aria-hidden="true"></div>`
+    : `<div
+         class="boss-cine-art"
+         role="img"
+         aria-label="${esc(bossName)}"
+         style="background-image:url('${safeUrl}')"
+       ></div>`;
 
   overlay.innerHTML = `
     <div class="boss-cine-bar boss-cine-bar-top" aria-hidden="true"></div>
     <div class="boss-cine-stage">
       <div class="boss-cine-art-wrap is-defeat-art">
-        <div
-          class="boss-cine-art"
-          role="img"
-          aria-label="${esc(bossName)}"
-          style="background-image:url('${safeUrl}')"
-        ></div>
+        ${artContentHtml}
         <div class="boss-cine-vignette" aria-hidden="true"></div>
         <div class="boss-cine-art-overlay">
-          <div class="boss-cine-kicker">${iconSvg('trophy', 'inline-ico')} BOSS VANQUISHED</div>
+          <div class="boss-cine-kicker">${iconSvg('trophy', 'inline-ico')} ${safePortraitUrl ? 'THE MASK SHATTERS — YOUR OWN FACE' : 'BOSS VANQUISHED'}</div>
           <h2 class="boss-cine-name">${esc(bossName)}</h2>
           <div class="boss-cine-title">${esc(bossTitle)}</div>
         </div>

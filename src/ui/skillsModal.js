@@ -159,8 +159,12 @@ export function buildKnaveSkillTreeHtml({
         aria-label="${esc(sk.name)}"
         title="${esc(sk.name)}"
       >
-        <span class="st-node-orb">
-          ${iconSvg(sk.icon || 'sparkle', 'st-node-ico')}
+        <span class="st-node-orb ${sk.badge ? 'has-badge-art' : ''}">
+          ${
+            sk.badge
+              ? `<img class="st-node-badge-img" src="./${esc(sk.badge)}" alt="" loading="lazy" />`
+              : iconSvg(sk.icon || 'sparkle', 'st-node-ico')
+          }
           ${isEquipped ? '<span class="st-node-eq" aria-hidden="true">✓</span>' : ''}
           ${!isUnlocked ? `<span class="st-node-cost">${sk.cost}</span>` : ''}
         </span>

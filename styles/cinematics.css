@@ -598,3 +598,39 @@
   box-shadow: 0 0 0 2px rgba(243, 201, 105, 0.25), 0 4px 12px rgba(0, 0, 0, 0.45);
   transform: translateY(-1px);
 }
+
+
+/* Dynamic Obsidian Throne Unmasking Reveal (shattered crimson mask halves parting over player's chosen Knave Portrait) */
+.boss-cine-overlay.is-unmask-reveal .unmask-face-art {
+  background-position: center 18%;
+  background-size: cover;
+  filter: brightness(0.95) contrast(1.08);
+}
+
+.unmask-mask-half {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 22%;
+  pointer-events: none;
+  z-index: 2;
+  transition: transform 1.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 1.1s ease;
+}
+
+.unmask-mask-half.is-left {
+  clip-path: polygon(0 0, 52% 0, 46% 52%, 51% 100%, 0 100%);
+}
+
+.unmask-mask-half.is-right {
+  clip-path: polygon(52% 0, 100% 0, 100% 100%, 51% 100%, 46% 52%);
+}
+
+.boss-cine-overlay.is-unmask-reveal.open .unmask-mask-half.is-left {
+  transform: translateX(-56%) rotate(-7deg);
+  opacity: 0.22;
+}
+
+.boss-cine-overlay.is-unmask-reveal.open .unmask-mask-half.is-right {
+  transform: translateX(56%) rotate(7deg);
+  opacity: 0.22;
+}

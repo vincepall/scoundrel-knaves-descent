@@ -431,8 +431,8 @@ test('18 daily pacts, sunday class showcase, and rotating weekly bounties work a
   assert.ok(newlyBoss.some((c) => c.id === 'c-first-mastery'));
 });
 
-test('all 11 boss passives, weapon combo chains, draw pile breakdown, and streak shields work accurately', () => {
-  assert.equal(Object.keys(BOSS_PASSIVES).length, 11);
+test('all 18 boss passives, weapon combo chains, draw pile breakdown, and streak shields work accurately', () => {
+  assert.equal(Object.keys(BOSS_PASSIVES).length, 18);
 
   // Boss passives: Drowned Warden blocks Flee; Ignis adds +2 barehanded dmg; Star-Eater buffs other monsters +1
   const wardenRun = createNewRun('sunken-reliquary', 'WARDEN1');
@@ -814,4 +814,34 @@ test('deterministic anti-clump shuffle prevents dead openings and >6 monster str
     [...r1.room, ...r1.deck].map((c) => c?.id),
     [...r2.room, ...r2.deck].map((c) => c?.id)
   );
+});
+
+
+test('weapon styles filter starter/deck/shrine weapons & Chapter 3 Burned Court dungeons are intact', async () => {
+  const { isChapter3Unlocked, DUNGEONS } = await import('../src/data/catalog.js');
+  const { CODEX_ENTRIES } = await import('../src/data/codexLore.js');
+  const { getBossPassive } = await import('../src/data/endgame.js');
+
+  // Bows-only roleplay run: starter weapon, deck weapons, and shrine-forged weapon are ALL bows!
+  const bowRun = createNewRun('whispering-crypt', 'BOWS1', { enabledWeaponStyles: ['bows'] });
+  assert.equal(bowRun.weapon.card.weaponStyle, 'bows');
+  const deckWeapons = [...bowRun.room.filter(Boolean), ...bowRun.deck].filter((c) => c.type === 'weapon');
+  assert.ok(deckWeapons.length >= 8);
+  for (const w of deckWeapons) {
+    assert.equal(w.weaponStyle, 'bows', `Expected bow weapon, got ${w.customWeaponName} (${w.weaponStyle})`);
+  }
+
+  // Chapter 3: The Burned Court (7 dungeons, unlocked after Dealer of Fates, all with boss passives)
+  assert.equal(isChapter3Unlocked({ bossesDefeated: [] }), false);
+  assert.equal(isChapter3Unlocked({ bossesDefeated: ['dealer-of-fates'] }), true);
+  const ch3 = DUNGEONS.filter((d) => d.chapter === 3);
+  assert.equal(ch3.length, 7);
+  for (const d of ch3) {
+    assert.ok(d.musicTrack, `Ch3 dungeon ${d.id} missing musicTrack`);
+    assert.ok(getBossPassive(d.boss.id), `Ch3 boss ${d.boss.id} missing boss passive`);
+  }
+
+  // Places Codex tab populated
+  const places = CODEX_ENTRIES.filter((e) => e.category === 'places');
+  assert.ok(places.length >= 12);
 });

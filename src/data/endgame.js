@@ -687,6 +687,45 @@ export const BOSS_PASSIVES = {
     otherMonsterBonus: 1,
     noFlee: true,
   },
+  // Chapter 3: The Burned Court Boss Passives
+  'masked-diviner': {
+    name: 'Curtain Call',
+    summary: 'Cannot Flee while The Masked Diviner holds the stage.',
+    noFlee: true,
+  },
+  'lord-bullion': {
+    name: 'Molten Tax',
+    summary: 'Weapons degrade 1 extra MAX after each kill in his room.',
+    extraMaxDecay: 1,
+  },
+  'glass-sovereign': {
+    name: 'Shattered Reflection',
+    summary: 'Other monsters in his room gain +1 Power.',
+    otherMonsterBonus: 1,
+  },
+  'primal-warden': {
+    name: 'Iron Cage',
+    summary: 'Barehanded attacks against The Primal Warden take +2 extra damage.',
+    barehandedBonusDmg: 2,
+  },
+  'lady-briar-rose': {
+    name: 'Crimson Thorns',
+    summary: 'Potions heal -2 less HP while Lady Briar-Rose is in the room.',
+    potionDelta: -2,
+  },
+  'arch-cantor-ash': {
+    name: 'Dirge of Cinders',
+    summary: 'Other monsters gain +1 Power & Potions heal -1 less HP.',
+    otherMonsterBonus: 1,
+    potionDelta: -1,
+  },
+  'grand-croupier': {
+    name: 'Final Wager',
+    summary: 'Cannot Flee, other monsters gain +1 Power & weapons degrade 1 extra MAX.',
+    noFlee: true,
+    otherMonsterBonus: 1,
+    extraMaxDecay: 1,
+  },
 };
 
 export function getBossPassive(bossId) {

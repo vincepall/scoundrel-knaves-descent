@@ -1864,8 +1864,8 @@ export function renderVesperModal({
   bodyEl.innerHTML = `
     <div class="vesper-modal">
       <div class="vesper-hero">
-        <div class="vesper-portrait" role="img" aria-label="Vesper, Keeper of the Ledger">
-          ${iconSvg('book', 'vesper-crest-ico')}
+        <div class="vesper-portrait has-photo" role="img" aria-label="Vesper, Keeper of the Ledger">
+          <img class="vesper-portrait-img" src="./assets/art/vesper-portrait.webp" alt="Vesper the Scribe" />
         </div>
         <div class="vesper-header-meta">
           <span class="vesper-kicker">CROSSROADS KEEPER OF THE LEDGER</span>
@@ -2155,17 +2155,25 @@ export function renderBoonVaultModal({
 const DUNGEON_BANNER_ART = {
   'tutorial-grounds': './assets/art/bg-torchlit-vault.webp',
   'whispering-crypt': './assets/art/story-scene-0.webp',
-  'sunken-catacombs': './assets/art/bg-catacomb-moss.webp',
-  'ash-foundry': './assets/art/bg-ember-crypt.webp',
-  'thorned-belfry': './assets/art/boss-warden.webp',
+  'sunken-catacombs': './assets/art/bg-sunken-abyss.webp',
+  'ash-foundry': './assets/art/bg-molten-forge.webp',
+  'thorned-belfry': './assets/art/bg-emerald-overgrowth.webp',
   'shattered-spire': './assets/art/bg-astral-void.webp',
-  'obsidian-throne': './assets/art/bg-crimson-velvet.webp',
+  'obsidian-throne': './assets/art/bg-bloodmoon-cathedral.webp',
   'infinite-abyss': './assets/art/bg-starry-night.webp',
   'gate-of-oaths': './assets/art/story-ch2-0.webp',
   'hollowed-causeway': './assets/art/story-ch2-1.webp',
   'bell-reliquary': './assets/art/boss-seraph.webp',
   'ashen-ossuary': './assets/art/boss-soulsmith.webp',
   'eclipse-citadel': './assets/art/story-ch2-2.webp',
+  'citadel-first-deal': './assets/art/story-ch2-2.webp',
+  'gilded-opera': './assets/art/bg-velvet-tavern.webp',
+  'ashen-mint': './assets/art/bg-molten-forge.webp',
+  'hall-of-mirrors': './assets/art/bg-astral-void.webp',
+  'amber-menagerie': './assets/art/bg-sunscorched-sands.webp',
+  'sanguine-conservatory': './assets/art/bg-emerald-overgrowth.webp',
+  'cinder-cathedral': './assets/art/bg-bloodmoon-cathedral.webp',
+  'croupier-table': './assets/art/boss-dealer.webp',
 };
 
 export function renderDungeonEntryModal({

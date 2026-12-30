@@ -6,6 +6,7 @@ import {
   isUnlocked,
   getUnlockProgressText,
   isChapter2Unlocked,
+  isChapter3Unlocked,
   getActiveLoreRelics,
 } from '../data/catalog.js';
 import { STORY_SEALS, CHAPTER2_RELICS } from '../data/storyLore.js';
@@ -21,18 +22,18 @@ import { hasVesperNews } from '../data/bossDialogues.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
 
-function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked }) {
+function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked, ch3Unlocked }) {
   const chapterDungeons = DUNGEONS.filter((d) => (d.chapter || 1) === chapterNum);
   const byId = new Map(chapterDungeons.map((d) => [d.id, d]));
 
-  // Also include standalone Unbound Rift on Chapter 2 in the top-right corner!
+  // Also include standalone Unbound Rift on Chapter 2 & Chapter 3 in the top-right corner!
   const renderDungeons =
-    chapterNum === 2
+    chapterNum >= 2
       ? [
           ...chapterDungeons,
           ...DUNGEONS.filter((d) => d.id === 'infinite-abyss').map((d) => ({
             ...d,
-            mapPos: { x: 84, y: 20 },
+            mapPos: { x: 84, y: 18 },
           })),
         ]
       : chapterDungeons;
@@ -122,7 +123,12 @@ function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeated
     })
     .join('');
 
-  const bgSrc = chapterNum === 2 ? './assets/art/map-chapter2.webp' : './assets/art/map-realm.webp';
+  const bgSrc =
+    chapterNum === 3
+      ? './assets/art/bg-molten-forge.webp'
+      : chapterNum === 2
+      ? './assets/art/map-chapter2.webp'
+      : './assets/art/map-realm.webp';
 
   let chapterNavHtml = '';
   if (chapterNum === 1) {
@@ -137,10 +143,32 @@ function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeated
            ${iconSvg('lock', 'inline-ico')}
            <span>Chapter 2 · Locked</span>
          </div>`;
+  } else if (chapterNum === 2) {
+    const ch3Nav = ch3Unlocked
+      ? `<button type="button" class="map-travel-arrow is-up" data-switch-chapter="3" aria-label="Travel North to Chapter 3: The Burned Court" title="Travel North to Chapter 3">
+           <svg viewBox="0 0 40 36" aria-hidden="true">
+             <path d="M8 21 L20 9 L32 21" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+             <path d="M12 29 L20 21 L28 29" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+           </svg>
+         </button>`
+      : `<div class="chapter-locked-pill" title="Defeat The Dealer of Fates in Citadel of the First Deal to unlock Chapter 3">
+           ${iconSvg('lock', 'inline-ico')}
+           <span>Chapter 3 · Locked</span>
+         </div>`;
+    chapterNavHtml = `
+      ${ch3Nav}
+      <div class="chapter-title-pill" style="top:auto; bottom:54px;">Chapter 2 · The Eclipse Road</div>
+      <button type="button" class="map-travel-arrow is-down" data-switch-chapter="1" aria-label="Travel South to Chapter 1" title="Travel South to Chapter 1">
+        <svg viewBox="0 0 40 36" aria-hidden="true">
+          <path d="M12 7 L20 15 L28 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+          <path d="M8 15 L20 27 L32 15" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    `;
   } else {
     chapterNavHtml = `
-      <div class="chapter-title-pill">Chapter 2 · The Eclipse Road</div>
-      <button type="button" class="map-travel-arrow is-down" data-switch-chapter="1" aria-label="Travel South to Chapter 1" title="Travel South to Chapter 1">
+      <div class="chapter-title-pill">Chapter 3 · The Burned Court</div>
+      <button type="button" class="map-travel-arrow is-down" data-switch-chapter="2" aria-label="Travel South to Chapter 2" title="Travel South to Chapter 2">
         <svg viewBox="0 0 40 36" aria-hidden="true">
           <path d="M12 7 L20 15 L28 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
           <path d="M8 15 L20 27 L32 15" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -188,7 +216,8 @@ export function renderMapView({
   const clearedSet = new Set(profile.clearedDungeonIds || []);
   const defeatedBossSet = new Set(profile.bossesDefeated || []);
   const ch2Unlocked = isChapter2Unlocked(profile);
-  const currentChapter = activeChapter === 2 && ch2Unlocked ? 2 : 1;
+  const ch3Unlocked = isChapter3Unlocked(profile);
+  const currentChapter = activeChapter === 3 && ch3Unlocked ? 3 : activeChapter === 2 && ch2Unlocked ? 2 : 1;
   const sealsReclaimed = STORY_SEALS.filter((s) => defeatedBossSet.has(s.bossId)).length;
   const relicsClaimed = CHAPTER2_RELICS.filter((r) => defeatedBossSet.has(r.bossId)).length;
   const relics = getActiveLoreRelics(profile);
@@ -316,8 +345,9 @@ export function renderMapView({
       ? `<div class="detail-chips-row">${chips.join('')}</div>`
       : '';
 
-  const layerCh2 = buildChapterLayer(2, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked });
-  const layerCh1 = buildChapterLayer(1, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked });
+  const layerCh3 = buildChapterLayer(3, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked, ch3Unlocked });
+  const layerCh2 = buildChapterLayer(2, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked, ch3Unlocked });
+  const layerCh1 = buildChapterLayer(1, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked, ch3Unlocked });
 
   const vesperHasNews = hasVesperNews(profile);
   const vesperBtnHtml = `
@@ -336,7 +366,8 @@ export function renderMapView({
 
   container.innerHTML = `
     <div class="map-canvas-wrap map-canvas-full">
-      <div class="map-slider-track ${currentChapter === 2 ? 'is-ch2' : 'is-ch1'}">
+      <div class="map-slider-track is-ch${currentChapter}">
+        ${layerCh3}
         ${layerCh2}
         ${layerCh1}
       </div>
@@ -375,8 +406,8 @@ export function renderMapView({
       const nextCh = Number(btn.dataset.switchChapter);
       const track = container.querySelector('.map-slider-track');
       if (track) {
-        track.classList.toggle('is-ch2', nextCh === 2);
-        track.classList.toggle('is-ch1', nextCh !== 2);
+        track.classList.remove('is-ch1', 'is-ch2', 'is-ch3');
+        track.classList.add(`is-ch${nextCh}`);
       }
       if (onSwitchChapter) {
         setTimeout(() => onSwitchChapter(nextCh), 420);

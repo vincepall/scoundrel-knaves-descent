@@ -8,6 +8,7 @@ import {
   isUnlocked,
   isSoundtrackUnlocked,
   isChapter2Unlocked,
+  isChapter3Unlocked,
   getActiveLoreRelics,
 } from './data/catalog.js';
 import { CODEX_ENTRIES, getCodexRarity } from './data/codexLore.js';
@@ -51,6 +52,11 @@ import {
   isSkillsUnlocked,
   isDailyUnlocked,
 } from './data/skills.js';
+import {
+  WEAPON_STYLES,
+  ALL_WEAPON_STYLE_IDS,
+  normalizeEnabledWeaponStyles,
+} from './data/weaponStyles.js';
 import { buildKnaveSkillTreeHtml, wireKnaveSkillTreeEvents } from './ui/skillsModal.js';
 import {
   createNewRun,
@@ -150,7 +156,11 @@ import { esc } from './ui/domUtils.js';
 
 const initialProfile = loadProfile();
 const initialChapter =
-  initialProfile.lastMapChapter === 2 && isChapter2Unlocked(initialProfile) ? 2 : 1;
+  initialProfile.lastMapChapter === 3 && isChapter3Unlocked(initialProfile)
+    ? 3
+    : initialProfile.lastMapChapter === 2 && isChapter2Unlocked(initialProfile)
+    ? 2
+    : 1;
 const savedMapDungeon = initialProfile.lastMapDungeonId ? getDungeonById(initialProfile.lastMapDungeonId) : null;
 const initialDungeonId =
   savedMapDungeon && (savedMapDungeon.chapter || 1) === initialChapter
@@ -299,7 +309,9 @@ function setView(viewName) {
 
 function renderCurrentView() {
   if (appState.view === 'map') {
-    if (appState.activeChapter === 2 && !isChapter2Unlocked(appState.profile)) {
+    if (appState.activeChapter === 3 && !isChapter3Unlocked(appState.profile)) {
+      appState.activeChapter = isChapter2Unlocked(appState.profile) ? 2 : 1;
+    } else if (appState.activeChapter === 2 && !isChapter2Unlocked(appState.profile)) {
       appState.activeChapter = 1;
     }
     renderMapView({
@@ -320,8 +332,18 @@ function renderCurrentView() {
         openDungeonEntryModal(id);
       },
       onSwitchChapter: (ch) => {
-        appState.activeChapter = ch === 2 && isChapter2Unlocked(appState.profile) ? 2 : 1;
-        appState.selectedDungeonId = appState.activeChapter === 2 ? 'gate-of-oaths' : 'whispering-crypt';
+        appState.activeChapter =
+          ch === 3 && isChapter3Unlocked(appState.profile)
+            ? 3
+            : ch === 2 && isChapter2Unlocked(appState.profile)
+            ? 2
+            : 1;
+        appState.selectedDungeonId =
+          appState.activeChapter === 3
+            ? 'gilded-opera'
+            : appState.activeChapter === 2
+            ? 'gate-of-oaths'
+            : 'whispering-crypt';
         appState.profile.lastMapChapter = appState.activeChapter;
         appState.profile.lastMapDungeonId = appState.selectedDungeonId;
         saveProfile(appState.profile);
@@ -423,6 +445,7 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
     relics: getActiveLoreRelics(appState.profile),
     archetypeId: 'scoundrel',
     activeSkills,
+    enabledWeaponStyles: appState.profile.enabledWeaponStyles,
     hardcoreRun: appState.profile.allowUndo === false,
     dailyDeal: extraOptions.dailyDeal || null,
     boonPool: getUnlockedBoonIds(appState.profile),
@@ -1244,6 +1267,8 @@ function triggerBossDefeatCinematic(bossCard, run, onDone) {
 
   appState.cinematicActive = true;
   syncFxPause();
+  const isUnmaskBoss = bossCard.bossId === 'crimson-scoundrel';
+  const unmaskPortraitSrc = isUnmaskBoss ? `./${getKnavePortrait(appState.profile.selectedPortrait).src}` : '';
   playBossDefeatCinematic({
     bossName: bossCard.bossName || 'Dungeon Boss',
     bossTitle: title,
@@ -1251,6 +1276,7 @@ function triggerBossDefeatCinematic(bossCard, run, onDone) {
     chosenLine,
     defeatReply,
     artSrc,
+    unmaskPortraitSrc,
     accent,
     continueLabel: run.status === 'won' ? 'Claim Victory ›' : 'Continue Descent ›',
     onFinish: () => {
@@ -2224,6 +2250,14 @@ function renderPopupMenu() {
         <span>Name &amp; Portrait</span>
         <span class="menu-pill is-gold">${esc((appState.profile.playerName || '').trim() || 'Knave')}</span>
       </button>
+      <button type="button" class="popup-item" data-menu="weapon-styles">
+        ${iconSvg('sword', 'menu-ico')}
+        <span>Weapon Styles</span>
+        <span class="menu-pill is-gold">${(() => {
+          const cnt = normalizeEnabledWeaponStyles(appState.profile.enabledWeaponStyles).length;
+          return cnt >= ALL_WEAPON_STYLE_IDS.length ? 'All 7' : `${cnt}/7`;
+        })()}</span>
+      </button>
       <button type="button" class="popup-item" data-menu="backup">
         ${iconSvg('save', 'menu-ico')}
         <span>Backup &amp; Transfer</span>
@@ -2286,17 +2320,32 @@ function renderPopupMenu() {
         }
         playSfx('card', appState.profile.soundEnabled);
         renderPopupMenu();
+        if (appState.skillPopoverOpen) {
+          requestAnimationFrame(() => {
+            dom.popupMenu.querySelector('.st-orb-popover')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          });
+        }
       },
       onSwitchBranch: (skillId) => {
         appState.selectedSkillId = skillId;
         appState.skillPopoverOpen = false;
         playSfx('card', appState.profile.soundEnabled);
         renderPopupMenu();
+        if (appState.skillPopoverOpen) {
+          requestAnimationFrame(() => {
+            dom.popupMenu.querySelector('.st-orb-popover')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          });
+        }
       },
       onClosePopover: () => {
         appState.skillPopoverOpen = false;
         playSfx('card', appState.profile.soundEnabled);
         renderPopupMenu();
+        if (appState.skillPopoverOpen) {
+          requestAnimationFrame(() => {
+            dom.popupMenu.querySelector('.st-orb-popover')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          });
+        }
       },
       onUnlockSkill: (skillId) => {
         const check = canUnlockSkill(skillId, appState.profile);
@@ -2485,6 +2534,11 @@ function renderPopupMenu() {
             ? 'Boss Entrance Cinematics enabled'
             : 'Boss Entrance set to compact banner only'
         );
+        return;
+      }
+      if (action === 'weapon-styles') {
+        setMenuOpen(false);
+        openWeaponStylesModal();
         return;
       }
       if (action === 'visual-mode') {
@@ -3509,6 +3563,66 @@ function openEndlessBoardModal() {
   };
 
   openModal('endless-board', 'Endless Leaderboard', render);
+}
+
+function openWeaponStylesModal() {
+  const render = () => {
+    const enabled = new Set(normalizeEnabledWeaponStyles(appState.profile.enabledWeaponStyles));
+    const allOn = enabled.size >= ALL_WEAPON_STYLE_IDS.length;
+    const rowsHtml = WEAPON_STYLES.map((st) => {
+      const checked = enabled.has(st.id);
+      return `
+        <button type="button" class="wstyle-row ${checked ? 'is-on' : ''}" data-toggle-wstyle="${esc(st.id)}">
+          <span class="wstyle-check" aria-hidden="true">${checked ? '✓' : ''}</span>
+          <span class="wstyle-body">
+            <strong>${esc(st.name)}</strong>
+            <small>${esc(st.desc)}</small>
+          </span>
+        </button>
+      `;
+    }).join('');
+
+    dom.modalBody.innerHTML = `
+      <div class="wstyle-modal-wrap">
+        <p class="modal-lead">Choose which weapon classes appear in your descents (including Starter &amp; Shrine weapons) and tailor your Journal combat prose. Pure roleplay — stats stay 100% balanced.</p>
+        <div class="wstyle-list">${rowsHtml}</div>
+        <div class="wstyle-foot">
+          <button type="button" class="metal-btn" id="btnEnableAllWstyles" ${allOn ? 'disabled' : ''}>Enable All 7</button>
+          <button type="button" class="primary-btn" id="btnDoneWstyles">Done</button>
+        </div>
+      </div>
+    `;
+
+    dom.modalBody.querySelectorAll('[data-toggle-wstyle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.toggleWstyle;
+        const cur = new Set(normalizeEnabledWeaponStyles(appState.profile.enabledWeaponStyles));
+        if (cur.has(id)) {
+          if (cur.size <= 1) {
+            showToast('Keep at least 1 weapon style enabled.');
+            return;
+          }
+          cur.delete(id);
+        } else {
+          cur.add(id);
+        }
+        appState.profile.enabledWeaponStyles = Array.from(cur);
+        saveProfile(appState.profile);
+        playSfx('card', appState.profile.soundEnabled);
+        render();
+      });
+    });
+
+    dom.modalBody.querySelector('#btnEnableAllWstyles')?.addEventListener('click', () => {
+      appState.profile.enabledWeaponStyles = [...ALL_WEAPON_STYLE_IDS];
+      saveProfile(appState.profile);
+      playSfx('unlock', appState.profile.soundEnabled);
+      render();
+    });
+
+    dom.modalBody.querySelector('#btnDoneWstyles')?.addEventListener('click', () => closeModal());
+  };
+  openModal('weapon-styles', 'Weapon Styles', render);
 }
 
 function openDungeonEntryModal(dungeonId) {

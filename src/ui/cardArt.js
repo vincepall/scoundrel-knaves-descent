@@ -1,4 +1,9 @@
 // Flexible Tier-Pool Nano Banana Art Library (Zero-Duplicate Swappable Artwork Per Run!)
+import {
+  NEW_STYLE_WEAPONS,
+  classifyWeaponStyle,
+  normalizeEnabledWeaponStyles,
+} from '../data/weaponStyles.js';
 
 export function getSuitSvg(suit, className = 'suit-svg') {
   switch (suit) {
@@ -251,17 +256,72 @@ function pickFromPool(pool, artVariant, fallbackSeed = 0) {
   return pool[idx % pool.length];
 }
 
+function getAllWeaponCatalog() {
+  const seen = new Set();
+  const list = [];
+  const pushItem = (name, file, tierHint = 'any') => {
+    if (!file || seen.has(file)) return;
+    seen.add(file);
+    list.push({ name, file, style: classifyWeaponStyle(file, name), tierHint });
+  };
+  for (const w of WEAPON_TIER_POOLS.low) pushItem(w.name, w.file, 'low');
+  for (const w of WEAPON_TIER_POOLS.high) pushItem(w.name, w.file, 'high');
+  for (const w of RIFT_ALL_BIOME_WEAPONS) pushItem(w.name, w.file, 'any');
+  for (const w of NEW_STYLE_WEAPONS) {
+    if (!seen.has(w.file)) {
+      seen.add(w.file);
+      list.push({
+        name: w.name,
+        file: w.file,
+        style: w.style,
+        minRank: w.minRank,
+        maxRank: w.maxRank,
+        tierHint: w.maxRank <= 6 ? 'low' : w.minRank >= 6 ? 'high' : 'any',
+      });
+    }
+  }
+  return list;
+}
+
+const ALL_WEAPONS_CATALOG = getAllWeaponCatalog();
+
+export function pickStyledWeaponForRank(rankValue = 5, enabledStyles = null, variantIdx = 0) {
+  const allowed = new Set(normalizeEnabledWeaponStyles(enabledStyles));
+  const matching = ALL_WEAPONS_CATALOG.filter((w) => allowed.has(w.style));
+  const pool = matching.length > 0 ? matching : ALL_WEAPONS_CATALOG;
+  const tierMatched = pool.filter((w) => {
+    if (typeof w.minRank === 'number' && typeof w.maxRank === 'number') {
+      return rankValue >= w.minRank && rankValue <= w.maxRank;
+    }
+    if (rankValue <= 5) return w.tierHint !== 'high';
+    return w.tierHint !== 'low';
+  });
+  const finalPool = tierMatched.length > 0 ? tierMatched : pool;
+  const idx = Math.abs(Math.floor(Number(variantIdx) || 0)) % finalPool.length;
+  return finalPool[idx];
+}
+
+export function getWeaponCardStyle(card) {
+  if (!card || card.type !== 'weapon') return '1h-melee';
+  if (card.weaponStyle) return card.weaponStyle;
+  const entry = resolveCardEntry(card);
+  return classifyWeaponStyle(entry.file, entry.name);
+}
+
 function resolveCardEntry(card) {
   if (card.type === 'shrine') {
     return { name: 'Sanctuary Shrine', file: 'shrine-0.webp' };
   }
+  if (card.type === 'weapon' && card.customWeaponFile && card.customWeaponName) {
+    return { name: card.customWeaponName, file: card.customWeaponFile };
+  }
   if (card.isBoss) {
     let file = 'boss-scoundrel.webp';
-    if (card.bossArtKey === 'boss-desert') file = 'biome-desert-m1.webp';
+    if (card.bossArtKey === 'boss-desert') file = 'boss-desert.webp';
     else if (card.bossArtKey === 'boss-warden') file = 'boss-warden.webp';
-    else if (card.bossArtKey === 'boss-briar') file = 'biome-verdant-m2.webp';
-    else if (card.bossArtKey === 'boss-ignis') file = 'biome-foundry-m1.webp';
-    else if (card.bossArtKey === 'boss-astral') file = 'biome-astral-m2.webp';
+    else if (card.bossArtKey === 'boss-briar') file = 'boss-briar.webp';
+    else if (card.bossArtKey === 'boss-ignis') file = 'boss-ignis.webp';
+    else if (card.bossArtKey === 'boss-astral') file = 'boss-astral.webp';
     else if (card.bossArtKey === 'boss-oathbreaker') file = 'boss-oathbreaker.webp';
     else if (card.bossArtKey === 'boss-malakor') file = 'boss-malakor.webp';
     else if (card.bossArtKey === 'boss-seraph') file = 'boss-seraph.webp';

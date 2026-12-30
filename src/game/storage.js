@@ -1,3 +1,5 @@
+import { ALL_WEAPON_STYLE_IDS, normalizeEnabledWeaponStyles } from '../data/weaponStyles.js';
+
 // Browser Storage Manager: Last Played Auto-Save, 3 Manual Save Slots, and Global Profile/Unlocks
 
 const STORAGE_KEYS = {
@@ -23,6 +25,7 @@ export function getDefaultProfile() {
     xp: 0,
     unlockedSkills: [],
     equippedSkills: [],
+    enabledWeaponStyles: [...ALL_WEAPON_STYLE_IDS],
     selectedPortrait: 'crimson-knave',
     unlockedBoons: [],
     vaultUpgrades: [],
@@ -116,6 +119,7 @@ export function loadProfile() {
     xp: migratedXp,
     unlockedSkills: Array.isArray(stored.unlockedSkills) ? stored.unlockedSkills : [],
     equippedSkills: Array.isArray(stored.equippedSkills) ? stored.equippedSkills : [],
+    enabledWeaponStyles: normalizeEnabledWeaponStyles(stored.enabledWeaponStyles),
     selectedPortrait: typeof stored.selectedPortrait === 'string' ? stored.selectedPortrait : 'crimson-knave',
     clearedDungeonIds: Array.isArray(stored.clearedDungeonIds) ? stored.clearedDungeonIds : [],
     bossesDefeated: Array.isArray(stored.bossesDefeated) ? stored.bossesDefeated : [],

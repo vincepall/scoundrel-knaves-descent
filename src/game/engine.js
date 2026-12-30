@@ -3,11 +3,21 @@ import { getDungeonById, getEndlessDifficulty } from '../data/catalog.js';
 import { getBossPassive, getWeaponChainBonus } from '../data/endgame.js';
 import { getBoonById, getStarterBoonIds, MAX_ACTIVE_BOONS } from '../data/boons.js';
 import { isMulticlassSkills } from '../data/skills.js';
+import {
+  normalizeEnabledWeaponStyles,
+  getWeaponStyleEquipLine,
+  getWeaponStyleCombatLine,
+} from '../data/weaponStyles.js';
 
 export { MAX_ACTIVE_BOONS };
 
 export const MAX_HP = 20;
-import { TIER_POOL_SIZES, getCardFlavorName } from '../ui/cardArt.js';
+import {
+  TIER_POOL_SIZES,
+  getCardFlavorName,
+  pickStyledWeaponForRank,
+  getWeaponCardStyle,
+} from '../ui/cardArt.js';
 
 export const SUITS = ['spades', 'clubs', 'diamonds', 'hearts'];
 
@@ -604,8 +614,19 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     typeof dailyMod?.overrideBossPower === 'number'
       ? dailyMod.overrideBossPower
       : baseBossVal + (dailyMod?.bossPowerBonus || 0);
+  const enabledWeaponStyles = normalizeEnabledWeaponStyles(options.enabledWeaponStyles);
   const dailyFaceBonus = dailyMod?.faceCardBonus || 0;
   let deck = createStandardDeck(runBoss, rng, runBiome, bossValue, 1, '', dailyFaceBonus);
+  deck.forEach((c, idx) => {
+    if (c && c.type === 'weapon') {
+      const pick = pickStyledWeaponForRank(c.value, enabledWeaponStyles, (c.artVariant || 0) + idx);
+      if (pick) {
+        c.customWeaponFile = pick.file;
+        c.customWeaponName = pick.name;
+        c.weaponStyle = pick.style;
+      }
+    }
+  });
 
   if (runBoss) {
     const bossIdx = deck.findIndex((c) => c.isBoss);
@@ -673,6 +694,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
   const initBloodBonus = hasInitSkill('bloodforged-edge') ? (initMulti ? 1 : 2) : 0;
   const initTemperedBonus = hasInitSkill('tempered-steel') && !initMulti ? 1 : 0;
   const starterAtk = baseStarterTotal > 0 ? baseStarterTotal + initBloodBonus + initTemperedBonus : 0;
+  const starterPick = starterAtk > 0 ? pickStyledWeaponForRank(starterAtk, enabledWeaponStyles, 0) : null;
   const starterWeapon =
     starterAtk > 0
       ? {
@@ -686,6 +708,9 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
             biome: dungeon.biome || null,
             artVariant: 0,
             isBoss: false,
+            customWeaponFile: starterPick?.file || null,
+            customWeaponName: starterPick?.name || null,
+            weaponStyle: starterPick?.style || '1h-melee',
           },
           slain: [],
         }
@@ -705,6 +730,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     puristMode,
     archetypeId,
     activeSkills,
+    enabledWeaponStyles,
     dailyFeaturedSkill: options.dailyDeal?.featuredSkillId || null,
     overhealShield: 0,
     barehandedThisRoom: 0,
@@ -1197,17 +1223,14 @@ export function resolveCard(state, cardId, options = {}) {
       next.weaponChain = 0;
       next.weaponsEquipped = (next.weaponsEquipped || 0) + 1;
       next.maxWeaponEquipped = Math.max(next.maxWeaponEquipped || 0, equippedCard.value || 0);
-      const wepLabel = getCardFlavorName(card);
+      const wepLabel = getCardFlavorName(equippedCard);
       const wepTag = `${wepLabel} (${equippedCard.value}♦)`;
-      const wepLine = pickAdventureLine(
-        [
-          `Claimed ${wepTag} from the stone—balanced, cold, and ready for blood.`,
-          `Took up ${wepTag}, testing its edge in the dim torchlight.`,
-          `Swapped steel for ${wepTag}; a fresh blade for the rooms ahead.`,
-          `Lifted ${wepTag} from the dark—an edge worth trusting.`,
-        ],
-        next
-      );
+      const wepStyle = getWeaponCardStyle(equippedCard);
+      const wepLine = getWeaponStyleEquipLine({
+        style: wepStyle,
+        weaponTag: wepTag,
+        pickLine: (lines) => pickAdventureLine(lines, next),
+      });
       next.lastEvent = {
         type: 'weapon',
         card: equippedCard,
@@ -1381,6 +1404,7 @@ export function resolveCard(state, cardId, options = {}) {
           text: `Shrine reforged your blade to DEF/ATK ${boosted} (MAX restored to ANY)!`,
         };
       } else {
+        const forgedPick = pickStyledWeaponForRank(6, next.enabledWeaponStyles, next.shrinesUsed || 1);
         next.weapon = {
           card: {
             id: `shrine-blade-${next.turnsTaken}`,
@@ -1391,13 +1415,17 @@ export function resolveCard(state, cardId, options = {}) {
             biome: card.biome || null,
             artVariant: 0,
             isBoss: false,
+            customWeaponFile: forgedPick?.file || null,
+            customWeaponName: forgedPick?.name || null,
+            weaponStyle: forgedPick?.style || '1h-melee',
           },
           slain: [],
         };
+        const forgedLabel = forgedPick?.name || 'Sanctuary Blade';
         next.lastEvent = {
           type: 'shrine-reforge',
           card,
-          text: `Shrine forged a Sanctuary Blade (DEF/ATK 6, MAX ANY)!`,
+          text: `Shrine forged ${forgedLabel} (DEF/ATK 6, MAX ANY)!`,
         };
       }
     } else {
@@ -1546,35 +1574,31 @@ export function resolveCard(state, cardId, options = {}) {
       ? `${monsterName} (Boss ${effPower})`
       : `${monsterName} (${card.rank}${suitSym})`;
     const wepName = usedWeapon && next.weapon?.card ? `${getCardFlavorName(next.weapon.card)} (${next.weapon.card.rank}♦)` : '';
+    const wepStyle = usedWeapon && next.weapon?.card ? getWeaponCardStyle(next.weapon.card) : '1h-melee';
     const chainTag = chainBonus ? ` [${next.weaponChain}× Blade Chain +${chainBonus}]` : '';
     let combatLine;
     if (card.isBoss && next.hp > 0) {
       combatLine = usedWeapon
-        ? damage === 0
-          ? `Vanquished ${label} without a scratch using ${wepName}! The chamber fell silent.${chainTag}`
-          : `Struck down ${label} with ${wepName} through a brutal clash (-${damage} HP)!${chainTag}`
+        ? getWeaponStyleCombatLine({
+            style: wepStyle,
+            weaponName: wepName,
+            monsterLabel: label,
+            damage,
+            isBoss: true,
+            chainTag,
+            pickLine: (lines) => pickAdventureLine(lines, next),
+          })
         : `Brought ${label} crashing down with bare fists and sheer nerve (-${damage} HP)!`;
-    } else if (usedWeapon && damage === 0) {
-      combatLine = pickAdventureLine(
-        [
-          `Cleanly slew ${label} with ${wepName}—not a scratch taken.${chainTag}`,
-          `Parried ${label} and drove ${wepName} home without a drop of blood spilled.${chainTag}`,
-          `Made swift work of ${label}; ${wepName} bit true and left me untouched.${chainTag}`,
-          `Outmaneuvered ${label} in the dark, ending it cleanly with ${wepName}.${chainTag}`,
-          `One decisive arc of ${wepName} felled ${label} before it could strike.${chainTag}`,
-        ],
-        next
-      );
     } else if (usedWeapon) {
-      combatLine = pickAdventureLine(
-        [
-          `Clashed with ${label} using ${wepName}, trading blows (-${damage} HP).${chainTag}`,
-          `Cut down ${label} with ${wepName}, though its parting strike drew blood (-${damage} HP).${chainTag}`,
-          `Broke through ${label}’s guard with ${wepName} at a cost (-${damage} HP).${chainTag}`,
-          `Endured a jagged blow from ${label} before finishing it with ${wepName} (-${damage} HP).${chainTag}`,
-        ],
-        next
-      );
+      combatLine = getWeaponStyleCombatLine({
+        style: wepStyle,
+        weaponName: wepName,
+        monsterLabel: label,
+        damage,
+        isBoss: false,
+        chainTag,
+        pickLine: (lines) => pickAdventureLine(lines, next),
+      });
     } else {
       combatLine = pickAdventureLine(
         [
