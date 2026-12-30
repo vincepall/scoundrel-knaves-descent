@@ -34,7 +34,7 @@ import {
   evaluateWeeklyBounties,
 } from './data/endgame.js';
 import { playStoryCinematic, playBossEntranceCinematic, playBossDefeatCinematic } from './ui/cinematic.js';
-import { getBossDialogue, resolveDialogue, getVesperMilestoneId } from './data/bossDialogues.js';
+import { getBossDialogue, resolveDialogue, getVesperMilestoneId, hasVesperNews } from './data/bossDialogues.js';
 import {
   SHRINE_BOONS,
   VAULT_UPGRADES,
@@ -2091,6 +2091,11 @@ function renderPopupMenu() {
         ${iconSvg('map', 'menu-ico')}
         <span>Dungeon Map</span>
       </button>
+      <button type="button" class="popup-item" data-menu="vesper">
+        ${iconSvg('book', 'menu-ico')}
+        <span>Vesper’s Ledger</span>
+        <span class="menu-pill is-gold">${hasVesperNews(appState.profile) ? 'New' : 'Shop & Quest'}</span>
+      </button>
       ${
         inActiveDungeon
           ? `<button type="button" class="popup-item danger-item" data-menu="abandon-run">
@@ -2217,6 +2222,20 @@ function renderPopupMenu() {
         </span>
         <span class="menu-pill is-gold">Change</span>
       </button>
+      <div class="popup-divider"></div>
+      <button type="button" class="popup-item" data-menu="vesper-identity">
+        ${iconSvg('book', 'menu-ico')}
+        <span>Name &amp; Portrait</span>
+        <span class="menu-pill is-gold">${esc((appState.profile.playerName || '').trim() || 'Knave')}</span>
+      </button>
+      <button type="button" class="popup-item" data-menu="weapon-styles">
+        ${iconSvg('sword', 'menu-ico')}
+        <span>Weapon Styles</span>
+        <span class="menu-pill is-gold">${(() => {
+          const cnt = normalizeEnabledWeaponStyles(appState.profile.enabledWeaponStyles).length;
+          return cnt >= ALL_WEAPON_STYLE_IDS.length ? 'All 7' : `${cnt}/7`;
+        })()}</span>
+      </button>
     `;
   } else {
     bodyHtml = `
@@ -2275,19 +2294,6 @@ function renderPopupMenu() {
         <span class="menu-pill ${appState.profile.visualMode === 'graphics' ? 'is-on' : 'is-gold'}">${appState.profile.visualMode === 'graphics' ? 'Graphics' : 'Performance'}</span>
       </button>
       <div class="popup-divider"></div>
-      <button type="button" class="popup-item" data-menu="vesper-identity">
-        ${iconSvg('book', 'menu-ico')}
-        <span>Name &amp; Portrait</span>
-        <span class="menu-pill is-gold">${esc((appState.profile.playerName || '').trim() || 'Knave')}</span>
-      </button>
-      <button type="button" class="popup-item" data-menu="weapon-styles">
-        ${iconSvg('sword', 'menu-ico')}
-        <span>Weapon Styles</span>
-        <span class="menu-pill is-gold">${(() => {
-          const cnt = normalizeEnabledWeaponStyles(appState.profile.enabledWeaponStyles).length;
-          return cnt >= ALL_WEAPON_STYLE_IDS.length ? 'All 7' : `${cnt}/7`;
-        })()}</span>
-      </button>
       <button type="button" class="popup-item" data-menu="backup">
         ${iconSvg('save', 'menu-ico')}
         <span>Backup &amp; Transfer</span>

@@ -554,8 +554,8 @@ body {
   position: absolute;
   z-index: 4;
   transform: translate(-50%, -50%);
-  width: 48px;
-  height: 48px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
   border: 2px solid color-mix(in srgb, var(--node-accent, #c9a25c) 72%, #5c4322);
   background:
@@ -574,8 +574,8 @@ body {
 }
 
 .map-node.is-center {
-  width: 56px;
-  height: 56px;
+  width: 66px;
+  height: 66px;
   border-width: 2.5px;
   border-color: #e6be6c;
 }
