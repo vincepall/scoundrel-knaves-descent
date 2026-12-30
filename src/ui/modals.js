@@ -2220,6 +2220,8 @@ export function renderDungeonEntryModal({
 
   const accordions = [];
   if (bossPassive) {
+    const bossSummary = bossPassive.summary || bossPassive.desc || '';
+    const bossQuote = dungeon.boss?.quote ? `<p class="entry-boss-quote">“${esc(dungeon.boss.quote)}”</p>` : '';
     accordions.push(`
       <details class="entry-accordion is-boss">
         <summary class="entry-acc-head">
@@ -2227,7 +2229,8 @@ export function renderDungeonEntryModal({
           <span class="entry-acc-badge">${esc(bossPassive.name)} ▸</span>
         </summary>
         <div class="entry-acc-body">
-          <p>${esc(bossPassive.desc)}</p>
+          <p><strong>${esc(bossPassive.name)}:</strong> ${esc(bossSummary)}</p>
+          ${bossQuote}
         </div>
       </details>
     `);
@@ -2241,7 +2244,7 @@ export function renderDungeonEntryModal({
           <span class="entry-acc-badge">${sealClaimed ? 'Claimed ✓' : 'Story Seal ▸'}</span>
         </summary>
         <div class="entry-acc-body">
-          <p>${esc(seal.lore || `Defeat ${dungeon.boss?.name || 'the guardian'} to reclaim this Seal of the Vault.`)}</p>
+          <p>${esc(seal.summary || seal.lore || `Defeat ${dungeon.boss?.name || 'the guardian'} to reclaim this Seal of the Vault.`)}</p>
         </div>
       </details>
     `);
@@ -2253,13 +2256,31 @@ export function renderDungeonEntryModal({
           <span class="entry-acc-badge">${relicClaimed ? 'Active ✓' : 'Chapter 2 Relic ▸'}</span>
         </summary>
         <div class="entry-acc-body">
-          <p>${esc(relic.effect || relic.desc || 'Permanent passive blessing across Campaign dungeons.')}</p>
+          <p>${esc(relic.benefit || relic.effect || relic.desc || 'Permanent passive blessing across Campaign dungeons.')}</p>
         </div>
       </details>
     `);
   }
 
   if (!dungeon.isEndless && dungeon.hasReward) {
+    const matchReward = (item) =>
+      item?.unlock &&
+      ((item.unlock.type === 'clear' && item.unlock.dungeonId === dungeon.id) ||
+        (item.unlock.type === 'boss' && dungeon.boss?.id && item.unlock.bossId === dungeon.boss.id));
+    const rewardItems = [
+      ...CARD_DECKS.filter(matchReward).map((x) => `Card Deck: ${x.name}`),
+      ...BACKGROUNDS.filter(matchReward).map((x) => `Table Background: ${x.name}`),
+      ...HUD_THEMES.filter(matchReward).map((x) => `HUD Theme: ${x.name}`),
+    ];
+    const primaryLabel = dungeon.rewardLabel || dungeon.rewardText || '';
+    const rewardBodyHtml = [
+      primaryLabel ? `<p><strong>${esc(primaryLabel)}</strong></p>` : '',
+      rewardItems.length > 0
+        ? `<ul class="entry-acc-list">${rewardItems.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>`
+        : !primaryLabel
+        ? `<p>Unlocks progression and dungeon mastery rewards.</p>`
+        : '',
+    ].join('');
     accordions.push(`
       <details class="entry-accordion ${cleared ? 'is-done' : 'is-gold'}">
         <summary class="entry-acc-head">
@@ -2267,7 +2288,7 @@ export function renderDungeonEntryModal({
           <span class="entry-acc-badge">${cleared ? 'Claimed ✓' : 'Unclaimed ▸'}</span>
         </summary>
         <div class="entry-acc-body">
-          <p>${esc(dungeon.rewardText || 'Clears this dungeon and unlocks its themed cosmetic rewards & progression.')}</p>
+          ${rewardBodyHtml}
         </div>
       </details>
     `);
