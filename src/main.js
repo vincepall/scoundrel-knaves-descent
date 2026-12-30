@@ -76,6 +76,7 @@ import {
   saveProfile,
   loadLastPlayed,
   saveLastPlayed,
+  clearLastPlayed,
   loadQuickSave,
   saveQuickSave,
   loadSaveSlots,
@@ -170,7 +171,7 @@ const appState = {
   codexRarity: 'all',
   codexSort: 'default',
   codexSelectedId: null,
-  menuTab: 'knave',
+  menuTab: 'play',
   musicOverride: null,
   undoSnapshot: null,
   openModal: null,
@@ -1955,13 +1956,13 @@ function renderPopupMenu() {
   );
   const canQuickSave = inActiveDungeon && !strictNoQuickSave;
   const hasQuickSave = Boolean(loadQuickSave()) && !strictNoQuickSave;
-  const tab = ['knave', 'play', 'progress', 'customize', 'settings'].includes(appState.menuTab)
+  const tab = ['play', 'knave', 'progress', 'customize', 'settings'].includes(appState.menuTab)
     ? appState.menuTab
-    : 'knave';
+    : 'play';
 
   const menuTabsHtml = [
-    { id: 'knave', label: 'Skills' },
     { id: 'play', label: 'Play' },
+    { id: 'knave', label: 'Skills' },
     { id: 'progress', label: 'Progress' },
     { id: 'customize', label: 'Customize' },
     { id: 'settings', label: 'Settings' },
@@ -2022,6 +2023,14 @@ function renderPopupMenu() {
         ${iconSvg('map', 'menu-ico')}
         <span>Dungeon Map</span>
       </button>
+      ${
+        inActiveDungeon
+          ? `<button type="button" class="popup-item danger-item" data-menu="abandon-run">
+               ${iconSvg('skull', 'menu-ico')}
+               <span>Abandon Run</span>
+             </button>`
+          : ''
+      }
       ${
         isDailyUnlocked(appState.profile)
           ? `<button type="button" class="popup-item" data-menu="daily">
@@ -2550,6 +2559,30 @@ function renderPopupMenu() {
       }
       setMenuOpen(false);
       if (action === 'map') setView('map');
+      else if (action === 'abandon-run') {
+        if (!appState.activeRun || appState.activeRun.status !== 'playing') return;
+        const dName = appState.activeRun.dungeonName || 'this dungeon';
+        openModal('abandon-run', 'Abandon Descent?', () => {
+          dom.modalBody.innerHTML = `
+            <p class="modal-lead">Retreat from <strong>${esc(dName)}</strong> and forfeit this active run? Your skill loadout will unlock immediately at the Crossroads.</p>
+            <div class="confirm-actions">
+              <button type="button" class="metal-btn" id="btnCancelAbandon">Keep Fighting</button>
+              <button type="button" class="metal-btn danger-btn" id="btnConfirmAbandon">Abandon Run</button>
+            </div>
+          `;
+          dom.modalBody.querySelector('#btnCancelAbandon')?.addEventListener('click', () => closeModal());
+          dom.modalBody.querySelector('#btnConfirmAbandon')?.addEventListener('click', () => {
+            appState.activeRun = null;
+            appState.undoSnapshot = null;
+            appState.barehandedMode = false;
+            clearLastPlayed();
+            closeModal();
+            setView('map');
+            playSfx('flee', appState.profile.soundEnabled);
+            showToast('Run abandoned — returned to the Crossroads.');
+          });
+        });
+      }
       else if (action === 'new-game') openNewGameConfirmModal();
       else if (action === 'customize') openCustomizeModal();
       else if (action === 'save') openSavesModal('save');
