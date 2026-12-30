@@ -317,6 +317,42 @@ export const NEW_STYLE_WEAPONS = [
     maxRank: 10,
     lore: 'Copper-and-obsidian arcane arc-emitter that discharges blinding chains of amber lightning across the room.',
   },
+  {
+    id: 'wpn-artificer-4.webp',
+    name: 'Aether Blunderbuss',
+    file: 'wpn-artificer-4.webp',
+    style: 'artificer',
+    minRank: 4,
+    maxRank: 7,
+    lore: 'Flared brass-and-ebony barrel packed with runic shrapnel that clears tight stone chambers in a single roar.',
+  },
+  {
+    id: 'wpn-artificer-5.webp',
+    name: 'Steam-Piston Gauntlet',
+    file: 'wpn-artificer-5.webp',
+    style: 'artificer',
+    minRank: 6,
+    maxRank: 9,
+    lore: 'Heavy forged-iron piledriver gauntlet venting pressurized foundry steam on every bone-crushing strike.',
+  },
+  {
+    id: 'wpn-artificer-6.webp',
+    name: 'Sunforge Rotary Cannon',
+    file: 'wpn-artificer-6.webp',
+    style: 'artificer',
+    minRank: 7,
+    maxRank: 10,
+    lore: 'Multi-barreled gilded hand-cannon spinning with molten amber heat—the Burned Court’s deadliest siege contraption.',
+  },
+  {
+    id: 'wpn-artificer-7.webp',
+    name: 'Grand Chronometer Rifle',
+    file: 'wpn-artificer-7.webp',
+    style: 'artificer',
+    minRank: 9,
+    maxRank: 10,
+    lore: 'Masterwork obsidian-and-gold rifle fitted with spinning astrolabe sights that calculate a fatal shot before the trigger falls.',
+  },
 ];
 
 const NEW_WEAPON_BY_FILE = new Map(NEW_STYLE_WEAPONS.map((w) => [w.file, w]));
