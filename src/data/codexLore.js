@@ -1188,6 +1188,39 @@ export const CODEX_ENTRIES = [
     rarity: 'boss',
     lore: 'Supreme keeper of the Burned Court and Death’s Seal. Only by outplaying his 3-phase final hand can the Sovereign Deck be broken forever.',
   },
+  // ==================== CHAPTER 2: ECLIPSE ROAD EXPANSION ====================
+  { id: 'ch2-m6.webp', name: 'Frostbound Sentinel', category: 'monsters', tier: 'Chapter 2 · Eclipse Road', rarity: 'common', lore: 'An ice-rimed border knight who froze at his post guarding the Gate of Shattered Oaths—and never laid down his halberd.' },
+  { id: 'ch2-m7.webp', name: 'Chime Wraith', category: 'monsters', tier: 'Chapter 2 · Eclipse Road', rarity: 'common', lore: 'A drifting silver-chained spirit whose cracked handbells ring whenever a Knave’s health runs low.' },
+  { id: 'ch2-m8.webp', name: 'Debt Collector', category: 'monsters', tier: 'Chapter 2 · Eclipse Road', rarity: 'common', lore: 'An iron-masked inquisitor patrolling the Hollowed Causeway with bronze ledgers and a hooked tally-rod.' },
+  { id: 'ch2-m9.webp', name: 'Forge Husk', category: 'monsters', tier: 'Chapter 2 · Eclipse Road', rarity: 'common', lore: 'A charred smith-revenant stoked by ember-grates inside the Vault of the Forged Blade.' },
+  { id: 'ch2-m10.webp', name: 'Causeway Gargoyle', category: 'monsters', tier: 'Chapter 2 · Eclipse Road', rarity: 'common', lore: 'Perched on the broken parapets of the Hollowed Causeway, waiting to swoop down on weary delvers.' },
+  { id: 'ch2-m11.webp', name: 'Eclipse Hound', category: 'monsters', tier: 'Chapter 2 · Eclipse Road', rarity: 'common', lore: 'A midnight wolfhound wreathed in pale eclipse corona light that hunts the frozen mountain passes.' },
+  { id: 'ch2-m12.webp', name: 'Belfry Choir-Shade', category: 'monsters', tier: 'Chapter 2 · Eclipse Road', rarity: 'common', lore: 'A faceless spirit crowned in tiny silver bells whose silent hymn drains courage from the living.' },
+  { id: 'ch2-m13.webp', name: 'Obsidian Lancer', category: 'monsters', tier: 'Chapter 2 · Eclipse Road', rarity: 'common', lore: 'Mounted in blackened plate beneath the eclipsed sun, charging all who approach the Citadel of the First Deal.' },
+  { id: 'ch2-w4.webp', name: 'Belfry Silver Flail', category: 'weapons', weaponStyle: '1h-melee', tier: 'Chapter 2 · 1-Handed Melee', lore: 'A cathedral war-flail forged from tarnished silver and spiked censer-bells that chime on every strike.' },
+  { id: 'ch2-w5.webp', name: 'Oathbreaker Bastard Sword', category: 'weapons', weaponStyle: '2h-melee', tier: 'Chapter 2 · 2-Handed Melee', lore: 'A heavy notched longsword wrapped in frayed crimson oath-cloth, salvaged from the northern border fort.' },
+  { id: 'ch2-w6.webp', name: 'Eclipse Poleaxe', category: 'weapons', weaponStyle: '2h-melee', tier: 'Chapter 2 · 2-Handed Melee', lore: 'A tall obsidian-and-gold poleaxe bearing the Dealer’s eclipsed sun crest.' },
+  // ==================== CHAPTER 3: THE BURNED COURT MONSTERS & POTIONS ====================
+  { id: 'ch3-m1.webp', name: 'Porcelain Phantom', category: 'monsters', tier: 'Chapter 3 · Burned Court', rarity: 'common', lore: 'An operatic shade behind a cracked ivory mask, conducting the doomed overture of the Gilded Opera.' },
+  { id: 'ch3-m2.webp', name: 'Gilded Usher', category: 'monsters', tier: 'Chapter 3 · Burned Court', rarity: 'common', lore: 'A skeletal court attendant in tarnished gold livery who escorts debtors straight to the front-row gallows.' },
+  { id: 'ch3-m3.webp', name: 'Bullion Golem', category: 'monsters', tier: 'Chapter 3 · Burned Court', rarity: 'common', lore: 'Forged from molten gold ingots and stamped sovereigns inside the Ashen Mint’s roaring presses.' },
+  { id: 'ch3-m4.webp', name: 'Coin-Eater', category: 'monsters', tier: 'Chapter 3 · Burned Court', rarity: 'common', lore: 'A crouching vault-fiend whose furnace-hot jaws melt stolen tribute into liquid gold.' },
+  { id: 'ch3-m5.webp', name: 'Mirror Stalker', category: 'monsters', tier: 'Chapter 3 · Burned Court', rarity: 'common', lore: 'Steps silently out of cracked silvered glass to strike from the reflection you forgot to watch.' },
+  { id: 'ch3-m6.webp', name: 'Shard Duelist', category: 'monsters', tier: 'Chapter 3 · Burned Court', rarity: 'common', lore: 'Hollow mirrored plate animated by the Hall of Mirrors, fenced by a storm of orbiting glass razors.' },
+  { id: 'ch3-m7.webp', name: 'Clockwork Hound', category: 'monsters', tier: 'Chapter 3 · Burned Court', rarity: 'common', lore: 'A brass-plated hunting construct wound with amber springs to run down strays in the Menagerie.' },
+  { id: 'ch3-m8.webp', name: 'Amber Chimera', category: 'monsters', tier: 'Chapter 3 · Burned Court', rarity: 'common', lore: 'A caged hybrid of lion and serpent clad in translucent fossilized resin that burns like furnace glass.' },
+  { id: 'ch3-m9.webp', name: 'Thorn-Rose Stalker', category: 'monsters', tier: 'Chapter 3 · Burned Court', rarity: 'common', lore: 'A creeping conservatory wraith woven from charred briars and blood-crimson petals.' },
+  { id: 'ch3-m10.webp', name: 'Nectar Wraith', category: 'monsters', tier: 'Chapter 3 · Burned Court', rarity: 'common', lore: 'Born inside shattered greenhouse bell-jars where alchemical rose-dew fermented in ember-ash.' },
+  { id: 'ch3-m11.webp', name: 'Ash Cantor', category: 'monsters', tier: 'Chapter 3 · Burned Court', rarity: 'common', lore: 'A hooded choir-wraith whose hollow iron bell tolls the final ante in the Cinder Cathedral.' },
+  { id: 'ch3-m12.webp', name: 'Cinder Thurifer', category: 'monsters', tier: 'Chapter 3 · Burned Court', rarity: 'common', lore: 'A charred bronze cathedral sentinel swinging a white-hot censer of burning deck-ash.' },
+  { id: 'ch3-m13.webp', name: 'Velvet Executioner', category: 'monsters', tier: 'Chapter 3 · Burned Court', rarity: 'common', lore: 'The Burned Court’s royal headsman, hooded in scorched crimson velvet with a gold-inlaid greatsword.' },
+  { id: 'ch3-m14.webp', name: 'Croupier’s Jack', category: 'monsters', tier: 'Chapter 3 · Burned Court', rarity: 'common', lore: 'A masked house enforcer who sweeps fallen knaves and spent chips off the felt with a bladed rake.' },
+  { id: 'ch3-m15.webp', name: 'Ivory Masquerader', category: 'monsters', tier: 'Chapter 3 · Burned Court', rarity: 'common', lore: 'A decadent courtier behind weeping gold filigree who toasts every wager with poisoned crystal.' },
+  { id: 'ch3-m16.webp', name: 'Gilded Automaton', category: 'monsters', tier: 'Chapter 3 · Burned Court', rarity: 'common', lore: 'A baroque clockwork palace guard of tarnished gold and smoked glass standing watch before the Sovereign’s Table.' },
+  { id: 'ch3-p1.webp', name: 'Opera Vintage', category: 'relics', tier: 'Chapter 3 · Healing Elixir', lore: 'A gilded crystal decanter of ruby-crimson vintage poured for VIP guests of the Gilded Opera.' },
+  { id: 'ch3-p2.webp', name: 'Molten Sovereign Tonic', category: 'relics', tier: 'Chapter 3 · Healing Elixir', lore: 'Shimmering liquid gold sealed in black wax at the Ashen Mint—burns going down, mends shattered bone.' },
+  { id: 'ch3-p3.webp', name: 'Quicksilver Mirror Draught', category: 'relics', tier: 'Chapter 3 · Healing Elixir', lore: 'Pearlescent mercury-rose elixir distilled in the Hall of Mirrors to knit wounds back to an unscarred reflection.' },
+  { id: 'ch3-p4.webp', name: 'Ash-Rose Nectar', category: 'relics', tier: 'Chapter 3 · Healing Elixir', lore: 'Scarlet-amber nectar harvested from the Sanguine Conservatory’s rare fire-bloomed roses.' },
   // ==================== WEAPON STYLES ARMORY EXPANSION (24 NEW PAINTED WEAPONS) ====================
   ...NEW_STYLE_WEAPONS.map((w) => ({
     id: w.file,
@@ -1209,7 +1242,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-sunscorched-necropolis',
-    img: 'bg-sunscorched-sands.webp',
+    img: 'place-sunscorched.webp',
     dungeonId: 'sunscorched-necropolis',
     name: 'Sunscorched Tomb',
     category: 'places',
@@ -1272,7 +1305,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-gate-of-oaths',
-    img: 'story-ch2-0.webp',
+    img: 'place-gate-of-oaths.webp',
     dungeonId: 'gate-of-oaths',
     name: 'Gate of Shattered Oaths',
     category: 'places',
@@ -1281,7 +1314,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-hollowed-causeway',
-    img: 'story-ch2-1.webp',
+    img: 'place-hollowed-causeway.webp',
     dungeonId: 'hollowed-causeway',
     name: 'The Hollowed Causeway',
     category: 'places',
@@ -1290,7 +1323,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-weeping-belfry',
-    img: 'boss-seraph.webp',
+    img: 'place-weeping-belfry.webp',
     dungeonId: 'weeping-belfry',
     name: 'The Weeping Belfry',
     category: 'places',
@@ -1299,7 +1332,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-forged-vault',
-    img: 'boss-soulsmith.webp',
+    img: 'place-forged-vault.webp',
     dungeonId: 'forged-vault',
     name: 'Vault of the Forged Blade',
     category: 'places',
@@ -1308,7 +1341,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-citadel-first-deal',
-    img: 'story-ch2-2.webp',
+    img: 'place-citadel-first-deal.webp',
     dungeonId: 'citadel-first-deal',
     name: 'Citadel of the First Deal',
     category: 'places',
@@ -1326,7 +1359,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-ashen-mint',
-    img: 'place-foundry.webp',
+    img: 'place-ashen-mint.webp',
     dungeonId: 'ashen-mint',
     name: 'The Ashen Mint',
     category: 'places',
@@ -1335,7 +1368,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-hall-of-mirrors',
-    img: 'place-spire.webp',
+    img: 'place-hall-of-mirrors.webp',
     dungeonId: 'hall-of-mirrors',
     name: 'Hall of Mirrors',
     category: 'places',
@@ -1344,7 +1377,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-amber-menagerie',
-    img: 'boss-primal-warden.webp',
+    img: 'place-amber-menagerie.webp',
     dungeonId: 'amber-menagerie',
     name: 'Amber Menagerie',
     category: 'places',
@@ -1353,7 +1386,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-sanguine-conservatory',
-    img: 'boss-lady-briar-rose.webp',
+    img: 'place-sanguine-conservatory.webp',
     dungeonId: 'sanguine-conservatory',
     name: 'Sanguine Conservatory',
     category: 'places',
@@ -1362,7 +1395,7 @@ export const CODEX_ENTRIES = [
   },
   {
     id: 'place-cinder-cathedral',
-    img: 'boss-arch-cantor-ash.webp',
+    img: 'place-cinder-cathedral.webp',
     dungeonId: 'cinder-cathedral',
     name: 'Cinder Cathedral',
     category: 'places',

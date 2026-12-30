@@ -2300,16 +2300,41 @@ function renderPopupMenu() {
   const headerKnaveName = (appState.profile.playerName || '').trim() || 'Knave';
   const headerGold = Math.max(0, Number(appState.profile.gold || 0));
 
+  const showHeroArt = tab === 'play' || tab === 'progress' || tab === 'customize';
   const prevMenuTab = dom.popupMenu.dataset.activeTab || '';
   const prevItemsScroll = prevMenuTab === tab ? dom.popupMenu.querySelector('.popup-items')?.scrollTop || 0 : 0;
   dom.popupMenu.dataset.activeTab = tab;
   dom.popupMenu.classList.toggle('is-knave-tab', tab === 'knave');
-  dom.popupMenu.innerHTML = `
-    <div class="popup-hero-header">
-      <button type="button" class="popup-hero-tap" data-menu="skills" title="View Knave Skill Tree &amp; Portrait">
-        <img class="popup-hero-img" src="${esc(headerPortrait.src)}" alt="${esc(headerKnaveName)}" />
-        <div class="popup-hero-scrim"></div>
-        <div class="popup-hero-meta">
+  dom.popupMenu.classList.toggle('has-hero-art', showHeroArt);
+
+  const headerHtml = showHeroArt
+    ? `
+      <div class="popup-hero-header">
+        <button type="button" class="popup-hero-tap" data-menu="skills" title="View Knave Skill Tree &amp; Portrait">
+          <img class="popup-hero-img" src="${esc(headerPortrait.src)}" alt="${esc(headerKnaveName)}" />
+          <div class="popup-hero-scrim"></div>
+          <div class="popup-hero-meta">
+            <div class="popup-char-name-row">
+              <span class="popup-char-name">${esc(headerKnaveName)}</span>
+              <span class="popup-char-lv">Lv. ${headerLvProg.level}</span>
+            </div>
+            <div class="popup-char-xp-track">
+              <div class="popup-char-xp-fill" style="width:${headerLvProg.pct}%"></div>
+            </div>
+          </div>
+        </button>
+        <div class="popup-hero-floating">
+          <span class="modal-header-gold popup-header-gold" title="Your Gold">
+            ${iconSvg('crown', 'inline-ico')}
+            <span>${headerGold.toLocaleString()} G</span>
+          </span>
+          <button type="button" class="close-btn hero-float-close" data-menu="close" aria-label="Close Menu">${iconSvg('close', 'btn-ico')}</button>
+        </div>
+      </div>
+    `
+    : `
+      <div class="popup-header popup-compact-header">
+        <div class="popup-compact-meta">
           <div class="popup-char-name-row">
             <span class="popup-char-name">${esc(headerKnaveName)}</span>
             <span class="popup-char-lv">Lv. ${headerLvProg.level}</span>
@@ -2318,15 +2343,18 @@ function renderPopupMenu() {
             <div class="popup-char-xp-fill" style="width:${headerLvProg.pct}%"></div>
           </div>
         </div>
-      </button>
-      <div class="popup-hero-floating">
-        <span class="modal-header-gold popup-header-gold" title="Your Gold">
-          ${iconSvg('crown', 'inline-ico')}
-          <span>${headerGold.toLocaleString()} G</span>
-        </span>
-        <button type="button" class="close-btn hero-float-close" data-menu="close" aria-label="Close Menu">${iconSvg('close', 'btn-ico')}</button>
+        <div class="popup-header-right">
+          <span class="modal-header-gold popup-header-gold" title="Your Gold">
+            ${iconSvg('crown', 'inline-ico')}
+            <span>${headerGold.toLocaleString()} G</span>
+          </span>
+          <button type="button" class="close-btn" data-menu="close" aria-label="Close Menu">${iconSvg('close', 'btn-ico')}</button>
+        </div>
       </div>
-    </div>
+    `;
+
+  dom.popupMenu.innerHTML = `
+    ${headerHtml}
     <div class="popup-tabs-wrap">
       <div class="seg-tabs popup-5-tabs">${menuTabsHtml}</div>
     </div>
@@ -2710,8 +2738,11 @@ function updateDockPortraitButton() {
   `;
 }
 
-function setMenuOpen(open) {
+function setMenuOpen(open, { keepTab = false } = {}) {
   appState.menuOpen = open;
+  if (open && !keepTab) {
+    appState.menuTab = 'play';
+  }
   dom.btnMenuToggle.setAttribute('aria-expanded', String(open));
   updateDockPortraitButton();
   if (open) {
@@ -3500,7 +3531,7 @@ function openModifierBreakdownModal(run, kind, baseVal, isEquipped = false) {
 
 function openSkillTreeModal() {
   appState.menuTab = 'knave';
-  setMenuOpen(true);
+  setMenuOpen(true, { keepTab: true });
 }
 
 function openArchetypesModal() {

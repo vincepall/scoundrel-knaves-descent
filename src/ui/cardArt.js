@@ -201,6 +201,50 @@ const BIOME_ROSTER = {
       { name: 'Reliquary Golem', file: 'ch2-m3.webp' },
       { name: 'Hollow Paladin', file: 'ch2-m4.webp' },
       { name: 'Eclipse Harbinger', file: 'ch2-m5.webp' },
+      { name: 'Frostbound Sentinel', file: 'ch2-m6.webp' },
+      { name: 'Chime Wraith', file: 'ch2-m7.webp' },
+      { name: 'Debt Collector', file: 'ch2-m8.webp' },
+      { name: 'Forge Husk', file: 'ch2-m9.webp' },
+      { name: 'Causeway Gargoyle', file: 'ch2-m10.webp' },
+      { name: 'Eclipse Hound', file: 'ch2-m11.webp' },
+      { name: 'Belfry Choir-Shade', file: 'ch2-m12.webp' },
+      { name: 'Obsidian Lancer', file: 'ch2-m13.webp' },
+    ],
+    weapons: [
+      { name: 'Eclipse Greatsword', file: 'ch2-w0.webp' },
+      { name: 'Seraphic Halberd', file: 'ch2-w1.webp' },
+      { name: 'Soulsmith Waraxe', file: 'ch2-w2.webp' },
+      { name: 'Sovereign Rapier', file: 'ch2-w3.webp' },
+      { name: 'Belfry Silver Flail', file: 'ch2-w4.webp' },
+      { name: 'Oathbreaker Bastard Sword', file: 'ch2-w5.webp' },
+      { name: 'Eclipse Poleaxe', file: 'ch2-w6.webp' },
+    ],
+    potions: [
+      { name: 'Eclipse Dew', file: 'ch2-p0.webp' },
+      { name: 'Belfry Tears', file: 'ch2-p1.webp' },
+      { name: 'Sovereign Ambrosia', file: 'ch2-p2.webp' },
+    ],
+  },
+  'burned-court': {
+    // Chapter 3 dedicated Burned Court monsters & potions!
+    directFiles: true,
+    monsters: [
+      { name: 'Porcelain Phantom', file: 'ch3-m1.webp' },
+      { name: 'Gilded Usher', file: 'ch3-m2.webp' },
+      { name: 'Bullion Golem', file: 'ch3-m3.webp' },
+      { name: 'Coin-Eater', file: 'ch3-m4.webp' },
+      { name: 'Mirror Stalker', file: 'ch3-m5.webp' },
+      { name: 'Shard Duelist', file: 'ch3-m6.webp' },
+      { name: 'Clockwork Hound', file: 'ch3-m7.webp' },
+      { name: 'Amber Chimera', file: 'ch3-m8.webp' },
+      { name: 'Thorn-Rose Stalker', file: 'ch3-m9.webp' },
+      { name: 'Nectar Wraith', file: 'ch3-m10.webp' },
+      { name: 'Ash Cantor', file: 'ch3-m11.webp' },
+      { name: 'Cinder Thurifer', file: 'ch3-m12.webp' },
+      { name: 'Velvet Executioner', file: 'ch3-m13.webp' },
+      { name: 'Croupier’s Jack', file: 'ch3-m14.webp' },
+      { name: 'Ivory Masquerader', file: 'ch3-m15.webp' },
+      { name: 'Gilded Automaton', file: 'ch3-m16.webp' },
     ],
     weapons: [
       { name: 'Eclipse Greatsword', file: 'ch2-w0.webp' },
@@ -209,9 +253,10 @@ const BIOME_ROSTER = {
       { name: 'Sovereign Rapier', file: 'ch2-w3.webp' },
     ],
     potions: [
-      { name: 'Eclipse Dew', file: 'ch2-p0.webp' },
-      { name: 'Belfry Tears', file: 'ch2-p1.webp' },
-      { name: 'Sovereign Ambrosia', file: 'ch2-p2.webp' },
+      { name: 'Opera Vintage', file: 'ch3-p1.webp' },
+      { name: 'Molten Sovereign Tonic', file: 'ch3-p2.webp' },
+      { name: 'Quicksilver Mirror Draught', file: 'ch3-p3.webp' },
+      { name: 'Ash-Rose Nectar', file: 'ch3-p4.webp' },
     ],
   },
 };
@@ -225,6 +270,7 @@ const RIFT_ALL_BIOME_MONSTERS = [
     }))
   ),
   ...BIOME_ROSTER.eclipse.monsters.slice(0, 4), // Common Ch.2 monsters (Rare/Mythic Ch.2 live in Rare/Mythic pools)
+  ...BIOME_ROSTER['burned-court'].monsters,
 ];
 
 const RIFT_ALL_BIOME_WEAPONS = [
@@ -241,7 +287,7 @@ BIOME_ROSTER.rift = {
   directFiles: true,
   monsters: RIFT_ALL_BIOME_MONSTERS,
   weapons: RIFT_ALL_BIOME_WEAPONS,
-  potions: BIOME_ROSTER.eclipse.potions,
+  potions: [...BIOME_ROSTER.eclipse.potions, ...BIOME_ROSTER['burned-court'].potions],
 };
 
 function getBiomeMonsterSlot(value) {

@@ -446,7 +446,7 @@ export const DUNGEONS = [
     subtitle: 'Chapter 3 · Act I · Boss: The Masked Diviner',
     description:
       'Velvet balconies scorched by chandelier fire. The Burned Court opens its curtain with weighted velvet and whispered wagers.',
-    biome: 'eclipse',
+    biome: 'burned-court',
     musicTrack: 'opera',
     victoryImg: './assets/art/victory-throne.webp',
     icon: 'crown',
@@ -479,7 +479,7 @@ export const DUNGEONS = [
     subtitle: 'Chapter 3 · Act II · Boss: Lord Bullion',
     description:
       'Molten gold presses stamp cursed sovereigns day and night. Here the Court’s endless debts are smelted into iron.',
-    biome: 'foundry',
+    biome: 'burned-court',
     musicTrack: 'mint',
     victoryImg: './assets/art/victory-foundry.webp',
     icon: 'flame',
@@ -512,7 +512,7 @@ export const DUNGEONS = [
     subtitle: 'Chapter 3 · Act II · Boss: The Glass Sovereign',
     description:
       'A labyrinth of silvered obsidian glass reflecting every past incarnation of the Knave who failed to break the deck.',
-    biome: 'astral',
+    biome: 'burned-court',
     musicTrack: 'mirror',
     victoryImg: './assets/art/victory-astral.webp',
     icon: 'sparkle',
@@ -545,7 +545,7 @@ export const DUNGEONS = [
     subtitle: 'Chapter 3 · Act III · Boss: The Primal Warden',
     description:
       'Gilded cages cracked open across bone-strewn gardens—beasts captured from every realm of the Deck roam unbound.',
-    biome: 'desert',
+    biome: 'burned-court',
     musicTrack: 'menagerie',
     victoryImg: './assets/art/victory-desert.webp',
     icon: 'skull',
@@ -578,7 +578,7 @@ export const DUNGEONS = [
     subtitle: 'Chapter 3 · Act III · Boss: Lady Briar-Rose',
     description:
       'Crimson roses watered with alchemical elixir twine around shattered glass domes beneath an ash-choked sky.',
-    biome: 'verdant',
+    biome: 'burned-court',
     musicTrack: 'conservatory',
     victoryImg: './assets/art/victory-verdant.webp',
     icon: 'heart',
@@ -611,7 +611,7 @@ export const DUNGEONS = [
     subtitle: 'Chapter 3 · Act IV · Boss: Arch-Cantor of Ash',
     description:
       'Towering iron organ pipes thunder with embers before the final golden doors of The Sovereign’s Table.',
-    biome: 'eclipse',
+    biome: 'burned-court',
     musicTrack: 'cathedral',
     victoryImg: './assets/art/victory-throne.webp',
     icon: 'flame',
@@ -644,7 +644,7 @@ export const DUNGEONS = [
     subtitle: 'Chapter 3 Grand Finale · Boss: The Grand Croupier',
     description:
       'At the blazing summit of the Burned Court sits The Grand Croupier—master of the house, keeper of Death’s Seal. Win the final hand to shatter the Deck forever.',
-    biome: 'eclipse',
+    biome: 'burned-court',
     musicTrack: 'croupier',
     victoryImg: './assets/art/victory-throne.webp',
     icon: 'crown',

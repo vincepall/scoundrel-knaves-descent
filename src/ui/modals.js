@@ -2055,6 +2055,32 @@ export function renderBoonVaultModal({
     profile?.provisionBag && typeof profile.provisionBag === 'object' ? profile.provisionBag : {};
   const patron = getPatronRank(profile?.patronTithes || 0);
 
+  const SHOP_ART_MAP = {
+    'prov-whetstone': './assets/art/prov-whetstone.webp',
+    'prov-tonic': './assets/art/prov-ration.webp',
+    'prov-coin': './assets/art/prov-lantern.webp',
+    'vault-3-choices': './assets/art/prov-ward.webp',
+    'vault-reroll': './assets/art/scroll-sovereign.webp',
+    'boon-first-strike': './assets/art/scroll-forge.webp',
+    'boon-iron-knuckles': './assets/art/scroll-forge.webp',
+    'boon-honed-floor': './assets/art/scroll-forge.webp',
+    'boon-boss-bane': './assets/art/scroll-forge.webp',
+    'boon-vampiric-fang': './assets/art/scroll-apothecary.webp',
+    'boon-alchemist-residue': './assets/art/scroll-apothecary.webp',
+    'boon-sovereign-chalice': './assets/art/scroll-apothecary.webp',
+    'boon-blood-pact': './assets/art/scroll-apothecary.webp',
+    'boon-shadowstep': './assets/art/scroll-shadow.webp',
+    'boon-gilded-combo': './assets/art/scroll-shadow.webp',
+    'patron-tithe': './assets/art/scroll-sovereign.webp',
+  };
+  const renderShopThumb = (id, fallbackIcon) => {
+    const src = SHOP_ART_MAP[id];
+    if (src) {
+      return `<span class="shrine-boon-ico has-art"><img class="shop-item-thumb" src="${src}" alt="" loading="lazy" /></span>`;
+    }
+    return `<span class="shrine-boon-ico">${iconSvg(fallbackIcon || 'sparkle', 'btn-ico')}</span>`;
+  };
+
   const provisionRowsHtml = RUN_PROVISIONS.map((p) => {
     const ownedQty = Math.max(0, Math.min(MAX_PROVISION_STACK, Number(bag[p.id] || 0)));
     const isFull = ownedQty >= MAX_PROVISION_STACK;
@@ -2062,7 +2088,7 @@ export function renderBoonVaultModal({
     const canAfford = gold >= scaledCost;
     return `
       <div class="vault-item-card ${ownedQty > 0 ? 'is-owned' : ''}">
-        <span class="shrine-boon-ico">${iconSvg(p.icon || 'sparkle', 'btn-ico')}</span>
+        ${renderShopThumb(p.id, p.icon)}
         <div class="shrine-boon-body">
           <strong>${esc(p.name)} <span class="satchel-qty-tag">${ownedQty}/${MAX_PROVISION_STACK}</span></strong>
           <small>${esc(p.desc)}</small>
@@ -2083,7 +2109,7 @@ export function renderBoonVaultModal({
     const canAfford = gold >= b.cost;
     return `
       <div class="vault-item-card ${owned ? 'is-owned' : ''}">
-        <span class="shrine-boon-ico">${iconSvg(b.icon || 'sparkle', 'btn-ico')}</span>
+        ${renderShopThumb(b.id, b.icon)}
         <div class="shrine-boon-body">
           <strong>${esc(b.name)}</strong>
           <small>${esc(b.desc)}</small>
@@ -2104,7 +2130,7 @@ export function renderBoonVaultModal({
     const canAfford = gold >= u.cost;
     return `
       <div class="vault-item-card ${owned ? 'is-owned' : ''}">
-        <span class="shrine-boon-ico">${iconSvg(u.icon || 'dice', 'btn-ico')}</span>
+        ${renderShopThumb(u.id, u.icon)}
         <div class="shrine-boon-body">
           <strong>${esc(u.name)}</strong>
           <small>${esc(u.desc)}</small>
@@ -2140,7 +2166,7 @@ export function renderBoonVaultModal({
     <div class="shrine-boon-list">${boonRowsHtml}</div>
     <div class="vault-section-title" style="margin-top:8px;">Gilded Treasury (Prestige Rank)</div>
     <div class="vault-item-card">
-      <span class="shrine-boon-ico">${iconSvg('crown', 'btn-ico')}</span>
+      ${renderShopThumb('patron-tithe', 'crown')}
       <div class="shrine-boon-body">
         <strong>${esc(patron.title)} (Rank ${patron.level})</strong>
         <small>Donate excess Gold to Vesper’s Ledger for eternal prestige in Knave’s Record.</small>
@@ -2167,12 +2193,12 @@ export function renderBoonVaultModal({
 }
 
 const DUNGEON_BANNER_ART = {
-  'tutorial-grounds': './assets/art/bg-torchlit-vault.webp',
+  'tutorial-grounds': './assets/art/place-proving-grounds.webp',
   'whispering-crypt': './assets/art/place-crypt.webp',
   'sunken-catacombs': './assets/art/place-catacombs.webp',
   'sunken-reliquary': './assets/art/place-catacombs.webp',
-  'sunscorched-tomb': './assets/art/bg-sunscorched-sands.webp',
-  'sunscorched-necropolis': './assets/art/bg-sunscorched-sands.webp',
+  'sunscorched-tomb': './assets/art/place-sunscorched.webp',
+  'sunscorched-necropolis': './assets/art/place-sunscorched.webp',
   'ash-foundry': './assets/art/place-foundry.webp',
   'ashen-foundry': './assets/art/place-foundry.webp',
   'thorned-belfry': './assets/art/place-belfry.webp',
@@ -2181,20 +2207,20 @@ const DUNGEON_BANNER_ART = {
   'astral-observatory': './assets/art/place-spire.webp',
   'obsidian-throne': './assets/art/place-throne.webp',
   'infinite-abyss': './assets/art/story-scene-3.webp',
-  'gate-of-oaths': './assets/art/story-ch2-0.webp',
-  'hollowed-causeway': './assets/art/story-ch2-1.webp',
-  'bell-reliquary': './assets/art/boss-seraph.webp',
-  'weeping-belfry': './assets/art/boss-seraph.webp',
-  'ashen-ossuary': './assets/art/boss-soulsmith.webp',
-  'forged-vault': './assets/art/boss-soulsmith.webp',
-  'eclipse-citadel': './assets/art/story-ch2-2.webp',
-  'citadel-first-deal': './assets/art/story-ch2-2.webp',
+  'gate-of-oaths': './assets/art/place-gate-of-oaths.webp',
+  'hollowed-causeway': './assets/art/place-hollowed-causeway.webp',
+  'bell-reliquary': './assets/art/place-weeping-belfry.webp',
+  'weeping-belfry': './assets/art/place-weeping-belfry.webp',
+  'ashen-ossuary': './assets/art/place-forged-vault.webp',
+  'forged-vault': './assets/art/place-forged-vault.webp',
+  'eclipse-citadel': './assets/art/place-citadel-first-deal.webp',
+  'citadel-first-deal': './assets/art/place-citadel-first-deal.webp',
   'gilded-opera': './assets/art/place-opera.webp',
-  'ashen-mint': './assets/art/place-foundry.webp',
-  'hall-of-mirrors': './assets/art/place-spire.webp',
-  'amber-menagerie': './assets/art/boss-primal-warden.webp',
-  'sanguine-conservatory': './assets/art/boss-lady-briar-rose.webp',
-  'cinder-cathedral': './assets/art/boss-arch-cantor-ash.webp',
+  'ashen-mint': './assets/art/place-ashen-mint.webp',
+  'hall-of-mirrors': './assets/art/place-hall-of-mirrors.webp',
+  'amber-menagerie': './assets/art/place-amber-menagerie.webp',
+  'sanguine-conservatory': './assets/art/place-sanguine-conservatory.webp',
+  'cinder-cathedral': './assets/art/place-cinder-cathedral.webp',
   'croupier-table': './assets/art/place-croupier.webp',
 };
 
