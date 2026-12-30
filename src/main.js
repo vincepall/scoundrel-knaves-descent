@@ -2305,10 +2305,11 @@ function renderPopupMenu() {
   dom.popupMenu.dataset.activeTab = tab;
   dom.popupMenu.classList.toggle('is-knave-tab', tab === 'knave');
   dom.popupMenu.innerHTML = `
-    <div class="popup-header popup-char-header">
-      <button type="button" class="popup-char-id" data-menu="skills" title="View Knave Skill Tree &amp; Portrait">
-        <img class="popup-char-avatar" src="${esc(headerPortrait.src)}" alt="" />
-        <div class="popup-char-meta">
+    <div class="popup-hero-header">
+      <button type="button" class="popup-hero-tap" data-menu="skills" title="View Knave Skill Tree &amp; Portrait">
+        <img class="popup-hero-img" src="${esc(headerPortrait.src)}" alt="${esc(headerKnaveName)}" />
+        <div class="popup-hero-scrim"></div>
+        <div class="popup-hero-meta">
           <div class="popup-char-name-row">
             <span class="popup-char-name">${esc(headerKnaveName)}</span>
             <span class="popup-char-lv">Lv. ${headerLvProg.level}</span>
@@ -2318,12 +2319,12 @@ function renderPopupMenu() {
           </div>
         </div>
       </button>
-      <div class="popup-header-right">
+      <div class="popup-hero-floating">
         <span class="modal-header-gold popup-header-gold" title="Your Gold">
           ${iconSvg('crown', 'inline-ico')}
           <span>${headerGold.toLocaleString()} G</span>
         </span>
-        <button type="button" class="close-btn" data-menu="close" aria-label="Close Menu">${iconSvg('close', 'btn-ico')}</button>
+        <button type="button" class="close-btn hero-float-close" data-menu="close" aria-label="Close Menu">${iconSvg('close', 'btn-ico')}</button>
       </div>
     </div>
     <div class="popup-tabs-wrap">
@@ -2741,6 +2742,11 @@ const EXPANDED_MODAL_IDS = new Set([
   'dungeon-entry',
 ]);
 
+const HERO_TOP_MODAL_IDS = new Set([
+  'dungeon-entry',
+  'vesper',
+]);
+
 function openModal(id, title, renderFn) {
   appState.openModal = id;
   dom.modalTitle.textContent = title;
@@ -2750,6 +2756,7 @@ function openModal(id, title, renderFn) {
   if (sheet) {
     sheet.classList.toggle('is-expanded', EXPANDED_MODAL_IDS.has(id));
     sheet.classList.toggle('is-result-sheet', id === 'result');
+    sheet.classList.toggle('is-hero-top', HERO_TOP_MODAL_IDS.has(id));
   }
   dom.modalBackdrop.classList.toggle('is-centered', id === 'card-inspect');
   dom.modalBody.classList.toggle('is-pinned-layout', id === 'customize');

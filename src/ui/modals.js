@@ -1863,7 +1863,7 @@ export function renderVesperModal({
   }
 
   const activeHeroPortrait = getKnavePortrait(chosenPortraitId);
-  const heroArtSrc = showNameEditor ? `./${activeHeroPortrait.src}` : './assets/art/vesper-portrait.webp';
+  const heroArtSrc = showNameEditor ? activeHeroPortrait.src : './assets/art/vesper-portrait.webp';
   const heroKicker = showNameEditor ? 'KNAVE IDENTITY · SOVEREIGN LEDGER' : 'CROSSROADS KEEPER OF THE LEDGER';
   const heroTitle = showNameEditor ? (currentName || 'Nameless Knave') : 'Vesper the Scribe';
   const heroSub = showNameEditor ? activeHeroPortrait.name : 'Last Witness of the Shattered Deck';

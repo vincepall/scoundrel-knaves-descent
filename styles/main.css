@@ -8809,14 +8809,20 @@ body.battery-saver .boss-cine-overlay {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 26%;
-  filter: brightness(0.8) contrast(1.06);
+  object-position: center 22%;
+  filter: contrast(1.03);
 }
 
 .entry-hero-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(8, 6, 12, 0.06) 0%, rgba(10, 7, 15, 0.35) 55%, rgba(10, 7, 15, 0.94) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(8, 6, 12, 0) 0%,
+    rgba(8, 6, 12, 0) 56%,
+    rgba(10, 7, 15, 0.56) 80%,
+    rgba(10, 7, 15, 0.94) 100%
+  );
 }
 
 .entry-hero-content {
@@ -10139,17 +10145,155 @@ body.graphics-mode[data-bg="starry-night"]::after {
 }
 
 
-/* Full-Art Hero Banner for Vesper & Player Identity Modal */
+/* Full-Art Hero Banner for Vesper, Player Identity, Dungeon Entry & Player Menu */
+.modal-sheet.is-hero-top {
+  position: relative;
+}
+
+.modal-sheet.is-hero-top .modal-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 8;
+  padding: 10px 12px;
+  background: none;
+  border-bottom: none;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.modal-sheet.is-hero-top .modal-title {
+  display: none;
+}
+
+.modal-sheet.is-hero-top .modal-header-actions {
+  pointer-events: auto;
+}
+
+.modal-sheet.is-hero-top .close-btn,
+.hero-float-close {
+  background: rgba(12, 9, 18, 0.68);
+  border-color: rgba(234, 185, 92, 0.5);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.65);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.modal-sheet.is-hero-top .modal-body {
+  padding-top: 0;
+}
+
+.modal-sheet.is-hero-top .entry-hero-banner {
+  margin: 0 -16px 2px;
+  height: 245px;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid rgba(201, 158, 72, 0.38);
+}
+
+@media (min-width: 680px) {
+  .modal-sheet.is-hero-top .entry-hero-banner {
+    height: 300px;
+  }
+}
+
 .vesper-hero-banner {
-  height: 215px;
+  height: 245px;
 }
 
 .vesper-hero-img {
-  object-position: center 16%;
+  object-position: center 15%;
 }
 
 .vesper-hero-role {
   font-size: 11px;
   font-weight: 700;
-  color: #cbbba2;
+  color: #e4d4ba;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+/* Full-Bleed Top Player Portrait Hero on Player Menu */
+.popup-hero-header {
+  position: relative;
+  width: 100%;
+  height: 172px;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: #0d0a14;
+  border-bottom: 1px solid rgba(234, 185, 92, 0.34);
+}
+
+@media (min-width: 680px) {
+  .popup-hero-header {
+    height: 215px;
+  }
+}
+
+.popup-hero-tap {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.popup-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 16%;
+  display: block;
+  filter: contrast(1.03);
+}
+
+.popup-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 6, 12, 0) 0%,
+    rgba(8, 6, 12, 0) 52%,
+    rgba(10, 7, 15, 0.62) 78%,
+    rgba(10, 7, 15, 0.95) 100%
+  );
+  pointer-events: none;
+}
+
+.popup-hero-meta {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  z-index: 2;
+}
+
+.popup-hero-meta .popup-char-name {
+  font-size: 17px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+}
+
+.popup-hero-meta .popup-char-lv {
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.popup-hero-floating {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.popup-hero-floating .popup-header-gold {
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.65);
 }
