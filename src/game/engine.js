@@ -654,10 +654,20 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     const bossIdx = deck.findIndex((c) => c.isBoss);
     const [bossCard] = deck.splice(bossIdx, 1);
     deck = shuffle(deck, rng);
-    // Insert boss into the bottom 12 cards (final ~3 encounters)
-    const minPos = Math.max(0, deck.length - 12);
-    const insertPos = minPos + Math.floor(rng() * (deck.length - minPos + 1));
-    deck.splice(insertPos, 0, bossCard);
+    if (bossCard.bossId === 'grand-croupier') {
+      // Grand Croupier is a 3-phase retreating boss: Phase I arrives early-mid (Enc 4-6) so Phase II & III have rooms in between!
+      bossCard.croupierPhase = 1;
+      bossCard.bossName = 'Grand Croupier · Phase I';
+      const minPos = Math.min(deck.length, 10);
+      const maxPos = Math.min(deck.length, 15);
+      const insertPos = minPos + Math.floor(rng() * (maxPos - minPos + 1));
+      deck.splice(insertPos, 0, bossCard);
+    } else {
+      // Insert normal boss into the bottom 12 cards (final ~3 encounters)
+      const minPos = Math.max(0, deck.length - 12);
+      const insertPos = minPos + Math.floor(rng() * (deck.length - minPos + 1));
+      deck.splice(insertPos, 0, bossCard);
+    }
   } else {
     deck = shuffle(deck, rng);
   }
@@ -1622,21 +1632,36 @@ export function resolveCard(state, cardId, options = {}) {
     deltaHp = vampHeal - hpDamage;
 
     let croupierPhaseShift = 0;
+    let croupierRetreated = false;
     if (card.isBoss && next.hp > 0) {
-      const curPhase = card.croupierPhase || 1;
+      const curPhase = card.croupierPhase || next.croupierPhase || 1;
       if (card.bossId === 'grand-croupier' && curPhase < 3) {
         croupierPhaseShift = curPhase + 1;
+        next.croupierPhase = croupierPhaseShift;
         const nextVal = croupierPhaseShift === 2 ? 18 : 16;
         const nextTitle =
           croupierPhaseShift === 2 ? 'Phase II · The Burned Raise' : 'Phase III · The Final All-In';
-        next.room[idx] = {
+        const nextPhaseCard = {
           ...card,
           id: `${card.id}-p${croupierPhaseShift}`,
           value: nextVal,
           rank: String(nextVal),
           croupierPhase: croupierPhaseShift,
+          bossName: `Grand Croupier · Phase ${croupierPhaseShift === 2 ? 'II' : 'III'}`,
           bossTitle: nextTitle,
         };
+        if (next.deck.length >= 4) {
+          // Flee into the deck at least 4 cards deep so there is ALWAYS at least 1 full room in between!
+          const insertAt = Math.min(next.deck.length, Math.max(4, Math.floor(next.deck.length * 0.45)));
+          next.deck.splice(insertAt, 0, nextPhaseCard);
+          croupierRetreated = true;
+        } else if (next.deck.length > 0) {
+          next.deck.push(nextPhaseCard);
+          croupierRetreated = true;
+        } else {
+          // Very last room of the dungeon (empty deck): final stand in-place
+          next.room[idx] = nextPhaseCard;
+        }
       } else {
         next.bossDefeated = true;
         next.bossesSlainInRun = (next.bossesSlainInRun || 0) + 1;
@@ -1702,9 +1727,13 @@ export function resolveCard(state, cardId, options = {}) {
       croupierPhaseShift,
       critTriggered,
       text: croupierPhaseShift === 2
-        ? `The Grand Croupier laughs through the smoke — PHASE II: THE BURNED RAISE (Power 18)!`
+        ? croupierRetreated
+          ? `The Grand Croupier vanishes into the smoke — he will return deeper in the deck for PHASE II: THE BURNED RAISE (Power 18)!`
+          : `The Grand Croupier laughs through the smoke — PHASE II: THE BURNED RAISE (Power 18)!`
         : croupierPhaseShift === 3
-        ? `The Grand Croupier’s golden mask cracks — PHASE III: THE FINAL ALL-IN (Power 16)!`
+        ? croupierRetreated
+          ? `The Grand Croupier’s golden mask cracks as he retreats — PHASE III: THE FINAL ALL-IN (Power 16) awaits below!`
+          : `The Grand Croupier’s golden mask cracks — PHASE III: THE FINAL ALL-IN (Power 16)!`
         : shadowDodgeTriggered
         ? `Shadow Gambit! Slipped past a lethal blow from ${label} for 0 damage!`
         : critTriggered

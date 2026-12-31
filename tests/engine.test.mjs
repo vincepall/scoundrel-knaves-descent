@@ -888,11 +888,11 @@ test('difficulty XP & Gold bonuses and 3-phase Grand Croupier boss shift work ac
   const vetXp = calculateRunXp({ runXpFromMonsters: 200, status: 'won', dungeonDifficulty: 3 });
   assert.equal(vetXp, Math.round(novXp * 1.25));
 
-  // 3-Phase Grand Croupier Shift: Phase 1 (20) -> Phase 2 (18) -> Phase 3 (16) -> Defeated!
-  const run = createNewRun('croupier-table', 'CROUP1', {});
-  run.hp = 20;
-  run.maxHp = 20;
-  run.weapon = { card: { id: 'w10', suit: 'diamonds', value: 10, rank: '10', type: 'weapon' }, slain: [] };
+  // 3-Phase Grand Croupier Retreat: Phase 1 (20) flees into deck >=4 cards deep -> Phase 2 (18) -> Phase 3 (16) -> Defeated!
+  const runRetreat = createNewRun('croupier-table', 'CROUP1', {});
+  runRetreat.hp = 20;
+  runRetreat.maxHp = 20;
+  runRetreat.weapon = { card: { id: 'w10', suit: 'diamonds', value: 10, rank: '10', type: 'weapon' }, slain: [] };
   const croupierP1 = {
     id: 'boss-croupier',
     suit: 'spades',
@@ -901,17 +901,37 @@ test('difficulty XP & Gold bonuses and 3-phase Grand Croupier boss shift work ac
     type: 'monster',
     isBoss: true,
     bossId: 'grand-croupier',
-    bossName: 'The Grand Croupier',
+    bossName: 'Grand Croupier · Phase I',
     bossTitle: 'Sovereign of the Burned Court',
     bossArtKey: 'boss-dealer',
+    croupierPhase: 1,
   };
-  run.room = [croupierP1, null, null, null];
+  runRetreat.room = [croupierP1, null, null, null];
+  // With 12 cards left in deck, Phase I must flee the room and re-enter deck at index >= 4 (at least 1 room in between)
+  runRetreat.deck = Array.from({ length: 12 }, (_, i) => ({ id: `d${i}`, suit: 'hearts', value: 3, rank: '3', type: 'potion' }));
+  const afterP1 = resolveCard(runRetreat, 'boss-croupier', { mode: 'weapon' }).state;
+  assert.equal(afterP1.bossDefeated, false);
+  assert.equal(afterP1.lastEvent.croupierPhaseShift, 2);
+  assert.equal(afterP1.croupierPhase, 2);
+  assert.equal(afterP1.room.find((c) => c && c.isBoss), undefined, 'Phase I should leave the room');
+  const p2Idx = afterP1.deck.findIndex((c) => c && c.isBoss);
+  assert.ok(p2Idx >= 4, `Phase II should be inserted at least 4 cards deep in deck (got ${p2Idx})`);
+  assert.equal(afterP1.deck[p2Idx].croupierPhase, 2);
+  assert.equal(afterP1.deck[p2Idx].value, 18);
+
+  // Final-room fallback (empty deck): shifts in-place Phase 1 -> Phase 2 -> Phase 3 -> Victory!
+  const run = createNewRun('croupier-table', 'CROUP2', {});
+  run.hp = 20;
+  run.maxHp = 20;
+  run.weapon = { card: { id: 'w10', suit: 'diamonds', value: 10, rank: '10', type: 'weapon' }, slain: [] };
+  run.room = [{ ...croupierP1 }, null, null, null];
   run.deck = [];
 
-  // Hit Phase 1 -> Shifts to Phase 2 (Power 18), stays in room, not yet defeated
+  // Hit Phase 1 -> Shifts to Phase 2 (Power 18), stays in room since deck is empty, not yet defeated
   const p2 = resolveCard(run, 'boss-croupier', { mode: 'weapon' }).state;
   assert.equal(p2.bossDefeated, false);
   assert.equal(p2.lastEvent.croupierPhaseShift, 2);
+  assert.equal(p2.croupierPhase, 2);
   assert.equal(p2.room[0].croupierPhase, 2);
   assert.equal(p2.room[0].value, 18);
   assert.equal(getActiveRoomBossPassive(p2).name, 'The Burned Raise (Phase II)');

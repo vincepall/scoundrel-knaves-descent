@@ -619,7 +619,7 @@ function renderGameTable() {
       dom.bossAuraBanner.hidden = false;
       let phasePipsHtml = '';
       if (bossInRoom && bossInRoom.bossId === 'grand-croupier') {
-        const curPhase = Math.max(1, Math.min(3, Number(run.croupierPhase || 1)));
+        const curPhase = Math.max(1, Math.min(3, Number(bossInRoom.croupierPhase || run.croupierPhase || 1)));
         const roman = curPhase === 3 ? 'III' : curPhase === 2 ? 'II' : 'I';
         phasePipsHtml = `<span class="croupier-phase-pips" aria-label="Phase ${roman} of 3">
           <span class="cp-pip ${curPhase >= 1 ? 'is-lit' : ''}">◆</span>
