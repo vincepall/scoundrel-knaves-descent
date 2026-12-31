@@ -1153,8 +1153,16 @@ const isDesktopLayout = () =>
   typeof window !== 'undefined' &&
   window.matchMedia('(min-width: 860px) and (min-height: 560px) and (orientation: landscape)').matches;
 
+const isFleeClickButton = () => {
+  const mode = appState.profile?.fleeControlMode || 'auto';
+  if (mode === 'button') return true;
+  if (mode === 'slide') return false;
+  if (typeof window === 'undefined') return false;
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches && isDesktopLayout();
+};
+
 function updateSlideFleeState(fleeAllowed, run) {
-  const desktop = isDesktopLayout();
+  const desktop = isFleeClickButton();
   const isShadowstepReady = Boolean(
     fleeAllowed &&
       run.fledLastRoom &&
@@ -1378,7 +1386,7 @@ function wireSlideToFlee() {
   };
 
   const onDown = (e) => {
-    if (isDesktopLayout()) return;
+    if (isFleeClickButton()) return;
     if (!appState.activeRun || !canFlee(appState.activeRun)) return;
     dragging = true;
     startX = e.clientX;
@@ -1433,7 +1441,7 @@ function wireSlideToFlee() {
     resetThumb();
   });
   dom.slideFlee.addEventListener('click', () => {
-    if (!isDesktopLayout()) return;
+    if (!isFleeClickButton()) return;
     if (!appState.activeRun || !canFlee(appState.activeRun)) return;
     handleFlee();
   });
@@ -2461,6 +2469,17 @@ function renderPopupMenu() {
         <span>Tablet Controls Side</span>
         <span class="menu-pill is-gold">${appState.profile.tabletControlSide === 'right' ? 'Right' : 'Left'}</span>
       </button>
+      <button type="button" class="popup-item popup-toggle" data-menu="flee-control">
+        ${iconSvg('flee', 'menu-ico')}
+        <span>Flee Control</span>
+        <span class="menu-pill is-gold">${
+          appState.profile.fleeControlMode === 'slide'
+            ? 'Slide'
+            : appState.profile.fleeControlMode === 'button'
+            ? 'Button'
+            : 'Auto'
+        }</span>
+      </button>
       <div class="popup-divider"></div>
       <button type="button" class="popup-item" data-menu="backup">
         ${iconSvg('save', 'menu-ico')}
@@ -2818,6 +2837,24 @@ function renderPopupMenu() {
         applyCosmetics();
         renderPopupMenu();
         showToast(`Tablet Landscape Controls moved to ${appState.profile.tabletControlSide === 'right' ? 'Right' : 'Left'} side.`);
+        return;
+      }
+      if (action === 'flee-control') {
+        const cur = appState.profile.fleeControlMode || 'auto';
+        const next = cur === 'auto' ? 'slide' : cur === 'slide' ? 'button' : 'auto';
+        appState.profile.fleeControlMode = next;
+        saveProfile(appState.profile);
+        renderPopupMenu();
+        if (appState.activeRun && appState.view === 'game') {
+          updateSlideFleeState(canFlee(appState.activeRun), appState.activeRun);
+        }
+        const label =
+          next === 'slide'
+            ? 'Slide to Flee (always touch slider)'
+            : next === 'button'
+            ? 'Tap Button (always clickable button)'
+            : 'Auto (Slide on touchscreens, Button on PC mouse)';
+        showToast(`Flee Control: ${label}`);
         return;
       }
       if (action === 'face-cards') {
@@ -4816,6 +4853,91 @@ function renderTabletCodexPanel(run) {
       const target = entry && entry.category === 'monsters' ? getMasteryTarget(rarity) : 0;
       const bp = card.isBoss ? getBossPassive(card.bossId || run.boss?.id) : null;
       const effVal = card.type === 'monster' ? getEffectiveMonsterPower(run, card) : card.value;
+
+      // Live tactical breakdown for the inspected card
+      let tacticalHtml = '';
+      if (card.type === 'monster') {
+        const canUseWep = canUseWeaponOnMonster(run.weapon, card, run.archetypeId, run);
+        const wepDmg = canUseWep ? previewMonsterDamage(run, card, true) : null;
+        const bareDmg = previewMonsterDamage(run, card, false);
+        const curMax = getWeaponMaxTarget(run.weapon, run.archetypeId, run);
+        const effectiveHp = run.hp + Math.max(0, run.overhealShield || 0);
+        const wepSub = canUseWep
+          ? wepDmg >= effectiveHp
+            ? 'Lethal'
+            : `MAX → ${Math.max(0, effVal - 1)}`
+          : run.weapon
+          ? `Blocked (MAX ≤${curMax})`
+          : 'Equip a weapon ♦';
+        const wepVal = canUseWep ? (wepDmg === 0 ? 'SAFE' : `-${wepDmg} HP`) : '—';
+        const bareVal = bareDmg === 0 ? 'SAFE' : `-${bareDmg} HP`;
+        const bareSub = bareDmg >= effectiveHp ? 'Lethal' : run.weapon ? 'Preserves MAX' : 'Barehanded';
+        tacticalHtml = `
+          <div class="tp-tactical-box">
+            <div class="tp-tactical-kicker">Combat Preview</div>
+            <div class="tp-tactical-grid">
+              <div class="tp-tac-cell ${canUseWep ? (wepDmg >= effectiveHp ? 'is-danger' : wepDmg === 0 ? 'is-safe' : '') : 'is-muted'}">
+                <span class="tp-tac-lbl">With Weapon</span>
+                <strong>${esc(wepVal)}</strong>
+                <small>${esc(wepSub)}</small>
+              </div>
+              <div class="tp-tac-cell ${bareDmg >= effectiveHp ? 'is-danger' : bareDmg === 0 ? 'is-safe' : ''}">
+                <span class="tp-tac-lbl">Barehanded</span>
+                <strong>${esc(bareVal)}</strong>
+                <small>${esc(bareSub)}</small>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (card.type === 'weapon') {
+        const curAtk = run.weapon ? run.weapon.card.value : 0;
+        const delta = effVal - curAtk;
+        const deltaStr = !run.weapon
+          ? 'Equips fresh blade'
+          : delta > 0
+          ? `+${delta} ATK vs current`
+          : delta < 0
+          ? `${delta} ATK · resets MAX`
+          : 'Same ATK · resets MAX';
+        tacticalHtml = `
+          <div class="tp-tactical-box">
+            <div class="tp-tactical-kicker">Armory Comparison</div>
+            <div class="tp-tac-single">
+              <strong>ATK ${effVal} · Fresh Edge (MAX ANY)</strong>
+              <small>${esc(deltaStr)}</small>
+            </div>
+          </div>
+        `;
+      } else if (card.type === 'potion') {
+        const missing = Math.max(0, run.maxHp - run.hp);
+        const healAmt = run.potionUsedThisRoom ? 0 : Math.min(missing, effVal);
+        const potNote = run.potionUsedThisRoom
+          ? 'Potion already used this room — tapping discards it.'
+          : missing === 0
+          ? 'Already at full health.'
+          : `Restores +${healAmt} HP → ${run.hp + healAmt} / ${run.maxHp}`;
+        tacticalHtml = `
+          <div class="tp-tactical-box">
+            <div class="tp-tactical-kicker">Elixir Preview</div>
+            <div class="tp-tac-single ${run.potionUsedThisRoom ? 'is-warn' : 'is-safe'}">
+              <strong>${run.potionUsedThisRoom ? 'Room Limit Reached' : `+${healAmt} HP Heal`}</strong>
+              <small>${esc(potNote)}</small>
+            </div>
+          </div>
+        `;
+      } else if (card.type === 'shrine') {
+        tacticalHtml = `
+          <div class="tp-tactical-box">
+            <div class="tp-tactical-kicker">Sanctuary Offer</div>
+            <div class="tp-tac-single">
+              <strong>Choose 1 Blessing</strong>
+              <small>Full Heal · Weapon Reforge (+2 ATK &amp; MAX) · Permanent Boon</small>
+            </div>
+          </div>
+        `;
+      }
+
+      const masteryPct = target > 0 ? Math.min(100, Math.round((kills / target) * 100)) : 0;
       bodyHtml = `
         <div class="tp-inspect-wrap">
           ${
@@ -4836,15 +4958,38 @@ function renderTabletCodexPanel(run) {
             }
             ${
               target > 0
-                ? `<div class="tp-mastery-line"><span>Gilded Mastery</span><strong>${kills} / ${target}</strong></div>`
+                ? `<div class="tp-mastery-line">
+                     <div class="tp-mastery-top"><span>Gilded Mastery</span><strong>${kills} / ${target}</strong></div>
+                     <div class="tp-mastery-bar"><span style="width:${masteryPct}%"></span></div>
+                   </div>`
                 : ''
             }
             <p class="tp-inspect-lore">${esc(lore)}</p>
+            ${tacticalHtml}
           </div>
         </div>
       `;
     }
   }
+
+  // Pinned Run Ledger Footer (brings back Encounter Pips + Run Stats and eliminates bottom dead space)
+  const clearedInRoom = Math.min(run.resolvedInRoom || 0, 3);
+  const leftInRoom = Math.max(0, 3 - clearedInRoom);
+  const isLastPick = leftInRoom === 1 && run.deck.length > 0 && run.status === 'playing';
+  const ledgerPips =
+    run.deck.length > 0
+      ? `<span class="meta-pips" title="${leftInRoom} move${leftInRoom === 1 ? '' : 's'} left in this room">${[0, 1, 2]
+          .map(
+            (i) =>
+              `<span class="enc-pip ${i < leftInRoom ? 'filled' : ''} ${
+                isLastPick && i === 0 ? 'is-last-pick' : ''
+              }"></span>`
+          )
+          .join('')}</span>`
+      : `<span class="tp-badge">Final Room</span>`;
+  const dungeonLabel = run.isEndless
+    ? `Unbound Rift · Wave ${run.endlessWave || 1}`
+    : run.dungeonName || 'Descent';
 
   dom.tabletCodexPanel.innerHTML = `
     <div class="tp-tabs" role="tablist">
@@ -4852,6 +4997,17 @@ function renderTabletCodexPanel(run) {
       <button type="button" class="tp-tab ${activeTab === 'journal' ? 'is-active' : ''}" data-tp-tab="journal">${iconSvg('scroll', 'inline-ico')} Journal</button>
     </div>
     <div class="tp-codex-body">${bodyHtml}</div>
+    <div class="tp-run-footer">
+      <div class="tp-run-foot-head">
+        <span class="tp-run-dungeon">${esc(dungeonLabel)}</span>
+        ${ledgerPips}
+      </div>
+      <div class="tp-run-foot-stats">
+        <div class="tp-rf-stat"><span>Room</span><strong>#${run.roomNumber || 1}</strong></div>
+        <div class="tp-rf-stat"><span>Slain</span><strong>${run.monstersDefeated || 0}</strong></div>
+        <div class="tp-rf-stat"><span>Moves</span><strong>${leftInRoom} left</strong></div>
+      </div>
+    </div>
   `;
 
   dom.tabletCodexPanel.querySelectorAll('[data-tp-tab]').forEach((btn) => {
