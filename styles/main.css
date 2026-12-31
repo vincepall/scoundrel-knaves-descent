@@ -4412,27 +4412,33 @@ body[data-deck^="glow-"] .play-card::before {
     justify-content: space-between;
   }
 
-  /* Full-Bleed Themed Top HUD (preserves all custom HUD skins without stretching!) */
+  /* Proportional Painted & CSS Top HUD (matches card stage width so ornate frames never stretch or crop) */
   .hud-panel {
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    padding: 16px 32px;
+    width: min(780px, 94vw);
+    max-width: 780px;
+    margin: 10px auto 0;
+    padding: 24px clamp(38px, 8%, 62px) 26px;
     min-height: auto;
-    border-radius: 0;
-    background-image:
-      linear-gradient(180deg, rgba(16, 12, 22, 0.72) 0%, rgba(10, 7, 15, 0.84) 100%),
-      var(--hud-bg-img);
-    background-size: cover;
+    border-radius: var(--hud-radius, 14px);
+    background-image: var(--hud-bg-img);
+    background-size: 100% 100%;
     background-position: center;
-    border-bottom: 2px solid var(--hud-border);
-    box-shadow: inset 0 -1px 0 rgba(255, 232, 168, 0.16), 0 8px 24px rgba(0, 0, 0, 0.65);
+    background-repeat: no-repeat;
+    border: none;
+    border-bottom: 1.5px solid var(--hud-border);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.72);
+  }
+
+  body[data-hud^="css-"] .hud-panel,
+  body[data-hud="transparent-veil"] .hud-panel {
+    padding: 14px 24px;
+    border-radius: 12px;
   }
 
   .hud-panel > * {
-    max-width: 780px;
-    margin-left: auto;
-    margin-right: auto;
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
   }
 
   .hp-value {
@@ -4492,7 +4498,8 @@ body[data-deck^="glow-"] .play-card::before {
     padding: 6px 0;
   }
 
-  .play-card {
+  .play-card,
+  .empty-slot {
     width: 100%;
     max-width: 340px;
     aspect-ratio: 5 / 7;
@@ -10101,6 +10108,8 @@ body[data-hud="css-obsidian-glass"] .hud-panel {
 
 @media (min-width: 680px) {
   .popup-menu.is-knave-tab {
+    width: min(560px, 90vw);
+    max-width: 560px;
     max-height: 92dvh;
     height: min(90dvh, 880px);
   }
@@ -11868,6 +11877,14 @@ body.graphics-mode[data-bg="starry-night"]::after {
     width: 100%;
     margin: 0 auto;
     align-content: center;
+  }
+
+  #game-view #room-stage .empty-slot {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 5 / 7;
+    max-height: 100%;
+    align-self: start;
   }
 
   #game-view .action-bar {

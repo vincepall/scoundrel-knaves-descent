@@ -138,8 +138,10 @@ function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeated
   // Subtle dotted lantern footpath connecting Vesper's camp to the chapter's starting road
   const camp = VESPER_CAMPS[chapterNum];
   const campAnchor = camp ? byId.get(camp.anchorId) : null;
-  if (camp && campAnchor) {
-    const dCamp = `M ${camp.x} ${camp.y} Q ${(camp.x + campAnchor.x) / 2} ${(camp.y + campAnchor.y) / 2 - 2} ${campAnchor.x} ${campAnchor.y}`;
+  if (camp && campAnchor?.mapPos) {
+    const ax = campAnchor.mapPos.x;
+    const ay = campAnchor.mapPos.y;
+    const dCamp = `M ${camp.x} ${camp.y} Q ${(camp.x + ax) / 2} ${(camp.y + ay) / 2 - 2} ${ax} ${ay}`;
     roads.push(`
       <path class="map-road-shadow" d="${dCamp}" />
       <path class="map-road-vesper" d="${dCamp}" />
