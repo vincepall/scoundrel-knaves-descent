@@ -16,6 +16,13 @@
   <link rel="stylesheet" href="./styles/cinematics.css" />
 </head>
 <body data-bg="torchlit-vault" data-deck="gilded-arcana" data-hud="gilded-arcana">
+  <!-- INSTANT BOOT SPLASH (hides SW update reloads & initial paint jitter) -->
+  <div id="boot-splash" class="boot-splash" role="status" aria-label="Loading Knave's Descent" style="position:fixed;inset:0;z-index:9999;background:#0b080d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;">
+    <img class="boot-splash-crest" src="./assets/icon-512.png" alt="Knave's Descent" width="96" height="96" />
+    <div class="boot-splash-title">Knave’s Descent</div>
+    <div class="boot-splash-bar" aria-hidden="true"><span></span></div>
+  </div>
+
   <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
   <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
 

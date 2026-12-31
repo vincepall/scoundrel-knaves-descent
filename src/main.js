@@ -4604,15 +4604,43 @@ function wireEvents() {
   });
 }
 
+let bootSplashActive = true;
+
+function dismissBootSplash() {
+  if (!bootSplashActive) return;
+  bootSplashActive = false;
+  const el = document.getElementById('boot-splash');
+  if (!el) return;
+  el.classList.add('is-hidden');
+  setTimeout(() => el.remove(), 420);
+}
+
 function registerServiceWorker() {
   if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
     let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (reloaded) return;
-      reloaded = true;
-      window.location.reload();
+      // Only auto-reload while the boot splash is still up (never yank the player mid-tap!)
+      if (bootSplashActive) {
+        reloaded = true;
+        window.location.reload();
+      } else {
+        showToast('New update ready — will apply on next launch!');
+      }
     });
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then((reg) => {
+        const updating = Boolean(reg.installing || reg.waiting);
+        setTimeout(() => dismissBootSplash(), updating ? 1350 : 620);
+      })
+      .catch(() => {
+        setTimeout(() => dismissBootSplash(), 620);
+      });
+    // Hard safety cap so splash never hangs
+    setTimeout(() => dismissBootSplash(), 1800);
+  } else {
+    setTimeout(() => dismissBootSplash(), 550);
   }
 }
 
