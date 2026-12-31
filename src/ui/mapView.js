@@ -114,10 +114,10 @@ function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeated
         <path class="map-road-ink unlocked" d="${dEntry}" />
       `);
     }
-    // Chapter 2 -> Chapter 3 path winding along the snowy western mountain ridge (avoiding the solar eclipse sky!)
+    // Chapter 2 -> Chapter 3 mountain pass winding east beneath The Unbound Rift (stays on the terrain!)
     const citadel = byId.get('citadel-first-deal');
     if (citadel) {
-      const dUpCh3 = `M ${citadel.mapPos.x} ${citadel.mapPos.y} Q 26 24 14 14 T 8 0`;
+      const dUpCh3 = `M ${citadel.mapPos.x} ${citadel.mapPos.y} Q 66 28 80 31 T 100 30`;
       roads.push(`
         <path class="map-road-shadow" d="${dUpCh3}" />
         <path class="map-road-ink map-road-ch2 ${ch3Unlocked ? 'unlocked is-ch2-open' : 'is-ch2-locked'}" d="${dUpCh3}" />
