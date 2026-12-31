@@ -394,6 +394,128 @@ export function buildKnaveSkillTreeHtml({
     </div>
   `;
 
+  const activeEquippedIds = (profile?.equippedSkills || []).filter((id) => unlockedSet.has(id)).slice(0, prog.maxActiveSlots);
+  const buildLoadoutEffectsHtml = () => {
+    if (!activeEquippedIds.length) return '';
+    const has = (id) => activeEquippedIds.includes(id);
+    const multi = focusInfo.isMulticlass;
+
+    // Exact stacked numeric totals matching src/game/engine.js & boons.js
+    const rawHpPen =
+      (has('double-draught') ? -2 : 0) +
+      (has('bitter-tonic') ? -2 : 0) +
+      (has('crimson-alchemist') ? -3 : 0) +
+      (has('runesmith-reforge') ? -2 : 0) +
+      (has('cutpurse') ? -2 : 0);
+    const cappedHpPen = Math.max(-3, rawHpPen);
+    const hpGain =
+      (has('warlord-bulwark') ? (multi ? 2 : 3) : 0) +
+      (has('panacea-vessel') ? (multi ? 2 : 4) : 0);
+    const netMaxHp = cappedHpPen + hpGain;
+
+    const netWpnPower =
+      (has('bloodforged-edge') ? (multi ? 1 : 2) : 0) +
+      (has('tempered-steel') && !multi ? 1 : 0) +
+      (has('soothing-salve') ? -1 : 0);
+
+    const netPotionHeal =
+      (has('bitter-tonic') ? (multi ? 2 : 3) : 0) +
+      (has('bloodforged-edge') ? -2 : 0) +
+      (has('ambush-blade') ? -1 : 0);
+
+    const netBareDmg =
+      (has('iron-knuckles') ? (multi ? -3 : -4) : 0) +
+      (has('tempered-steel') ? 2 : 0);
+
+    const netFleeCost =
+      (has('panacea-vessel') ? 2 : 0) +
+      (has('shadow-gambit') ? 1 : 0);
+
+    const netGoldPct =
+      (has('cutpurse') ? (multi ? 20 : 35) : 0) +
+      (has('warlord-bulwark') ? -25 : 0);
+    const winGoldPct = has('high-roller') ? (multi ? 25 : 50) : 0;
+    const netXpPct = has('cutpurse') ? (multi ? 15 : 25) : 0;
+
+    const totals = [];
+    const fmt = (n) => (n > 0 ? `+${n}` : String(n));
+    if (rawHpPen !== 0 || hpGain !== 0) {
+      const capTag = rawHpPen < -3 ? ' · cap' : '';
+      totals.push({
+        label: 'Max HP',
+        val: `${fmt(netMaxHp)}${capTag}`,
+        tone: netMaxHp > 0 ? 'pos' : netMaxHp < 0 ? 'neg' : 'neu',
+      });
+    }
+    if (netWpnPower !== 0) {
+      totals.push({ label: 'Weapon Power', val: fmt(netWpnPower), tone: netWpnPower > 0 ? 'pos' : 'neg' });
+    }
+    if (netPotionHeal !== 0) {
+      totals.push({ label: 'Potion Heal', val: `${fmt(netPotionHeal)} HP`, tone: netPotionHeal > 0 ? 'pos' : 'neg' });
+    }
+    if (netBareDmg !== 0) {
+      totals.push({
+        label: 'Barehanded',
+        val: `${fmt(netBareDmg)} dmg`,
+        tone: netBareDmg < 0 ? 'pos' : 'neg',
+      });
+    }
+    if (netFleeCost > 0) {
+      totals.push({ label: 'Flee Cost', val: `-${netFleeCost} HP`, tone: 'neg' });
+    }
+    if (netGoldPct !== 0 || winGoldPct > 0) {
+      const gVal = winGoldPct > 0
+        ? netGoldPct !== 0
+          ? `${fmt(netGoldPct)}% (+${winGoldPct}% win)`
+          : `+${winGoldPct}% win`
+        : `${fmt(netGoldPct)}%`;
+      totals.push({ label: 'Gold', val: gVal, tone: netGoldPct + winGoldPct >= 0 ? 'pos' : 'neg' });
+    }
+    if (netXpPct !== 0) {
+      totals.push({ label: 'XP', val: `${fmt(netXpPct)}%`, tone: 'pos' });
+    }
+
+    const totalsHtml = totals.length
+      ? `<div class="st-fx-totals">
+           <div class="st-fx-kicker">Combined Totals</div>
+           <div class="st-fx-chips">
+             ${totals
+               .map(
+                 (t) =>
+                   `<span class="st-fx-chip is-${t.tone}"><em>${esc(t.label)}</em> <strong>${esc(t.val)}</strong></span>`
+               )
+               .join('')}
+           </div>
+         </div>`
+      : '';
+
+    const skillRowsHtml = activeEquippedIds
+      .map((id) => {
+        const sk = getSkillById(id);
+        if (!sk) return '';
+        const proText = multi && sk.multiPro ? sk.multiPro : sk.pro;
+        return `
+          <div class="st-fx-skill-item">
+            <div class="st-fx-skill-name">${esc(sk.name)}</div>
+            <div class="st-fx-line is-pro"><span>+</span> ${esc(proText)}</div>
+            <div class="st-fx-line is-con"><span>−</span> ${esc(sk.con)}</div>
+          </div>
+        `;
+      })
+      .join('');
+
+    return `
+      <div class="st-fx-summary" aria-label="Active Loadout Effects">
+        ${totalsHtml}
+        <div class="st-fx-list">
+          <div class="st-fx-kicker">Active Effects${multi ? ' · Split Focus' : ' · Pure Path'}</div>
+          ${skillRowsHtml}
+        </div>
+      </div>
+    `;
+  };
+  const loadoutEffectsHtml = buildLoadoutEffectsHtml();
+
   const drawerToggleLabel = `${equippedSet.size}/${prog.maxActiveSlots}`;
 
   return `
@@ -428,6 +550,7 @@ export function buildKnaveSkillTreeHtml({
           </button>
           <div class="st-drawer-panel">
             ${loadoutHtml}
+            ${loadoutEffectsHtml}
             ${roadmapHtml}
           </div>
         </aside>

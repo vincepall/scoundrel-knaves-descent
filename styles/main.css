@@ -11510,7 +11510,9 @@ body.graphics-mode[data-bg="starry-night"]::after {
 
 .st-drawer-panel {
   pointer-events: auto;
-  width: min(286px, calc(100vw - 74px));
+  width: min(296px, calc(100vw - 68px));
+  max-height: calc(100dvh - 180px);
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -11520,6 +11522,120 @@ body.graphics-mode[data-bg="starry-night"]::after {
   border-right: none;
   background: linear-gradient(180deg, rgba(22, 16, 30, 0.98), rgba(11, 8, 16, 0.99));
   box-shadow: -10px 10px 30px rgba(0, 0, 0, 0.88);
+}
+
+.st-fx-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(234, 185, 92, 0.24);
+  background: rgba(10, 7, 15, 0.72);
+}
+
+.st-fx-kicker {
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #eab95c;
+  margin-bottom: 4px;
+}
+
+.st-fx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.st-fx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+
+.st-fx-chip em {
+  font-style: normal;
+  color: #c6b8a2;
+}
+
+.st-fx-chip.is-pos {
+  border-color: rgba(82, 224, 168, 0.42);
+  background: rgba(22, 68, 52, 0.32);
+}
+
+.st-fx-chip.is-pos strong {
+  color: #8cf0c4;
+}
+
+.st-fx-chip.is-neg {
+  border-color: rgba(244, 114, 134, 0.42);
+  background: rgba(78, 22, 32, 0.32);
+}
+
+.st-fx-chip.is-neg strong {
+  color: #fda4af;
+}
+
+.st-fx-chip.is-neu strong {
+  color: #e6d8be;
+}
+
+.st-fx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.st-fx-skill-item {
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.st-fx-skill-item:first-of-type {
+  padding-top: 0;
+  border-top: none;
+}
+
+.st-fx-skill-name {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff2d6;
+}
+
+.st-fx-line {
+  font-size: 10.5px;
+  line-height: 1.32;
+}
+
+.st-fx-line.is-pro {
+  color: #a7f3d0;
+}
+
+.st-fx-line.is-pro span {
+  font-weight: 900;
+  color: #34d399;
+}
+
+.st-fx-line.is-con {
+  color: #fda4af;
+}
+
+.st-fx-line.is-con span {
+  font-weight: 900;
+  color: #fb7185;
 }
 
 .st-wrap .st-diamond-node .st-node-lbl {
