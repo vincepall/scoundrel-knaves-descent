@@ -315,6 +315,7 @@ function getCurrentDefaultMusicTrack() {
 
 function setView(viewName) {
   appState.view = viewName;
+  document.body.classList.toggle('view-map', viewName === 'map');
   dom.mapView.classList.toggle('active', viewName === 'map');
   dom.gameView.classList.toggle('active', viewName === 'game');
   syncFxPause();

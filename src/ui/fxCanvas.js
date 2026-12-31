@@ -51,7 +51,7 @@ export class ScroundrelFX {
   }
 
   resize() {
-    const baseDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const baseDpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const bgDpr = 1; // Soft ambient embers need minimal fill-rate (2.25x cheaper on mobile GPUs)
     this.width = window.innerWidth;
     this.height = window.innerHeight;

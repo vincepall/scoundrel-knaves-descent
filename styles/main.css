@@ -112,6 +112,13 @@ body {
   z-index: 90;
 }
 
+/* Completely release full-screen GPU canvas textures when not needed (prevents Android Vulkan tile corruption & saves VRAM) */
+body.battery-saver .bg-canvas,
+body.view-map .bg-canvas,
+body.view-map .fx-canvas {
+  display: none !important;
+}
+
 #app {
   position: relative;
   z-index: 10;
