@@ -131,6 +131,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
+const APP_VERSION = 'v290';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -2516,6 +2517,7 @@ function renderPopupMenu() {
         ${iconSvg('save', 'menu-ico')}
         <span>Backup &amp; Transfer</span>
       </button>
+      <div style="text-align:center; font-size:11px; color:#8f8270; padding:6px 0 2px; letter-spacing:0.06em; text-transform:uppercase;">Knave’s Descent · Build ${APP_VERSION}</div>
     `;
   }
 
