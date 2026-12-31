@@ -1286,8 +1286,16 @@ export function resolveCard(state, cardId, options = {}) {
         (hasSkill(next, 'panacea-vessel') ? (multi ? 1 : 2) : 0);
       if (salvageHeal > 0) {
         const prevHp = next.hp;
-        next.hp = Math.min(next.maxHp, next.hp + salvageHeal);
+        const rawNextHp = next.hp + salvageHeal;
+        next.hp = Math.min(next.maxHp, rawNextHp);
         deltaHp = next.hp - prevHp;
+        let salvageShield = 0;
+        if (hasSkill(next, 'overflow-elixir') && rawNextHp > next.maxHp) {
+          const shieldCap = multi ? 4 : 6;
+          const prevShield = next.overhealShield || 0;
+          next.overhealShield = Math.min(shieldCap, prevShield + (rawNextHp - next.maxHp));
+          salvageShield = next.overhealShield - prevShield;
+        }
         next.potionHpHealed = (next.potionHpHealed || 0) + Math.max(0, deltaHp);
         const srcName = hasSkill(next, 'panacea-vessel') && !hasBoon(next, 'boon-alchemist-residue')
           ? 'Panacea Vessel'
@@ -1297,8 +1305,12 @@ export function resolveCard(state, cardId, options = {}) {
           card,
           deltaHp,
           text:
-            deltaHp > 0
+            deltaHp > 0 && salvageShield > 0
+              ? `${srcName} salvaged ${wasteTag} for +${deltaHp} HP & +${salvageShield} Shield!`
+              : deltaHp > 0
               ? `${srcName} salvaged ${wasteTag} for +${deltaHp} HP!`
+              : salvageShield > 0
+              ? `${srcName} salvaged ${wasteTag} into +${salvageShield} Overheal Shield!`
               : `${srcName} salvaged ${wasteTag}, though vitality was already full.`,
         };
       } else {

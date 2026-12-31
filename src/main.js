@@ -929,8 +929,29 @@ function renderGameTable() {
         const isMulti = isMulticlassState(run);
         const maxPotions = run.archetypeId === 'alchemist' || runSkills.includes('double-draught') ? 2 : 1;
         if (run.potionUsedThisRoom) {
-          statTone = 'tone-wasted';
-          statHtml = `Wasted (${maxPotions}/Enc)`;
+          const salvageHeal =
+            (!run.puristMode && (run.activeBoons || []).includes('boon-alchemist-residue') ? 2 : 0) +
+            (runSkills.includes('panacea-vessel') ? (isMulti ? 1 : 2) : 0);
+          if (salvageHeal > 0) {
+            const shieldCap = isMulti ? 4 : 6;
+            const healAmt = Math.min(run.maxHp - run.hp, salvageHeal);
+            const overflowAmt =
+              runSkills.includes('overflow-elixir') && run.hp + salvageHeal > run.maxHp
+                ? Math.min(shieldCap - (run.overhealShield || 0), run.hp + salvageHeal - run.maxHp)
+                : 0;
+            statTone = 'tone-heal';
+            statHtml =
+              healAmt > 0 && overflowAmt > 0
+                ? `${iconSvg('heart', 'badge-ico')} Salvage +${healAmt} (+${overflowAmt} Shld)`
+                : healAmt > 0
+                ? `${iconSvg('heart', 'badge-ico')} Salvage +${healAmt} HP`
+                : overflowAmt > 0
+                ? `${iconSvg('shield', 'badge-ico')} Shield +${overflowAmt}`
+                : `${iconSvg('heart', 'badge-ico')} Full HP`;
+          } else {
+            statTone = 'tone-wasted';
+            statHtml = `Wasted (${maxPotions}/Enc)`;
+          }
         } else {
           const archHealDelta = run.archetypeId === 'alchemist' ? -2 : 0;
           const skillHealDelta =
