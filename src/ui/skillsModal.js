@@ -166,8 +166,16 @@ export function buildKnaveSkillTreeHtml({
         <span class="st-node-orb ${sk.badge ? 'has-badge-art' : ''}">
           ${
             isEquipped
-              ? `<span class="st-orb-aura" aria-hidden="true"></span>
-                 <span class="st-orb-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>`
+              ? `<svg class="st-eq-socket" viewBox="0 0 148 148" aria-hidden="true">
+                   <circle class="st-eq-ring-outer" cx="74" cy="74" r="68" />
+                   <circle class="st-eq-ring-inner" cx="74" cy="74" r="62" />
+                   <g class="st-eq-clasps">
+                     <polygon points="74,1 79,7 74,13 69,7" />
+                     <polygon points="74,135 79,141 74,147 69,141" />
+                     <polygon points="1,74 7,69 13,74 7,79" />
+                     <polygon points="135,74 141,69 147,74 141,79" />
+                   </g>
+                 </svg>`
               : ''
           }
           ${
@@ -182,7 +190,7 @@ export function buildKnaveSkillTreeHtml({
           }
           ${
             isEquipped
-              ? `<span class="st-orb-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`
+              ? `<span class="st-eq-ribbon" aria-hidden="true">ACTIVE</span>`
               : ''
           }
           ${
