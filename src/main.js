@@ -2566,7 +2566,13 @@ function renderPopupMenu() {
       },
       onDismissSkillsIntro: () => {
         appState.profile.skillsIntroSeen = true;
+        delete appState.profile.skillsIntroForceShow;
         saveProfile(appState.profile);
+        playSfx('card', appState.profile.soundEnabled);
+        renderPopupMenu();
+      },
+      onShowSkillsIntro: () => {
+        appState.profile.skillsIntroForceShow = true;
         playSfx('card', appState.profile.soundEnabled);
         renderPopupMenu();
       },

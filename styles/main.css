@@ -8155,6 +8155,34 @@ body.battery-saver .boss-cine-overlay {
   font-size: 10.5px;
 }
 
+.st-loadout-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.st-help-btn {
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(234, 185, 92, 0.45);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f0cf88;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 19px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.st-help-btn:hover {
+  border-color: rgba(246, 206, 120, 0.85);
+  background: rgba(234, 185, 92, 0.16);
+}
+
 .skill-slot-chip.is-locked {
   opacity: 0.88;
   cursor: default;

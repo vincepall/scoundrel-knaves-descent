@@ -53,17 +53,18 @@ export function buildKnaveSkillTreeHtml({
        </div>`
     : '';
 
+  const helpIconBtnHtml = `<button type="button" class="st-help-btn" data-show-skills-intro aria-label="Show Skills Guide" title="Show Skills Guide">?</button>`;
   // Compact active loadout bar with antique branch-tinted chips
   const loadoutHtml =
     prog.maxActiveSlots === 0
       ? `<div class="st-loadout-locked">
            <span><strong>Skill Slots unlock at Lv. 3</strong> (Currently Lv. ${prog.level})</span>
-           <span class="st-sp-pill">${unspentSp} SP</span>
+           <span class="st-loadout-top-right"><span class="st-sp-pill">${unspentSp} SP</span>${helpIconBtnHtml}</span>
          </div>`
       : `<div class="st-loadout-bar ${inActiveDungeon ? 'is-vault-locked' : ''}">
            <div class="st-loadout-top">
              <span>${inActiveDungeon ? 'Locked Run Loadout' : 'Active Loadout'} (${equipped.length}/${prog.maxActiveSlots})</span>
-             <span class="st-sp-pill ${unspentSp > 0 ? 'has-sp' : ''}">${unspentSp} SP Available</span>
+             <span class="st-loadout-top-right"><span class="st-sp-pill ${unspentSp > 0 ? 'has-sp' : ''}">${unspentSp} SP Available</span>${helpIconBtnHtml}</span>
            </div>
            <div class="skill-slot-row">
              ${Array.from({ length: prog.maxActiveSlots }, (_, idx) => {
@@ -518,13 +519,13 @@ export function buildKnaveSkillTreeHtml({
 
   const drawerToggleLabel = `${equippedSet.size}/${prog.maxActiveSlots}`;
 
-  const showSkillsIntroTip = unspentSp > 0 && !profile?.skillsIntroSeen;
+  const showSkillsIntroTip = (unspentSp > 0 && !profile?.skillsIntroSeen) || profile?.skillsIntroForceShow;
   const skillsIntroHtml = showSkillsIntroTip
     ? `
       <div class="st-intro-tip" role="note">
         <div class="st-intro-tip-text">
-          <strong>${iconSvg('sparkle', 'inline-ico')} First Skill Point!</strong>
-          Tap a glowing orb to unlock it (every skill has a <em>+ Pro</em> &amp; <em>− Con</em>), then tap again to load it. Pull the <strong>◂</strong> tab on the right to see your stacked totals!
+          <strong>${iconSvg('sparkle', 'inline-ico')} Skills Guide:</strong>
+          Tap a glowing orb to unlock it (every skill has a <em>+ Pro</em> &amp; <em>− Con</em>), then tap again to load it into a Slot. Stay <em>Pure Path</em> for max Pros or <em>Multiclass</em> for hybrid combos — pull the <strong>◂</strong> tab anytime for stacked totals &amp; SP milestones!
         </div>
         <button type="button" class="metal-btn st-intro-dismiss" data-dismiss-skills-intro>Got it</button>
       </div>
@@ -580,10 +581,14 @@ export function wireKnaveSkillTreeEvents(rootEl, {
   onUnlockSkill,
   onToggleEquipSkill,
   onDismissSkillsIntro,
+  onShowSkillsIntro,
 }) {
   if (!rootEl) return;
   rootEl.querySelector('[data-dismiss-skills-intro]')?.addEventListener('click', () => {
     onDismissSkillsIntro && onDismissSkillsIntro();
+  });
+  rootEl.querySelector('[data-show-skills-intro]')?.addEventListener('click', () => {
+    onShowSkillsIntro && onShowSkillsIntro();
   });
   const drawerShell = rootEl.querySelector('.st-drawer-shell');
   const drawerScrim = rootEl.querySelector('.st-drawer-scrim');
