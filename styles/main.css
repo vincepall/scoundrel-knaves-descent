@@ -11159,55 +11159,35 @@ body.graphics-mode[data-bg="starry-night"]::after {
 }
 
 .st-diamond-hero .st-diamond-row.is-split {
-  gap: 10px;
+  gap: 8px;
 }
 
-.st-jump-arrows {
+.st-chain-svg {
   display: block;
   width: 100%;
   max-width: 268px;
   height: 36px;
-  margin: -5px auto -4px;
+  margin: -7px auto -6px;
   position: relative;
-  z-index: 3;
+  z-index: 1;
   pointer-events: none;
   overflow: visible;
 }
 
-.st-jump-body {
-  stroke: rgba(255, 168, 168, 0.32);
-  stroke-width: 0.7;
-  stroke-linejoin: round;
-}
-
-.st-jump-arrow.is-lit .st-jump-body {
-  stroke: rgba(255, 198, 178, 0.65);
-  stroke-width: 0.85;
-}
-
-.st-jump-rim {
-  fill: none;
-  stroke: rgba(255, 226, 214, 0.55);
-  stroke-width: 1.15;
-  stroke-linecap: round;
-}
-
-.st-jump-arrow.is-dim .st-jump-rim {
-  stroke: rgba(255, 170, 170, 0.22);
-}
-
 .st-wrap .st-diamond-node {
-  gap: 2px;
+  gap: 3px;
   padding: 0 2px;
 }
 
+/* Borderless 122px skill orbs: no outer CSS line, badge art fills edge-to-edge */
 .st-wrap .st-diamond-node .st-node-orb {
-  width: 108px;
-  height: 108px;
-  border-width: 2.5px;
-  box-shadow:
-    0 8px 22px rgba(0, 0, 0, 0.82),
-    inset 0 0 0 1px rgba(255, 232, 180, 0.18);
+  width: 122px;
+  height: 122px;
+  border: none !important;
+  background: #0d0a12;
+  overflow: hidden;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.86);
+  transition: transform 0.16s ease, box-shadow 0.2s ease;
 }
 
 .st-wrap .st-diamond-node .st-node-badge-img {
@@ -11216,31 +11196,86 @@ body.graphics-mode[data-bg="starry-night"]::after {
   object-fit: cover;
   border-radius: 50%;
   display: block;
+  transform: scale(1.14);
+  transition: filter 0.2s ease, opacity 0.2s ease;
 }
 
-.st-wrap .st-diamond-node .st-node-cost,
-.st-wrap .st-diamond-node .st-node-eq {
-  width: 24px;
-  height: 24px;
-  font-size: 12px;
-  line-height: 22px;
-  bottom: 2px;
-  right: 2px;
+/* State 1: Locked -> Black & White + centered glowing [ X SP ] pill */
+.st-wrap .st-diamond-node.is-locked .st-node-badge-img,
+.st-wrap .st-diamond-node.is-unlockable .st-node-badge-img {
+  filter: grayscale(1) brightness(0.66) contrast(1.12);
+  opacity: 0.92;
+}
+
+.st-wrap .st-diamond-node.is-unlockable .st-node-badge-img {
+  filter: grayscale(1) brightness(0.8) contrast(1.12);
+}
+
+.st-node-price {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(10, 8, 16, 0.84);
+  border: 1px solid rgba(205, 198, 186, 0.45);
+  color: #e4ddd0;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.88);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.st-node-price.can-buy {
+  border-color: rgba(104, 240, 214, 0.88);
+  color: #aefcf0;
+  background: rgba(8, 22, 24, 0.9);
+  box-shadow:
+    0 0 14px rgba(72, 232, 202, 0.72),
+    0 3px 10px rgba(0, 0, 0, 0.9);
+}
+
+/* State 2: Unlocked (not loaded) -> Full Color, clean deep shadow */
+.st-wrap .st-diamond-node.is-unlocked .st-node-badge-img {
+  filter: none;
+  opacity: 1;
+}
+
+.st-wrap .st-diamond-node.is-unlocked .st-node-orb {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.88);
+}
+
+/* State 3: Loaded / Equipped -> Full Color + Radiant Class-Colored Outer Halo Glow */
+.st-wrap .st-diamond-node.is-equipped .st-node-badge-img {
+  filter: none;
+  opacity: 1;
+}
+
+.st-wrap .st-diamond-node.is-equipped .st-node-orb {
+  box-shadow:
+    0 0 22px color-mix(in srgb, var(--branch-accent, #eab95c) 88%, transparent),
+    0 0 42px color-mix(in srgb, var(--branch-accent, #eab95c) 52%, transparent),
+    0 8px 22px rgba(0, 0, 0, 0.86) !important;
 }
 
 .st-wrap .st-diamond-node .st-node-lbl {
   font-size: 11.5px;
   margin-top: 2px;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.98);
 }
 
 @media (min-width: 680px) {
   .st-wrap .st-diamond-node .st-node-orb {
-    width: 124px;
-    height: 124px;
+    width: 138px;
+    height: 138px;
   }
 
-  .st-jump-arrows {
+  .st-chain-svg {
     max-width: 310px;
     height: 42px;
   }

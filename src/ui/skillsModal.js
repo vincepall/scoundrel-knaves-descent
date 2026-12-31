@@ -166,8 +166,11 @@ export function buildKnaveSkillTreeHtml({
               ? `<img class="st-node-badge-img" src="./${esc(sk.badge)}" alt="" loading="lazy" />`
               : iconSvg(sk.icon || 'sparkle', 'st-node-ico')
           }
-          ${isEquipped ? '<span class="st-node-eq" aria-hidden="true">✓</span>' : ''}
-          ${!isUnlocked ? `<span class="st-node-cost">${sk.cost}</span>` : ''}
+          ${
+            !isUnlocked
+              ? `<span class="st-node-price ${canBuy ? 'can-buy' : ''}">${sk.cost} SP</span>`
+              : ''
+          }
         </span>
         <span class="st-node-lbl">${esc(sk.name)}</span>
       </button>
@@ -219,47 +222,76 @@ export function buildKnaveSkillTreeHtml({
   };
   const branchBgSrc = BRANCH_BG_ART[activeBranch.id] || BRANCH_BG_ART.iron;
 
-  // Sculpted 3D shaded leaping RPG arrows between skill tiers
-  const renderJumpArrows = (mode, leftLit, rightLit, uid) => {
+  // 3D Interlocking Forged Iron Chains between skill tiers (cold iron when locked, ember-forged glow when unlocked)
+  const buildChainLinks = (p0, p1, p2, lit, uid) => {
+    const steps = 8;
+    const links = [];
+    for (let i = 0; i < steps; i++) {
+      const t = (i + 0.5) / steps;
+      const mt = 1 - t;
+      const x = mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0];
+      const y = mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1];
+      const dx = 2 * mt * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
+      const dy = 2 * mt * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
+      const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+      const isFlat = i % 2 === 0;
+      const grad = lit ? `url(#st-ch-lit-${uid})` : `url(#st-ch-dim-${uid})`;
+      if (isFlat) {
+        // Broad open oval link with forged-iron shadow, metallic body, and specular top gleam
+        links.push(`
+          <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${angle.toFixed(1)})">
+            <rect x="-7.2" y="-4.1" width="14.4" height="8.2" rx="4.1" fill="none" stroke="#08060a" stroke-width="3.4" />
+            <rect x="-7.2" y="-4.1" width="14.4" height="8.2" rx="4.1" fill="none" stroke="${grad}" stroke-width="2.1" />
+            <path d="M -4.6 -3.8 L 4.6 -3.8" stroke="${lit ? '#fff1c2' : '#c8cdd6'}" stroke-opacity="${lit ? '0.88' : '0.42'}" stroke-width="0.9" stroke-linecap="round" />
+          </g>
+        `);
+      } else {
+        // Edge-on interlocking link bridging the two neighboring broad links in 3D
+        links.push(`
+          <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${angle.toFixed(1)})">
+            <rect x="-6.4" y="-1.9" width="12.8" height="3.8" rx="1.9" fill="#08060a" />
+            <rect x="-5.8" y="-1.3" width="11.6" height="2.6" rx="1.3" fill="${grad}" />
+            <path d="M -3.8 -0.6 L 3.8 -0.6" stroke="${lit ? '#fff5d6' : '#d5dbe4'}" stroke-opacity="${lit ? '0.92' : '0.46'}" stroke-width="0.85" stroke-linecap="round" />
+          </g>
+        `);
+      }
+    }
+    return links.join('');
+  };
+
+  const renderChainLinks = (mode, leftLit, rightLit, uid) => {
     const isSplit = mode === 'split';
-    // Curved ribbon shaft + beveled arrowhead polygons with 3D drop-shadow & specular rim
-    const leftShaft = isSplit
-      ? 'M 124 3 C 102 6, 78 13, 68 25 L 60 21 L 64 36 L 78 28 L 72 26 C 83 16, 104 11, 127 8 Z'
-      : 'M 62 3 C 74 15, 96 22, 113 27 L 109 32 L 125 35 L 118 20 L 115 24 C 99 18, 80 12, 69 2 Z';
-    const rightShaft = isSplit
-      ? 'M 136 3 C 158 6, 182 13, 192 25 L 200 21 L 196 36 L 182 28 L 188 26 C 177 16, 156 11, 133 8 Z'
-      : 'M 198 3 C 186 15, 164 22, 147 27 L 151 32 L 135 35 L 142 20 L 145 24 C 161 18, 180 12, 191 2 Z';
-    const leftRim = isSplit
-      ? 'M 125 4.5 C 103 7.5, 80 14, 69 25'
-      : 'M 64 3.5 C 76 14.5, 97 21, 114 26';
-    const rightRim = isSplit
-      ? 'M 135 4.5 C 157 7.5, 180 14, 191 25'
-      : 'M 196 3.5 C 184 14.5, 163 21, 146 26';
-    const lCls = leftLit ? 'is-lit' : 'is-dim';
-    const rCls = rightLit ? 'is-lit' : 'is-dim';
+    const leftPts = isSplit
+      ? [[124, 2], [96, 10], [66, 36]]
+      : [[66, 2], [96, 26], [124, 36]];
+    const rightPts = isSplit
+      ? [[136, 2], [164, 10], [194, 36]]
+      : [[194, 2], [164, 26], [136, 36]];
     return `
-      <svg class="st-jump-arrows" viewBox="0 0 260 39" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <svg class="st-chain-svg" viewBox="0 0 260 38" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
-          <linearGradient id="st-arr-lit-${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#ff6b6b" stop-opacity="0.92" />
-            <stop offset="52%" stop-color="#d62839" stop-opacity="0.82" />
-            <stop offset="100%" stop-color="#780c1c" stop-opacity="0.72" />
+          <linearGradient id="st-ch-lit-${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#ffe09e" />
+            <stop offset="48%" stop-color="#d98c36" />
+            <stop offset="100%" stop-color="#6b3412" />
           </linearGradient>
-          <linearGradient id="st-arr-dim-${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#b84a56" stop-opacity="0.42" />
-            <stop offset="100%" stop-color="#4a1620" stop-opacity="0.28" />
+          <linearGradient id="st-ch-dim-${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#8b929e" />
+            <stop offset="50%" stop-color="#4e535e" />
+            <stop offset="100%" stop-color="#23252c" />
           </linearGradient>
-          <filter id="st-arr-shd-${uid}" x="-20%" y="-25%" width="140%" height="170%">
-            <feDropShadow dx="0" dy="3.2" stdDeviation="2.2" flood-color="#050208" flood-opacity="0.88" />
+          <filter id="st-ch-shd-${uid}" x="-20%" y="-30%" width="140%" height="180%">
+            <feDropShadow dx="0" dy="3" stdDeviation="2.1" flood-color="#040207" flood-opacity="0.92" />
+          </filter>
+          <filter id="st-ch-glow-${uid}" x="-25%" y="-35%" width="150%" height="190%">
+            <feDropShadow dx="0" dy="2.5" stdDeviation="2.4" flood-color="#e59a38" flood-opacity="0.6" />
           </filter>
         </defs>
-        <g class="st-jump-arrow ${lCls}" filter="url(#st-arr-shd-${uid})">
-          <path class="st-jump-body" d="${leftShaft}" fill="url(#st-arr-${leftLit ? 'lit' : 'dim'}-${uid})" />
-          <path class="st-jump-rim" d="${leftRim}" />
+        <g class="st-chain-strand ${leftLit ? 'is-lit' : 'is-dim'}" filter="url(#st-ch-${leftLit ? 'glow' : 'shd'}-${uid})">
+          ${buildChainLinks(leftPts[0], leftPts[1], leftPts[2], leftLit, uid)}
         </g>
-        <g class="st-jump-arrow ${rCls}" filter="url(#st-arr-shd-${uid})">
-          <path class="st-jump-body" d="${rightShaft}" fill="url(#st-arr-${rightLit ? 'lit' : 'dim'}-${uid})" />
-          <path class="st-jump-rim" d="${rightRim}" />
+        <g class="st-chain-strand ${rightLit ? 'is-lit' : 'is-dim'}" filter="url(#st-ch-${rightLit ? 'glow' : 'shd'}-${uid})">
+          ${buildChainLinks(rightPts[0], rightPts[1], rightPts[2], rightLit, uid)}
         </g>
       </svg>
     `;
@@ -274,7 +306,7 @@ export function buildKnaveSkillTreeHtml({
       </div>
       ${popT1}
 
-      ${renderJumpArrows('split', t1Lit, t1Lit, 's1')}
+      ${renderChainLinks('split', t1Lit, t1Lit, 's1')}
 
       <div class="st-diamond-row is-split">
         ${renderNode(t2Left)}
@@ -282,14 +314,14 @@ export function buildKnaveSkillTreeHtml({
       </div>
       ${popT2}
 
-      ${renderJumpArrows('converge', t2LeftLit, t2RightLit, 'c2')}
+      ${renderChainLinks('converge', t2LeftLit, t2RightLit, 'c2')}
 
       <div class="st-diamond-row is-single">
         ${renderNode(t3)}
       </div>
       ${popT3}
 
-      ${renderJumpArrows('split', t3Lit, t3Lit, 's3')}
+      ${renderChainLinks('split', t3Lit, t3Lit, 's3')}
 
       <div class="st-diamond-row is-split">
         ${renderNode(t4Left)}
