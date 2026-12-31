@@ -212,17 +212,69 @@ export function buildKnaveSkillTreeHtml({
   const popT3 = selectedSkill.tier === 3 ? buildOrbPopover(t3) : '';
   const popT4 = selectedSkill.tier === 4 ? buildOrbPopover(selectedSkill) : '';
 
+  const BRANCH_BG_ART = {
+    iron: './assets/art/place-forged-vault.webp',
+    vials: './assets/art/place-belfry.webp',
+    guile: './assets/art/place-hall-of-mirrors.webp',
+  };
+  const branchBgSrc = BRANCH_BG_ART[activeBranch.id] || BRANCH_BG_ART.iron;
+
+  // Sculpted 3D shaded leaping RPG arrows between skill tiers
+  const renderJumpArrows = (mode, leftLit, rightLit, uid) => {
+    const isSplit = mode === 'split';
+    // Curved ribbon shaft + beveled arrowhead polygons with 3D drop-shadow & specular rim
+    const leftShaft = isSplit
+      ? 'M 124 3 C 102 6, 78 13, 68 25 L 60 21 L 64 36 L 78 28 L 72 26 C 83 16, 104 11, 127 8 Z'
+      : 'M 62 3 C 74 15, 96 22, 113 27 L 109 32 L 125 35 L 118 20 L 115 24 C 99 18, 80 12, 69 2 Z';
+    const rightShaft = isSplit
+      ? 'M 136 3 C 158 6, 182 13, 192 25 L 200 21 L 196 36 L 182 28 L 188 26 C 177 16, 156 11, 133 8 Z'
+      : 'M 198 3 C 186 15, 164 22, 147 27 L 151 32 L 135 35 L 142 20 L 145 24 C 161 18, 180 12, 191 2 Z';
+    const leftRim = isSplit
+      ? 'M 125 4.5 C 103 7.5, 80 14, 69 25'
+      : 'M 64 3.5 C 76 14.5, 97 21, 114 26';
+    const rightRim = isSplit
+      ? 'M 135 4.5 C 157 7.5, 180 14, 191 25'
+      : 'M 196 3.5 C 184 14.5, 163 21, 146 26';
+    const lCls = leftLit ? 'is-lit' : 'is-dim';
+    const rCls = rightLit ? 'is-lit' : 'is-dim';
+    return `
+      <svg class="st-jump-arrows" viewBox="0 0 260 39" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <linearGradient id="st-arr-lit-${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#ff6b6b" stop-opacity="0.92" />
+            <stop offset="52%" stop-color="#d62839" stop-opacity="0.82" />
+            <stop offset="100%" stop-color="#780c1c" stop-opacity="0.72" />
+          </linearGradient>
+          <linearGradient id="st-arr-dim-${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#b84a56" stop-opacity="0.42" />
+            <stop offset="100%" stop-color="#4a1620" stop-opacity="0.28" />
+          </linearGradient>
+          <filter id="st-arr-shd-${uid}" x="-20%" y="-25%" width="140%" height="170%">
+            <feDropShadow dx="0" dy="3.2" stdDeviation="2.2" flood-color="#050208" flood-opacity="0.88" />
+          </filter>
+        </defs>
+        <g class="st-jump-arrow ${lCls}" filter="url(#st-arr-shd-${uid})">
+          <path class="st-jump-body" d="${leftShaft}" fill="url(#st-arr-${leftLit ? 'lit' : 'dim'}-${uid})" />
+          <path class="st-jump-rim" d="${leftRim}" />
+        </g>
+        <g class="st-jump-arrow ${rCls}" filter="url(#st-arr-shd-${uid})">
+          <path class="st-jump-body" d="${rightShaft}" fill="url(#st-arr-${rightLit ? 'lit' : 'dim'}-${uid})" />
+          <path class="st-jump-rim" d="${rightRim}" />
+        </g>
+      </svg>
+    `;
+  };
+
   const diamondTreeHtml = `
-    <div class="st-diamond-tree st-diamond-hero" style="--branch-accent:${activeBranch.accent};">
+    <div class="st-diamond-tree st-diamond-hero is-branch-${esc(activeBranch.id)}" style="--branch-accent:${activeBranch.accent};">
+      <img class="st-tree-bg-img" src="${esc(branchBgSrc)}" alt="" aria-hidden="true" />
+      <div class="st-tree-bg-veil" aria-hidden="true"></div>
       <div class="st-diamond-row is-single">
         ${renderNode(t1)}
       </div>
       ${popT1}
 
-      <svg class="st-diamond-conn st-conn-hero" viewBox="0 0 240 28" preserveAspectRatio="none" aria-hidden="true">
-        <path class="st-conn-path ${t1Lit ? 'is-lit' : ''}" d="M 120 0 L 120 12 L 60 12 L 60 28" />
-        <path class="st-conn-path ${t1Lit ? 'is-lit' : ''}" d="M 120 0 L 120 12 L 180 12 L 180 28" />
-      </svg>
+      ${renderJumpArrows('split', t1Lit, t1Lit, 's1')}
 
       <div class="st-diamond-row is-split">
         ${renderNode(t2Left)}
@@ -230,20 +282,14 @@ export function buildKnaveSkillTreeHtml({
       </div>
       ${popT2}
 
-      <svg class="st-diamond-conn st-conn-hero" viewBox="0 0 240 28" preserveAspectRatio="none" aria-hidden="true">
-        <path class="st-conn-path ${t2LeftLit ? 'is-lit' : ''}" d="M 60 0 L 60 14 L 120 14 L 120 28" />
-        <path class="st-conn-path ${t2RightLit ? 'is-lit' : ''}" d="M 180 0 L 180 14 L 120 14 L 120 28" />
-      </svg>
+      ${renderJumpArrows('converge', t2LeftLit, t2RightLit, 'c2')}
 
       <div class="st-diamond-row is-single">
         ${renderNode(t3)}
       </div>
       ${popT3}
 
-      <svg class="st-diamond-conn st-conn-hero" viewBox="0 0 240 28" preserveAspectRatio="none" aria-hidden="true">
-        <path class="st-conn-path ${t3Lit ? 'is-lit' : ''}" d="M 120 0 L 120 12 L 60 12 L 60 28" />
-        <path class="st-conn-path ${t3Lit ? 'is-lit' : ''}" d="M 120 0 L 120 12 L 180 12 L 180 28" />
-      </svg>
+      ${renderJumpArrows('split', t3Lit, t3Lit, 's3')}
 
       <div class="st-diamond-row is-split">
         ${renderNode(t4Left)}
