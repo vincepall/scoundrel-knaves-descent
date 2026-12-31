@@ -2889,7 +2889,15 @@ function updateDockPortraitButton() {
   dom.btnMenuToggle.innerHTML = `
     <img class="portrait-menu-img" src="${esc(portrait.src)}" alt="" />
     <span class="portrait-lv-badge">${prog.level}</span>
-    ${unspentSp > 0 ? '<span class="portrait-sp-pip" aria-hidden="true"></span>' : ''}
+    ${
+      unspentSp > 0
+        ? `<span class="portrait-sp-pips" aria-hidden="true">${
+            unspentSp <= 5
+              ? '<span class="portrait-sp-dot"></span>'.repeat(unspentSp)
+              : `<span class="portrait-sp-count">${unspentSp}</span>`
+          }</span>`
+        : ''
+    }
   `;
 }
 

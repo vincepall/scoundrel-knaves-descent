@@ -460,7 +460,15 @@ export function renderMapView({
       <button type="button" class="portrait-menu-btn map-menu-btn ${unspentSp > 0 ? 'has-sp' : ''}" data-action="open-menu" aria-label="Open Knave Menu (Level ${lvProg.level})" title="Knave Menu · Lv. ${lvProg.level}">
         <img class="portrait-menu-img" src="${esc(portrait.src)}" alt="" />
         <span class="portrait-lv-badge">${lvProg.level}</span>
-        ${unspentSp > 0 ? `<span class="portrait-sp-pip" aria-hidden="true"></span>` : ''}
+        ${
+          unspentSp > 0
+            ? `<span class="portrait-sp-pips" aria-hidden="true">${
+                unspentSp <= 5
+                  ? '<span class="portrait-sp-dot"></span>'.repeat(unspentSp)
+                  : `<span class="portrait-sp-count">${unspentSp}</span>`
+              }</span>`
+            : ''
+        }
       </button>
       <div class="map-stats">
         <div><strong>${profile.dungeonsCleared || 0}</strong>Cleared</div>
