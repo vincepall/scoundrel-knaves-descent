@@ -162,9 +162,20 @@ export function buildKnaveSkillTreeHtml({
       >
         <span class="st-node-orb ${sk.badge ? 'has-badge-art' : ''}">
           ${
+            isEquipped
+              ? `<span class="st-orb-rays" aria-hidden="true"></span>`
+              : ''
+          }
+          ${
             sk.badge
               ? `<img class="st-node-badge-img" src="./${esc(sk.badge)}" alt="" loading="lazy" />`
               : iconSvg(sk.icon || 'sparkle', 'st-node-ico')
+          }
+          ${
+            isEquipped
+              ? `<span class="st-orb-glint" aria-hidden="true"></span>
+                 <span class="st-orb-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`
+              : ''
           }
           ${
             !isUnlocked
