@@ -1021,9 +1021,11 @@ function renderGameTable() {
 
   let suppressCardClickUntil = 0;
 
-  // Tablet Landscape: hovering or tapping any card updates the live Vault Codex Inspector immediately
+  // Tablet Landscape: mouse hover updates the live Vault Codex Inspector immediately
+  // (Never run on touch pointerenter — iPadOS/Safari swallows the tap click if pointerenter mutates the DOM!)
   dom.roomStage.querySelectorAll('[data-card-id]').forEach((cardEl) => {
-    cardEl.addEventListener('pointerenter', () => {
+    cardEl.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
       if (window.innerWidth < 1024 || window.innerWidth <= window.innerHeight) return;
       const cid = cardEl.dataset.cardId;
       const found = run.room.find((c) => c && c.id === cid);
@@ -1101,7 +1103,13 @@ function renderGameTable() {
       suppressCardClickUntil = Date.now() + 550;
       playSfx('card', appState.profile.soundEnabled);
       triggerHaptic(18, appState.profile.hapticsEnabled);
-      openCardInspectModal(card, appState.activeRun);
+      if (window.innerWidth >= 1024 && window.innerWidth > window.innerHeight && dom.tabletCodexPanel) {
+        appState.tabletInspectCard = card;
+        appState.tabletRightTab = 'inspect';
+        renderTabletCodexPanel(appState.activeRun);
+      } else {
+        openCardInspectModal(card, appState.activeRun);
+      }
     };
     cardEl.addEventListener('pointerdown', (e) => {
       if (e.button && e.button !== 0) return;
@@ -1131,9 +1139,10 @@ function renderGameTable() {
     });
   });
 
-  // 3D Balatro-style tilt on all cards
+  // 3D Balatro-style tilt on all cards (mouse only so touch taps stay rock-solid)
   dom.roomStage.querySelectorAll('.play-card').forEach((cardEl) => {
     cardEl.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
       const rect = cardEl.getBoundingClientRect();
       const px = (e.clientX - rect.left) / rect.width - 0.5;
       const py = (e.clientY - rect.top) / rect.height - 0.5;
