@@ -11772,8 +11772,8 @@ body.graphics-mode[data-bg="starry-night"]::after {
     grid-template-columns: minmax(256px, 1fr) minmax(460px, 2fr) minmax(256px, 1fr);
     grid-template-rows: auto auto 1fr auto;
     grid-template-areas:
-      "hud    event  codex"
-      "hud    aura   codex"
+      "event  hud    codex"
+      "deck   aura   codex"
       "deck   stage  codex"
       "action stage  codex";
     gap: 10px 14px;
@@ -11786,8 +11786,8 @@ body.graphics-mode[data-bg="starry-night"]::after {
 
   body.tablet-controls-right #game-view.view.active {
     grid-template-areas:
-      "codex  event  hud"
-      "codex  aura   hud"
+      "codex  hud    event"
+      "codex  aura   deck"
       "codex  stage  deck"
       "codex  stage  action";
   }
@@ -11795,27 +11795,53 @@ body.graphics-mode[data-bg="starry-night"]::after {
   #game-view #hud-panel {
     grid-area: hud;
     margin: 0;
-  }
-
-  #game-view #hud-panel .hud-grid,
-  #game-view #hud-panel .hud-inner {
-    grid-template-columns: 1fr !important;
-    gap: 8px !important;
+    width: 100%;
+    max-width: 600px;
+    justify-self: center;
   }
 
   #game-view .event-strip {
     grid-area: event;
     margin: 0;
     width: 100%;
-    max-width: 640px;
-    justify-self: center;
+    max-width: none;
+    height: 100%;
+    min-height: 76px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(234, 185, 92, 0.34);
+    background: linear-gradient(180deg, rgba(22, 16, 30, 0.92), rgba(11, 8, 16, 0.95));
+    box-shadow:
+      0 10px 26px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 232, 180, 0.14);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  #game-view .event-strip .event-msg,
+  #game-view .event-strip .event-msg-inner {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.35;
+    font-size: 12px;
+    animation: none !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  #game-view .event-strip .deck-pill {
+    align-self: flex-start;
   }
 
   #game-view #boss-aura-banner {
     grid-area: aura;
     margin: 0;
     width: 100%;
-    max-width: 640px;
+    max-width: 600px;
     justify-self: center;
   }
 
