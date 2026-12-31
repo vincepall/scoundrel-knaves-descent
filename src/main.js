@@ -5078,28 +5078,45 @@ function registerServiceWorker() {
 }
 
 function boot() {
-  applyCosmetics();
-  wireEvents();
-
-  const last = loadLastPlayed();
-  if (last && last.status === 'playing') {
-    appState.activeRun = last;
-    appState.selectedDungeonId = last.dungeonId || 'whispering-crypt';
-    setView('game');
-    showToast(`Resumed ${last.dungeonName} (Encounter ${last.roomNumber})`);
-  } else {
-    appState.activeRun = last;
-    setView('map');
-    if (!appState.profile.vesperGreeted && !(appState.profile.playerName || '').trim()) {
-      setTimeout(() => {
-        if (appState.view === 'map' && !appState.openModal) {
-          openVesperModal(true);
-        }
-      }, 360);
-    }
-  }
-
+  // Always register SW and guarantee splash dismissal first so the app can never hang on a black screen
+  setTimeout(() => dismissBootSplash(), 2200);
   registerServiceWorker();
+
+  try {
+    applyCosmetics();
+    wireEvents();
+
+    const last = loadLastPlayed();
+    if (last && last.status === 'playing') {
+      try {
+        appState.activeRun = last;
+        appState.selectedDungeonId = last.dungeonId || 'whispering-crypt';
+        setView('game');
+        showToast(`Resumed ${last.dungeonName} (Encounter ${last.roomNumber})`);
+      } catch (runErr) {
+        console.error('Failed to resume saved run, returning to World Map:', runErr);
+        clearLastPlayed();
+        appState.activeRun = null;
+        setView('map');
+      }
+    } else {
+      appState.activeRun = last;
+      setView('map');
+      if (!appState.profile.vesperGreeted && !(appState.profile.playerName || '').trim()) {
+        setTimeout(() => {
+          if (appState.view === 'map' && !appState.openModal) {
+            openVesperModal(true);
+          }
+        }, 360);
+      }
+    }
+  } catch (bootErr) {
+    console.error('Boot recovery triggered:', bootErr);
+    dismissBootSplash();
+    try {
+      setView('map');
+    } catch {}
+  }
 }
 
 boot();

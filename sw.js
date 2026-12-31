@@ -1,5 +1,6 @@
 // Offline-First Service Worker for Scroundrel (GitHub Pages subpath-safe)
-const CACHE_NAME = 'scroundrel-v280';
+const CACHE_NAME = 'scroundrel-code-v281';
+const ART_CACHE_NAME = 'scroundrel-art-v1';
 const ASSETS = [
   './',
   './index.html',
@@ -462,12 +463,13 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+        Promise.all(
+          keys
+            .filter((k) => k !== CACHE_NAME && k !== ART_CACHE_NAME)
+            .map((k) => caches.delete(k))
+        )
       )
       .then(() => self.clients.claim())
-      .then(() => {
-        precacheArtInBackground();
-      })
   );
 });
 
@@ -495,7 +497,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for static artwork assets (fast & offline-ready)
+  // Cache-first for static artwork assets (persistent ART_CACHE_NAME — never wiped on code updates!)
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
@@ -503,7 +505,7 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response && response.status === 200 && response.type === 'basic') {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            caches.open(ART_CACHE_NAME).then((cache) => cache.put(event.request, copy));
           }
           return response;
         })

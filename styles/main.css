@@ -5042,7 +5042,16 @@ body[data-deck^="glow-"] .play-card::before {
   display: flex;
   flex-direction: column;
   transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
+}
+
+/* Pause animations on offscreen chapter panes to keep mobile GPU VRAM & battery low */
+.map-slider-track.is-ch1 .map-chapter-pane[data-chapter-pane="2"] *,
+.map-slider-track.is-ch1 .map-chapter-pane[data-chapter-pane="3"] *,
+.map-slider-track.is-ch2 .map-chapter-pane[data-chapter-pane="1"] *,
+.map-slider-track.is-ch2 .map-chapter-pane[data-chapter-pane="3"] *,
+.map-slider-track.is-ch3 .map-chapter-pane[data-chapter-pane="1"] *,
+.map-slider-track.is-ch3 .map-chapter-pane[data-chapter-pane="2"] * {
+  animation: none !important;
 }
 
 .map-slider-track.is-ch3 {
