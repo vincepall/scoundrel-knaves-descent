@@ -61,6 +61,7 @@ import {
   getUnspentSkillPoints,
   canUnlockSkill,
   getSkillById,
+  isMulticlassSkills,
   calculateRunXp,
   isShopUnlocked,
   isSkillsUnlocked,
@@ -228,6 +229,8 @@ const dom = {
   encounterMeta: document.getElementById('encounter-meta'),
   bossAuraBanner: document.getElementById('boss-aura-banner'),
   roomStage: document.getElementById('room-stage'),
+  tabletDeckPanel: document.getElementById('tablet-deck-panel'),
+  tabletCodexPanel: document.getElementById('tablet-codex-panel'),
   bossEntrance: document.getElementById('boss-entrance'),
   slideFlee: document.getElementById('slide-flee'),
   slideFleeFill: document.getElementById('slide-flee-fill'),
@@ -277,6 +280,7 @@ function applyCosmetics() {
   const isGraphics = appState.profile.visualMode === 'graphics';
   document.body.classList.toggle('graphics-mode', isGraphics);
   document.body.classList.toggle('battery-saver', !isGraphics);
+  document.body.classList.toggle('tablet-controls-right', appState.profile.tabletControlSide === 'right');
   fx.setBatterySaver(!isGraphics);
   setAudioBatterySaver(!isGraphics);
   fx.setTheme(validBg);
@@ -998,6 +1002,8 @@ function renderGameTable() {
   dom.roomStage.innerHTML = slotsHtml.join('');
 
   // Auto-scroll any overflowing card title ribbon (e.g., long Boss names like "The Bell-Toller Seraph")
+  renderTabletSidebars(run);
+
   requestAnimationFrame(() => {
     dom.roomStage.querySelectorAll('.card-top-name').forEach((wrap) => {
       const inner = wrap.querySelector('.card-top-name-inner');
@@ -1014,6 +1020,19 @@ function renderGameTable() {
   preloadUpcomingCards(run);
 
   let suppressCardClickUntil = 0;
+
+  // Tablet Landscape: hovering or tapping any card updates the live Vault Codex Inspector immediately
+  dom.roomStage.querySelectorAll('[data-card-id]').forEach((cardEl) => {
+    cardEl.addEventListener('pointerenter', () => {
+      if (window.innerWidth < 1024 || window.innerWidth <= window.innerHeight) return;
+      const cid = cardEl.dataset.cardId;
+      const found = run.room.find((c) => c && c.id === cid);
+      if (found) {
+        appState.tabletInspectCard = found;
+        renderTabletCodexPanel(run);
+      }
+    });
+  });
 
   // Wire clickable modifier breakdown chips on cards (stop propagation so card isn't played)
   dom.roomStage.querySelectorAll('.mod-chip[data-mod-kind]').forEach((chip) => {
@@ -1473,6 +1492,9 @@ function executeCard(cardId, options) {
 
   const prevWave = run.waveNumber || 1;
   const prevSnapshot = JSON.parse(JSON.stringify(run));
+  const foundCard = run.room.find((c) => c && c.id === cardId);
+  if (foundCard) appState.tabletInspectCard = foundCard;
+
   const result = resolveCard(run, cardId, options);
   if (!result.ok) return;
 
@@ -2434,6 +2456,11 @@ function renderPopupMenu() {
         <span>Visual Mode</span>
         <span class="menu-pill ${appState.profile.visualMode === 'graphics' ? 'is-on' : 'is-gold'}">${appState.profile.visualMode === 'graphics' ? 'Graphics' : 'Performance'}</span>
       </button>
+      <button type="button" class="popup-item popup-toggle" data-menu="tablet-side">
+        ${iconSvg('layers', 'menu-ico')}
+        <span>Tablet Controls Side</span>
+        <span class="menu-pill is-gold">${appState.profile.tabletControlSide === 'right' ? 'Right' : 'Left'}</span>
+      </button>
       <div class="popup-divider"></div>
       <button type="button" class="popup-item" data-menu="backup">
         ${iconSvg('save', 'menu-ico')}
@@ -2783,6 +2810,14 @@ function renderPopupMenu() {
             ? 'Graphics Mode: Breathing cards, foil glints & ambient embers ON'
             : 'Performance Mode: Cool battery & 0% idle GPU (combat FX stay ON)'
         );
+        return;
+      }
+      if (action === 'tablet-side') {
+        appState.profile.tabletControlSide = appState.profile.tabletControlSide === 'right' ? 'left' : 'right';
+        saveProfile(appState.profile);
+        applyCosmetics();
+        renderPopupMenu();
+        showToast(`Tablet Landscape Controls moved to ${appState.profile.tabletControlSide === 'right' ? 'Right' : 'Left'} side.`);
         return;
       }
       if (action === 'face-cards') {
@@ -4631,6 +4666,200 @@ function wireEvents() {
   });
   window.addEventListener('pagehide', () => {
     if (appState.activeRun) saveLastPlayed(appState.activeRun);
+  });
+}
+
+function renderTabletSidebars(run) {
+  if (!run || !dom.tabletDeckPanel || !dom.tabletCodexPanel) return;
+  if (window.innerWidth < 1024 || window.innerWidth <= window.innerHeight) return;
+
+  // 1) Control Column Middle Panel: Always-On Live Draw Pile + Active Buffs & Rules
+  const bd = getDeckBreakdown(run);
+  const sealObj = run.sovereignSeal > 0 ? getSovereignSealByLevel(run.sovereignSeal) : null;
+  const activeSkills = !run.puristMode && !run.isDailyDeal && Array.isArray(run.activeSkills) ? run.activeSkills : [];
+  const multi = isMulticlassSkills(activeSkills);
+  const activeBoons = Array.isArray(run.activeBoons) ? run.activeBoons : [];
+  const activeProvs = Array.isArray(run.activeProvisions) ? run.activeProvisions : [];
+  const bossPassive = getActiveRoomBossPassive(run);
+
+  const skillChips = activeSkills
+    .map((id) => {
+      const sk = getSkillById(id);
+      if (!sk) return '';
+      const pro = multi && sk.multiPro ? sk.multiPro : sk.pro;
+      return `<div class="tp-buff-row"><strong>${esc(sk.name)}</strong><small>${esc(pro)}</small></div>`;
+    })
+    .join('');
+  const boonChips = activeBoons
+    .map((id) => {
+      const b = getBoonById(id);
+      if (!b) return '';
+      return `<div class="tp-buff-row is-boon"><strong>✦ ${esc(b.name)}</strong><small>${esc(b.desc)}</small></div>`;
+    })
+    .join('');
+  const provChips = activeProvs
+    .map((id) => {
+      const p = RUN_PROVISIONS.find((x) => x.id === id);
+      if (!p) return '';
+      return `<div class="tp-buff-row is-prov"><strong>${esc(p.name)}</strong><small>${esc(p.desc)}</small></div>`;
+    })
+    .join('');
+
+  dom.tabletDeckPanel.innerHTML = `
+    <div class="tp-head">
+      <span class="tp-title">${iconSvg('layers', 'inline-ico')} Draw Pile</span>
+      <span class="tp-badge">${bd.total} Left</span>
+    </div>
+    <div class="tp-deck-grid">
+      <div class="tp-deck-stat is-mon"><span>♣ Monsters</span><strong>${bd.monsters}</strong></div>
+      <div class="tp-deck-stat is-wpn"><span>♦ Weapons</span><strong>${bd.weapons}</strong></div>
+      <div class="tp-deck-stat is-pot"><span>♥ Potions</span><strong>${bd.potions}</strong></div>
+      <div class="tp-deck-stat is-shr"><span>✦ Shrines</span><strong>${bd.shrines}</strong></div>
+    </div>
+    <div class="tp-boss-line ${bd.bossInDeck ? 'is-lurking' : ''}">
+      ${iconSvg('crown', 'inline-ico')}
+      <span>${
+        run.bossDefeated
+          ? 'Dungeon Boss Vanquished'
+          : bd.bossInDeck
+          ? `${esc(run.boss?.name || 'Boss')} lurks in deck`
+          : bossPassive
+          ? `${esc(run.boss?.name || 'Boss')} in encounter!`
+          : 'No Boss in remaining deck'
+      }</span>
+    </div>
+    <div class="tp-divider"></div>
+    <div class="tp-head">
+      <span class="tp-title">${iconSvg('sparkle', 'inline-ico')} Active Buffs &amp; Rules</span>
+      ${sealObj ? `<span class="tp-badge is-seal">Seal ${sealObj.roman}</span>` : ''}
+    </div>
+    <div class="tp-buffs-scroll">
+      ${
+        run.puristMode
+          ? `<div class="tp-buff-row"><strong>Purist Mode</strong><small>Classic 44-card rules · No Skills, Relics or Shrines.</small></div>`
+          : ''
+      }
+      ${
+        sealObj
+          ? `<div class="tp-buff-row is-seal"><strong>Sovereign Seal ${sealObj.roman}</strong><small>${esc(sealObj.rule)}</small></div>`
+          : ''
+      }
+      ${
+        bossPassive
+          ? `<div class="tp-buff-row is-boss"><strong>Boss Trait · ${esc(bossPassive.name)}</strong><small>${esc(bossPassive.summary)}</small></div>`
+          : ''
+      }
+      ${skillChips}
+      ${boonChips}
+      ${provChips}
+      ${
+        !run.puristMode && !sealObj && !bossPassive && !skillChips && !boonChips && !provChips
+          ? `<div class="tp-empty-note">Standard descent rules active. Equip Skills or claim Shrine Boons to see live buffs here.</div>`
+          : ''
+      }
+    </div>
+  `;
+
+  renderTabletCodexPanel(run);
+}
+
+function renderTabletCodexPanel(run) {
+  if (!run || !dom.tabletCodexPanel) return;
+  if (window.innerWidth < 1024 || window.innerWidth <= window.innerHeight) return;
+  const activeTab = appState.tabletRightTab === 'journal' ? 'journal' : 'inspect';
+
+  let bodyHtml = '';
+  if (activeTab === 'journal') {
+    const entries = Array.isArray(run.journal) ? [...run.journal].reverse() : [];
+    bodyHtml = entries.length
+      ? `<div class="tp-journal-list">
+           ${entries
+             .map(
+               (entry) => `
+                 <div class="tp-journal-item is-${esc(entry.kind || 'info')}">
+                   <span class="tp-journal-enc">Enc ${entry.room || 1}</span>
+                   <span class="tp-journal-txt">${esc(entry.text || '')}</span>
+                 </div>
+               `
+             )
+             .join('')}
+         </div>`
+      : `<div class="tp-empty-note">Your Field Journal will record every strike, potion, and parley as you descend.</div>`;
+  } else {
+    const activeCards = (run.room || []).filter(Boolean);
+    const card =
+      appState.tabletInspectCard ||
+      activeCards.find((c) => c.isBoss) ||
+      activeCards.find((c) => c.type === 'monster') ||
+      activeCards[0] ||
+      run.weapon?.card ||
+      null;
+    if (!card) {
+      bodyHtml = `<div class="tp-empty-note">Hover or tap any card on the table to inspect its Vault Codex entry &amp; lore.</div>`;
+    } else {
+      const artPath = getCardArtPath(card);
+      const file = artPath ? artPath.split('/').pop() : '';
+      const entry = card.isBoss
+        ? CODEX_ENTRIES.find((e) => e.bossId && (e.bossId === card.bossId || e.bossId === run.boss?.id))
+        : file
+        ? CODEX_ENTRIES.find((e) => !e.bossId && (e.id === file || e.img === file))
+        : null;
+      const title = entry?.name || getCardFlavorName(card);
+      const tier = entry?.tier || (card.type === 'shrine' ? 'Sanctuary Shrine' : card.type === 'potion' ? 'Healing Elixir' : card.type === 'weapon' ? 'Weapon' : 'Dungeon Foe');
+      const lore =
+        entry?.lore ||
+        (card.type === 'shrine'
+          ? 'An ancient stone sanctuary glowing in the vault gloom. Offers a choice of Full Heal, Weapon Reforge, or a permanent Shrine Boon.'
+          : 'A card drawn from the shifting Sovereign Deck.');
+      const rarity = entry ? getCodexRarity(entry) : card.isBoss ? 'boss' : card.rarity || '';
+      const kills = entry && entry.category === 'monsters' ? (appState.profile.defeatedMonsters?.[entry.id] || 0) : 0;
+      const target = entry && entry.category === 'monsters' ? getMasteryTarget(rarity) : 0;
+      const bp = card.isBoss ? getBossPassive(card.bossId || run.boss?.id) : null;
+      const effVal = card.type === 'monster' ? getEffectiveMonsterPower(run, card) : card.value;
+      bodyHtml = `
+        <div class="tp-inspect-wrap">
+          ${
+            artPath
+              ? `<div class="tp-inspect-art-box ${rarity ? `rarity-${rarity}` : ''}">
+                   <img class="tp-inspect-art" src="${esc(artPath)}" alt="${esc(title)}" />
+                   ${effVal > 0 ? `<span class="tp-inspect-val">${card.type === 'weapon' ? `ATK ${effVal}` : card.type === 'potion' ? `+${effVal} HP` : `PWR ${effVal}`}</span>` : ''}
+                 </div>`
+              : ''
+          }
+          <div class="tp-inspect-meta">
+            <div class="tp-inspect-tier">${esc(tier)}</div>
+            <h3 class="tp-inspect-name">${esc(title)}</h3>
+            ${
+              bp
+                ? `<div class="tp-buff-row is-boss"><strong>${esc(bp.name)}</strong><small>${esc(bp.summary)}</small></div>`
+                : ''
+            }
+            ${
+              target > 0
+                ? `<div class="tp-mastery-line"><span>Gilded Mastery</span><strong>${kills} / ${target}</strong></div>`
+                : ''
+            }
+            <p class="tp-inspect-lore">${esc(lore)}</p>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  dom.tabletCodexPanel.innerHTML = `
+    <div class="tp-tabs" role="tablist">
+      <button type="button" class="tp-tab ${activeTab === 'inspect' ? 'is-active' : ''}" data-tp-tab="inspect">${iconSvg('book', 'inline-ico')} Inspect</button>
+      <button type="button" class="tp-tab ${activeTab === 'journal' ? 'is-active' : ''}" data-tp-tab="journal">${iconSvg('scroll', 'inline-ico')} Journal</button>
+    </div>
+    <div class="tp-codex-body">${bodyHtml}</div>
+  `;
+
+  dom.tabletCodexPanel.querySelectorAll('[data-tp-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      appState.tabletRightTab = btn.dataset.tpTab;
+      playSfx('card', appState.profile.soundEnabled);
+      renderTabletCodexPanel(run);
+    });
   });
 }
 
