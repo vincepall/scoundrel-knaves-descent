@@ -475,8 +475,8 @@ export function getTutorialCoach(state) {
   if (state.roomNumber === 1) {
     if (!state.weapon && hasCard('diamonds-6')) {
       return {
-        step: 'Lesson 1 · Weapons (DEF/ATK)',
-        text: 'Tap the 6♦ Templar Blade to equip it. Your DEF/ATK blocks that much damage from monsters!',
+        step: 'Lesson 1 · Weapons & Vault Codex',
+        text: 'Tap 6♦ Templar Blade to equip it (blocks 6 dmg). Tip: Press & hold any card anytime to inspect its Vault Codex entry & lore!',
         highlightCardId: 'diamonds-6',
       };
     }
@@ -490,8 +490,8 @@ export function getTutorialCoach(state) {
     }
     if (state.weapon && hasCard('clubs-3')) {
       return {
-        step: 'Lesson 3 · Why Barehanded Matters',
-        text: 'Look at 3♣: using your sword drops MAX from ≤8 down to 2! Tap its Bare button (-3 HP · Keep MAX) instead to protect your sword.',
+        step: 'Lesson 3 · Barehanded & 1-Step Undo',
+        text: 'Tap Bare (-3 HP · Keep MAX) on 3♣ to protect your sword. Made a slip? Tap Undo on the right bar (you can toggle Undo off in Settings).',
         highlightCardId: 'clubs-3',
         highlightAction: 'barehanded',
       };
@@ -525,10 +525,10 @@ export function getTutorialCoach(state) {
     }
   }
 
-  // Encounter 3: Flee tip + Finish
+  // Encounter 3: Flee + Portrait Menu tip + Finish
   return {
-    step: 'Final Lesson · Flee & Victory',
-    text: 'In real dungeons, Slide to Flee before touching any card to send a deadly encounter to the bottom of the deck. Clear the last cards to win!',
+    step: 'Final Lesson · Flee & Knave Menu',
+    text: 'Slide to Flee before touching a card to skip deadly encounters. Tap your Portrait on the bottom-left bar anytime for Skills, Codex & Settings. Clear the last cards to win!',
     highlightCardId: null,
   };
 }

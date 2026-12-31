@@ -195,7 +195,7 @@ export async function shareRunResult(runState) {
       ? ' [No-Undo]'
       : ''
     : '';
-  const shareText = `${won ? 'Conquered' : 'Fell in'} ${runState.dungeonName}${honorTag} in Scoundrel: Knave's Descent! Score: ${runState.score} pts (${runState.monstersSlain} slain). Try my exact dungeon with Seed: ${seed}`;
+  const shareText = `${won ? 'Conquered' : 'Fell in'} ${runState.dungeonName}${honorTag} in Knave's Descent! Score: ${runState.score} pts (${runState.monstersSlain} slain). Try my exact dungeon with Seed: ${seed}`;
 
   const blob = await generateShareCardBlob(runState);
   if (!blob) {
@@ -208,7 +208,7 @@ export async function shareRunResult(runState) {
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({
-        title: "Scoundrel: Knave's Descent — Run Result",
+        title: "Knave's Descent — Run Result",
         text: shareText,
         files: [file],
       });

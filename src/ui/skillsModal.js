@@ -518,9 +518,23 @@ export function buildKnaveSkillTreeHtml({
 
   const drawerToggleLabel = `${equippedSet.size}/${prog.maxActiveSlots}`;
 
+  const showSkillsIntroTip = unspentSp > 0 && !profile?.skillsIntroSeen;
+  const skillsIntroHtml = showSkillsIntroTip
+    ? `
+      <div class="st-intro-tip" role="note">
+        <div class="st-intro-tip-text">
+          <strong>${iconSvg('sparkle', 'inline-ico')} First Skill Point!</strong>
+          Tap a glowing orb to unlock it (every skill has a <em>+ Pro</em> &amp; <em>− Con</em>), then tap again to load it. Pull the <strong>◂</strong> tab on the right to see your stacked totals!
+        </div>
+        <button type="button" class="metal-btn st-intro-dismiss" data-dismiss-skills-intro>Got it</button>
+      </div>
+    `
+    : '';
+
   return `
     <div class="st-wrap st-wrap-full">
       ${vaultLockBannerHtml}
+      ${skillsIntroHtml}
       <div class="st-canvas st-canvas-hero is-branch-${esc(activeBranch.id)}" style="--branch-accent:${activeBranch.accent};">
         <img class="st-tree-bg-img" src="${esc(branchBgSrc)}" alt="" aria-hidden="true" />
         <div class="st-tree-bg-veil" aria-hidden="true"></div>
@@ -565,8 +579,12 @@ export function wireKnaveSkillTreeEvents(rootEl, {
   onClosePopover,
   onUnlockSkill,
   onToggleEquipSkill,
+  onDismissSkillsIntro,
 }) {
   if (!rootEl) return;
+  rootEl.querySelector('[data-dismiss-skills-intro]')?.addEventListener('click', () => {
+    onDismissSkillsIntro && onDismissSkillsIntro();
+  });
   const drawerShell = rootEl.querySelector('.st-drawer-shell');
   const drawerScrim = rootEl.querySelector('.st-drawer-scrim');
   const drawerTab = rootEl.querySelector('[data-toggle-drawer]');

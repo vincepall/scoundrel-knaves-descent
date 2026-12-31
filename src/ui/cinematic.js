@@ -13,7 +13,7 @@ export function playStoryCinematic({ scenes = INTRO_CINEMATIC_SCENES, finishLabe
   overlay.className = 'cinematic-overlay';
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-label', "Scoundrel: Knave's Descent Story Cinematic");
+  overlay.setAttribute('aria-label', "Knave's Descent Story Cinematic");
 
   let index = 0;
   let autoTimer = null;

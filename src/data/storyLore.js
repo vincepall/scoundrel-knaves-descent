@@ -86,6 +86,10 @@ export const WORLD_LORE_CHAPTERS = [
     title: 'The Unbound Rift (Endless)',
     text: 'At the eastern cliffs where the Sovereign Deck was first torn apart, reality never healed. The Unbound Rift loops endlessly—spawning infinite waves of monsters and the rarest Mythic legends. Its unstable arcane field unravels outside enchantments, suppressing Campaign Relics so every Knave is judged on skill alone.',
   },
+  {
+    title: 'The Burned Court & Vesper’s Ledger',
+    text: 'Beyond the Eclipse Road lies The Burned Court—the gilded palace where the Grand Croupier first dealt the Sovereign Deck in blood and gold. Guided by Vesper’s Ledger, only a Knave who breaks the Croupier’s final three-phase hand can silence the House—and unlock the ancient Sovereign Seals for those who dare the Trial of Three.',
+  },
 ];
 
 export const INTRO_CINEMATIC_SCENES = [
@@ -155,8 +159,8 @@ export const CHAPTER2_RELICS = [
 ];
 
 export const CHAPTER2_EPILOGUE = {
-  title: 'The Cycle of Fate Broken',
-  text: 'The Dealer’s obsidian wheel cracks and falls still beneath the clearing sky. For the first time in an age, no hand is rigged and no vault is bound—the realm belongs to the living once more.',
+  title: 'The Cycle Broken — And the Court Revealed',
+  text: 'The Dealer’s obsidian wheel cracks and falls still beneath the clearing sky. Yet through the eastern mountain pass, golden ash drifts upward from an older palace: The Burned Court, where the Grand Croupier still holds the House’s final wager.',
 };
 
 export const CHAPTER2_CINEMATIC_SCENES = [

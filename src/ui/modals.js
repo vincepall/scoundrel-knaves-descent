@@ -630,7 +630,7 @@ export function renderRulesModal(bodyEl) {
       html: `
         <ul>
           <li><strong>Campaign Save Slots &amp; Backup:</strong> Save up to 3 full campaigns anytime, or use <strong>Settings → Backup &amp; Transfer</strong> to move your progress between phone and PC with an offline <code>SKD1:</code> code.</li>
-          <li><strong>Credits:</strong> <em>Scoundrel: Knave’s Descent</em> is a free fan-made digital adaptation heavily inspired by the classic 2011 solo card game <strong>Scoundrel</strong> by <strong>Zach Gage &amp; Kurt Bieg</strong>.</li>
+          <li><strong>Credits:</strong> <em>Knave’s Descent</em> is a free fan-made digital adaptation heavily inspired by the classic 2011 solo card game <strong>Scoundrel</strong> by <strong>Zach Gage &amp; Kurt Bieg</strong>.</li>
         </ul>
       `,
     },
@@ -2140,13 +2140,17 @@ export function renderPinnedJournalsModal({ bodyEl, pinnedJournals = [], onOpenJ
 export function renderBoonVaultModal({
   bodyEl,
   profile,
+  inActiveDungeon = false,
   onBuyBoon,
   onBuyUpgrade,
   onBuyProvision,
   onBuyTithe,
+  onRespecSkills,
   onBack,
 }) {
+  const RESPEC_COST = 100;
   const gold = Math.max(0, Number(profile?.gold || 0));
+  const unlockedSkillsCount = Array.isArray(profile?.unlockedSkills) ? profile.unlockedSkills.length : 0;
   const knaveLevel = getLevelProgress(profile?.xp || 0).level;
   const unlockedSet = new Set(Array.isArray(profile?.unlockedBoons) ? profile.unlockedBoons : []);
   const upgradeSet = new Set(Array.isArray(profile?.vaultUpgrades) ? profile.vaultUpgrades : []);
@@ -2263,6 +2267,23 @@ export function renderBoonVaultModal({
     <div class="vault-section-title" style="margin-top:8px;">Sanctuary Shrine Buff Unlocks (${SHRINE_BOONS.filter((b) => b.starter || unlockedSet.has(b.id)).length}/${SHRINE_BOONS.length} in pool)</div>
     <p class="vault-intro-note">Unlocks add these buffs permanently to the choices offered at Sanctuary Shrines inside dungeons.</p>
     <div class="shrine-boon-list">${boonRowsHtml}</div>
+    <div class="vault-section-title" style="margin-top:8px;">Ledger Respec (Skill Tree)</div>
+    <div class="vault-item-card">
+      ${renderShopThumb('vault-reroll', 'sparkle')}
+      <div class="shrine-boon-body">
+        <strong>Scroll of Unbinding</strong>
+        <small>Reset all unlocked &amp; equipped skills and refund 100% of your Skill Points to rebuild your tree.</small>
+      </div>
+      ${
+        inActiveDungeon
+          ? `<span class="cosmetic-status">In Vault</span>`
+          : unlockedSkillsCount === 0
+          ? `<span class="cosmetic-status">No Skills</span>`
+          : `<button type="button" class="metal-btn vault-buy-btn" data-respec-skills ${gold >= RESPEC_COST ? '' : 'disabled'}>
+               ${RESPEC_COST} G
+             </button>`
+      }
+    </div>
     <div class="vault-section-title" style="margin-top:8px;">Gilded Treasury (Prestige Rank)</div>
     <div class="vault-item-card">
       ${renderShopThumb('patron-tithe', 'crown')}
@@ -2288,6 +2309,9 @@ export function renderBoonVaultModal({
   });
   bodyEl.querySelector('[data-buy-tithe]')?.addEventListener('click', (e) => {
     if (!e.currentTarget.disabled && onBuyTithe) onBuyTithe();
+  });
+  bodyEl.querySelector('[data-respec-skills]')?.addEventListener('click', (e) => {
+    if (!e.currentTarget.disabled && onRespecSkills) onRespecSkills();
   });
 }
 

@@ -2564,6 +2564,12 @@ function renderPopupMenu() {
           });
         }
       },
+      onDismissSkillsIntro: () => {
+        appState.profile.skillsIntroSeen = true;
+        saveProfile(appState.profile);
+        playSfx('card', appState.profile.soundEnabled);
+        renderPopupMenu();
+      },
       onUnlockSkill: (skillId) => {
         const check = canUnlockSkill(skillId, appState.profile);
         if (!check.ok) {
@@ -2571,6 +2577,7 @@ function renderPopupMenu() {
           return;
         }
         const sk = getSkillById(skillId);
+        appState.profile.skillsIntroSeen = true;
         if (!Array.isArray(appState.profile.unlockedSkills)) appState.profile.unlockedSkills = [];
         appState.profile.unlockedSkills.push(skillId);
         const prog = getLevelProgress(appState.profile.xp || 0);
@@ -4216,7 +4223,24 @@ function openBoonVaultModal(onBackToVesper = null) {
     renderBoonVaultModal({
       bodyEl: dom.modalBody,
       profile: appState.profile,
+      inActiveDungeon: Boolean(appState.activeRun && appState.activeRun.status === 'playing' && !appState.activeRun.isTutorial),
       onBack: onBackToVesper,
+      onRespecSkills: () => {
+        const RESPEC_COST = 100;
+        const gold = Math.max(0, Number(appState.profile.gold || 0));
+        if (gold < RESPEC_COST) return;
+        if (appState.activeRun && appState.activeRun.status === 'playing' && !appState.activeRun.isTutorial) return;
+        if (!Array.isArray(appState.profile.unlockedSkills) || appState.profile.unlockedSkills.length === 0) return;
+        appState.profile.gold = gold - RESPEC_COST;
+        appState.profile.unlockedSkills = [];
+        appState.profile.equippedSkills = [];
+        saveProfile(appState.profile);
+        updateDockPortraitButton();
+        playSfx('unlock', appState.profile.soundEnabled);
+        const refunded = getUnspentSkillPoints(appState.profile);
+        showToast(`Ledger wiped clean — ${refunded} Skill Point${refunded === 1 ? '' : 's'} refunded!`);
+        render();
+      },
       onBuyProvision: (provId) => {
         const prov = RUN_PROVISIONS.find((p) => p.id === provId);
         if (!prov) return;
