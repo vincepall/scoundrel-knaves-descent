@@ -11108,6 +11108,50 @@ body.graphics-mode[data-bg="starry-night"]::after {
   opacity: 0.82;
 }
 
+/* Enlarged Diamond Skill Tree Orbs (overrides legacy 36px .st-wrap rule so painted badges shine!) */
+.st-wrap .st-diamond-node .st-node-orb {
+  width: 86px;
+  height: 86px;
+  border-width: 2.5px;
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.72),
+    inset 0 0 0 1px rgba(255, 232, 180, 0.16);
+}
+
+.st-wrap .st-diamond-node .st-node-badge-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+.st-wrap .st-diamond-node .st-node-cost,
+.st-wrap .st-diamond-node .st-node-eq {
+  width: 22px;
+  height: 22px;
+  font-size: 11.5px;
+  line-height: 20px;
+  bottom: 0;
+  right: 0;
+}
+
+.st-wrap .st-diamond-node .st-node-lbl {
+  font-size: 11.5px;
+  margin-top: 3px;
+}
+
+@media (min-width: 680px) {
+  .st-wrap .st-diamond-node .st-node-orb {
+    width: 104px;
+    height: 104px;
+  }
+
+  .st-wrap .st-diamond-node .st-node-lbl {
+    font-size: 12.5px;
+  }
+}
+
 @keyframes vesperLanternPulse {
   0%, 100% {
     box-shadow:
