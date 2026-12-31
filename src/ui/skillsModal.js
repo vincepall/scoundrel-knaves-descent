@@ -367,11 +367,11 @@ export function buildKnaveSkillTreeHtml({
     </div>
   `;
 
+  const drawerToggleLabel = `${equippedSet.size}/${prog.maxActiveSlots}`;
+
   return `
-    <div class="st-wrap">
+    <div class="st-wrap st-wrap-full">
       ${vaultLockBannerHtml}
-      ${loadoutHtml}
-      ${roadmapHtml}
       <div class="st-canvas st-canvas-hero is-branch-${esc(activeBranch.id)}" style="--branch-accent:${activeBranch.accent};">
         <img class="st-tree-bg-img" src="${esc(branchBgSrc)}" alt="" aria-hidden="true" />
         <div class="st-tree-bg-veil" aria-hidden="true"></div>
@@ -384,6 +384,26 @@ export function buildKnaveSkillTreeHtml({
             ? `<div class="st-tap-hint">Tap any skill orb to inspect, unlock, or equip</div>`
             : ''
         }
+
+        <div class="st-drawer-scrim" data-close-drawer aria-hidden="true"></div>
+        <aside class="st-drawer-shell" aria-label="Active Loadout and Skill Point Progress">
+          <button
+            type="button"
+            class="st-drawer-tab ${unspentSp > 0 ? 'has-sp' : ''}"
+            data-toggle-drawer
+            aria-expanded="false"
+            aria-label="Toggle Active Loadout and SP Progress"
+            title="Active Loadout & SP Progress"
+          >
+            <span class="st-drawer-arrow" aria-hidden="true">◂</span>
+            <span class="st-drawer-tab-meta">${esc(drawerToggleLabel)}</span>
+            ${unspentSp > 0 ? `<span class="st-drawer-sp-dot" aria-hidden="true">${unspentSp}</span>` : ''}
+          </button>
+          <div class="st-drawer-panel">
+            ${loadoutHtml}
+            ${roadmapHtml}
+          </div>
+        </aside>
       </div>
     </div>
   `;
@@ -397,6 +417,20 @@ export function wireKnaveSkillTreeEvents(rootEl, {
   onToggleEquipSkill,
 }) {
   if (!rootEl) return;
+  const drawerShell = rootEl.querySelector('.st-drawer-shell');
+  const drawerScrim = rootEl.querySelector('.st-drawer-scrim');
+  const drawerTab = rootEl.querySelector('[data-toggle-drawer]');
+  const setDrawerOpen = (open) => {
+    if (!drawerShell) return;
+    drawerShell.classList.toggle('is-open', open);
+    drawerScrim?.classList.toggle('is-open', open);
+    drawerTab?.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  drawerTab?.addEventListener('click', () => {
+    setDrawerOpen(!drawerShell?.classList.contains('is-open'));
+  });
+  drawerScrim?.addEventListener('click', () => setDrawerOpen(false));
+
   rootEl.querySelectorAll('[data-select-skill]').forEach((btn) => {
     btn.addEventListener('click', () => onSelectSkill && onSelectSkill(btn.dataset.selectSkill));
   });

@@ -11265,17 +11265,149 @@ body.graphics-mode[data-bg="starry-night"]::after {
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.88);
 }
 
-/* State 3: Loaded / Equipped -> Full Color + Radiant Class-Colored Outer Halo Glow */
+/* State 3: Loaded / Equipped -> Intense Animated Radiant Class-Colored Aura */
 .st-wrap .st-diamond-node.is-equipped .st-node-badge-img {
-  filter: none;
+  filter: brightness(1.08) saturate(1.12);
   opacity: 1;
 }
 
 .st-wrap .st-diamond-node.is-equipped .st-node-orb {
+  transform: scale(1.05);
   box-shadow:
-    0 0 22px color-mix(in srgb, var(--branch-accent, #eab95c) 88%, transparent),
-    0 0 42px color-mix(in srgb, var(--branch-accent, #eab95c) 52%, transparent),
-    0 8px 22px rgba(0, 0, 0, 0.86) !important;
+    0 0 0 2.5px color-mix(in srgb, var(--branch-accent, #eab95c) 92%, #fff8dc),
+    0 0 24px color-mix(in srgb, var(--branch-accent, #eab95c) 95%, transparent),
+    0 0 48px color-mix(in srgb, var(--branch-accent, #eab95c) 72%, transparent),
+    0 8px 24px rgba(0, 0, 0, 0.9) !important;
+  animation: stEquippedPulse 2.1s ease-in-out infinite;
+}
+
+.st-wrap .st-diamond-node.is-equipped .st-node-lbl {
+  color: #fff6dc;
+  font-weight: 800;
+  text-shadow:
+    0 0 10px color-mix(in srgb, var(--branch-accent, #eab95c) 95%, transparent),
+    0 2px 6px rgba(0, 0, 0, 0.98);
+}
+
+@keyframes stEquippedPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2.5px color-mix(in srgb, var(--branch-accent, #eab95c) 90%, #fff8dc),
+      0 0 20px color-mix(in srgb, var(--branch-accent, #eab95c) 90%, transparent),
+      0 0 42px color-mix(in srgb, var(--branch-accent, #eab95c) 62%, transparent),
+      0 8px 22px rgba(0, 0, 0, 0.88);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--branch-accent, #eab95c) 100%, #ffffff),
+      0 0 34px color-mix(in srgb, var(--branch-accent, #eab95c) 100%, transparent),
+      0 0 64px color-mix(in srgb, var(--branch-accent, #eab95c) 85%, transparent),
+      0 8px 26px rgba(0, 0, 0, 0.92);
+  }
+}
+
+/* Right-Edge Slide-Out Drawer for Active Loadout & SP Progress */
+.st-drawer-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  background: rgba(6, 4, 10, 0.56);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+}
+
+.st-drawer-scrim.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.st-drawer-shell {
+  position: absolute;
+  top: 52px;
+  right: 0;
+  z-index: 14;
+  display: flex;
+  align-items: flex-start;
+  max-width: calc(100% - 12px);
+  transform: translateX(calc(100% - 34px));
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.st-drawer-shell.is-open {
+  transform: translateX(0);
+}
+
+.st-drawer-tab {
+  pointer-events: auto;
+  flex-shrink: 0;
+  width: 34px;
+  padding: 10px 4px;
+  border-radius: 10px 0 0 10px;
+  border: 1px solid rgba(234, 185, 92, 0.58);
+  border-right: none;
+  background: linear-gradient(180deg, rgba(36, 26, 44, 0.96), rgba(16, 12, 22, 0.98));
+  color: #f6d99a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  box-shadow: -4px 4px 16px rgba(0, 0, 0, 0.75);
+}
+
+.st-drawer-tab.has-sp {
+  border-color: rgba(94, 234, 212, 0.8);
+  box-shadow:
+    -4px 4px 16px rgba(0, 0, 0, 0.78),
+    -2px 0 14px rgba(45, 212, 191, 0.36);
+}
+
+.st-drawer-arrow {
+  font-size: 14px;
+  line-height: 1;
+  transition: transform 0.25s ease;
+}
+
+.st-drawer-shell.is-open .st-drawer-arrow {
+  transform: rotate(180deg);
+}
+
+.st-drawer-tab-meta {
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #e6d8be;
+}
+
+.st-drawer-sp-dot {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #2dd4bf;
+  color: #061416;
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 17px;
+  text-align: center;
+  box-shadow: 0 0 8px rgba(94, 234, 212, 0.85);
+}
+
+.st-drawer-panel {
+  pointer-events: auto;
+  width: min(286px, calc(100vw - 74px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 0 0 0 12px;
+  border: 1px solid rgba(234, 185, 92, 0.45);
+  border-right: none;
+  background: linear-gradient(180deg, rgba(22, 16, 30, 0.98), rgba(11, 8, 16, 0.99));
+  box-shadow: -10px 10px 30px rgba(0, 0, 0, 0.88);
 }
 
 .st-wrap .st-diamond-node .st-node-lbl {
