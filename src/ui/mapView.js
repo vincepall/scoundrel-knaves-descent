@@ -443,17 +443,91 @@ export function renderMapView({
       ? `<div class="detail-chips-row">${chips.join('')}</div>`
       : '';
 
+const CHAPTER_TRAVEL_ROUTES = {
+  '1-2': {
+    art: './assets/art/place-gate-of-oaths.webp',
+    kicker: 'TRAVELING NORTH',
+    title: 'Chapter II · The Eclipse Road',
+    sub: 'Ascending the snowbound pass toward the eclipsed peaks…',
+  },
+  '2-3': {
+    art: './assets/art/place-citadel-first-deal.webp',
+    kicker: 'CROSSING THE PASS',
+    title: 'Chapter III · The Burned Court',
+    sub: 'Descending beyond the Citadel into the velvet-scarred halls…',
+  },
+  '3-2': {
+    art: './assets/art/place-hollowed-causeway.webp',
+    kicker: 'RETURNING WEST',
+    title: 'Chapter II · The Eclipse Road',
+    sub: 'Retracing the mountain pass back along the Eclipse Road…',
+  },
+  '2-1': {
+    art: './assets/art/place-crypt.webp',
+    kicker: 'RETURNING SOUTH',
+    title: 'Chapter I · The Shattered Crossroads',
+    sub: 'Descending from the frostbound heights to the Crossroads…',
+  },
+};
+
+function showChapterTravelInterlude(fromCh, toCh, portraitSrc, onSwap) {
+  const existing = document.getElementById('map-travel-overlay');
+  if (existing) existing.remove();
+  const route = CHAPTER_TRAVEL_ROUTES[`${fromCh}-${toCh}`] || {
+    art: './assets/art/place-gate-of-oaths.webp',
+    kicker: 'TRAVELING',
+    title: `Chapter ${toCh === 3 ? 'III' : toCh === 2 ? 'II' : 'I'}`,
+    sub: 'Charting the next realm…',
+  };
+  const overlay = document.createElement('div');
+  overlay.id = 'map-travel-overlay';
+  overlay.className = 'map-travel-overlay';
+  overlay.setAttribute('role', 'status');
+  overlay.setAttribute('aria-live', 'polite');
+  overlay.innerHTML = `
+    <div class="mto-card">
+      <div class="mto-art-wrap">
+        <img class="mto-art" src="${esc(route.art)}" alt="" />
+        <div class="mto-art-vignette"></div>
+        <div class="mto-portrait-badge">
+          <img src="${esc(portraitSrc)}" alt="" />
+        </div>
+      </div>
+      <div class="mto-copy">
+        <span class="mto-kicker">${esc(route.kicker)}</span>
+        <strong class="mto-title">${esc(route.title)}</strong>
+        <p class="mto-sub">${esc(route.sub)}</p>
+        <div class="mto-bar" aria-hidden="true"><span></span></div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => overlay.classList.add('is-visible'));
+  setTimeout(() => {
+    if (onSwap) onSwap();
+  }, 240);
+  setTimeout(() => {
+    overlay.classList.remove('is-visible');
+    setTimeout(() => overlay.remove(), 300);
+  }, 760);
+}
+
   const vesperHasNews = hasVesperNews(profile);
-  const layerCh3 = buildChapterLayer(3, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked, ch3Unlocked, vesperHasNews });
-  const layerCh2 = buildChapterLayer(2, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked, ch3Unlocked, vesperHasNews });
-  const layerCh1 = buildChapterLayer(1, { profile, selected, clearedSet, defeatedBossSet, ch2Unlocked, ch3Unlocked, vesperHasNews });
+  // Render ONLY the active chapter in the DOM (cuts mobile GPU VRAM & DOM weight by 66%!)
+  const activeLayer = buildChapterLayer(currentChapter, {
+    profile,
+    selected,
+    clearedSet,
+    defeatedBossSet,
+    ch2Unlocked,
+    ch3Unlocked,
+    vesperHasNews,
+  });
 
   container.innerHTML = `
     <div class="map-canvas-wrap map-canvas-full">
-      <div class="map-slider-track is-ch${currentChapter}">
-        ${layerCh3}
-        ${layerCh2}
-        ${layerCh1}
+      <div class="map-single-pane">
+        ${activeLayer}
       </div>
       ${resumeBtnHtml}
     </div>
@@ -495,14 +569,10 @@ export function renderMapView({
   container.querySelectorAll('[data-switch-chapter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const nextCh = Number(btn.dataset.switchChapter);
-      const track = container.querySelector('.map-slider-track');
-      if (track) {
-        track.classList.remove('is-ch1', 'is-ch2', 'is-ch3');
-        track.classList.add(`is-ch${nextCh}`);
-      }
-      if (onSwitchChapter) {
-        setTimeout(() => onSwitchChapter(nextCh), 420);
-      }
+      if (!onSwitchChapter || nextCh === currentChapter) return;
+      showChapterTravelInterlude(currentChapter, nextCh, portrait.src, () => {
+        onSwitchChapter(nextCh);
+      });
     });
   });
 

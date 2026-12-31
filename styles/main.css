@@ -548,7 +548,6 @@ body {
   stroke: #ead08c;
   stroke-width: 2.2px;
   stroke-dasharray: 5 5;
-  filter: drop-shadow(0 0 3px rgba(234, 185, 92, 0.55));
 }
 
 /* Sculpted Weathered Bronze & Wax-Seal Map Medallions */
@@ -5035,6 +5034,141 @@ body[data-deck^="glow-"] .play-card::before {
 }
 
 /* ==================== CHAPTER 1 <-> CHAPTER 2 SLIDING MAP ==================== */
+/* Single Active Chapter Map Pane (1 chapter in DOM at a time for buttery-smooth mobile performance) */
+.map-single-pane {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.map-single-pane > .map-chapter-pane {
+  width: 100%;
+  height: 100%;
+}
+
+/* Lightweight Travel Interlude Screen between Chapters */
+.map-travel-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 6, 12, 0.94);
+  opacity: 0;
+  transition: opacity 0.24s ease;
+  pointer-events: all;
+}
+
+.map-travel-overlay.is-visible {
+  opacity: 1;
+}
+
+.mto-card {
+  width: min(380px, 92vw);
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1.5px solid rgba(234, 185, 92, 0.48);
+  background: linear-gradient(180deg, #1b1424, #0d0914);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.92);
+}
+
+.mto-art-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #0b0810;
+}
+
+.mto-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mto-art-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 7, 15, 0.1) 35%, rgba(13, 9, 20, 0.96) 100%);
+}
+
+.mto-portrait-badge {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #eab95c;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
+  background: #120d1a;
+}
+
+.mto-portrait-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mto-copy {
+  padding: 12px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+}
+
+.mto-kicker {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #eab95c;
+}
+
+.mto-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: #fff3da;
+}
+
+.mto-sub {
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #c8bba6;
+  font-style: italic;
+}
+
+.mto-bar {
+  width: 160px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.mto-bar span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #b8822e, #ffe39b);
+  transform-origin: left center;
+  animation: mtoFill 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes mtoFill {
+  from { transform: scaleX(0.08); }
+  to { transform: scaleX(1); }
+}
+
 .map-slider-track {
   position: relative;
   width: 100%;
