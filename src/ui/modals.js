@@ -363,13 +363,13 @@ export function renderSavesModal({
     if (entry.profile) {
       const bosses = new Set(entry.profile.bossesDefeated || []);
       const seals = STORY_SEALS.filter((s) => bosses.has(s.bossId)).length;
-      const ch = bosses.has('crimson-scoundrel') ? 'Ch. 2' : 'Ch. 1';
+      const ch = bosses.has('dealer-of-fates') ? 'Ch. 3' : bosses.has('crimson-scoundrel') ? 'Ch. 2' : 'Ch. 1';
       parts.push(`${ch} • ${entry.profile.dungeonsCleared || 0} cleared • ${seals}/5 Seals`);
     }
     if (entry.state) {
       parts.push(summarizeRun(entry.state));
     } else if (entry.profile) {
-      parts.push('Realm Map');
+      parts.push('World Map');
     }
     return parts.join(' | ') || 'Empty slot';
   };
