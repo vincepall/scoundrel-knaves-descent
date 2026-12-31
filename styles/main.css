@@ -11796,6 +11796,18 @@ body.graphics-mode[data-bg="starry-night"]::after {
     width: 100%;
     max-width: none;
     justify-self: stretch;
+    background-image: var(--hud-bg-img);
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    border-radius: var(--hud-radius, 12px);
+    padding: 20px clamp(30px, 8%, 48px) 22px;
+  }
+
+  body[data-hud^="css-"] #game-view #hud-panel,
+  body[data-hud="transparent-veil"] #game-view #hud-panel {
+    padding: 12px 20px;
+    border-radius: 12px;
   }
 
   #game-view .event-strip {
