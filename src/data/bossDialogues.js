@@ -254,6 +254,11 @@ export const BOSS_DIALOGUES = {
   },
   'grand-croupier': {
     intro: 'All wagers end at my baize felt, {name}. Eight Red Court cards burned to build this seat—now show me your final hand.',
+    phaseIntros: {
+      1: 'All wagers end at my baize felt, {name}. Eight Red Court cards burned to build this seat—now show me your final hand.',
+      2: 'You drew blood through the smoke, {name}—impressive. Now I raise the stakes in ash and ember: call my second mask if you dare.',
+      3: 'My golden mask fractures and the deck runs dry, {name}! Everything on the felt—one final draw decides who walks into the dawn!',
+    },
     choices: [
       'The house ends tonight, Croupier. I’m shattering Death’s Seal and walking free.',
       'Three phases, rigged odds, zero exits? Wouldn’t have it any other way.',
@@ -267,9 +272,12 @@ export const BOSS_DIALOGUES = {
   },
 };
 
-export function getBossDialogue(bossId, bossName = 'Dungeon Boss', fallbackQuote = 'Your fate is sealed.') {
+export function getBossDialogue(bossId, bossName = 'Dungeon Boss', fallbackQuote = 'Your fate is sealed.', phase = 1) {
   const entry = bossId ? BOSS_DIALOGUES[bossId] : null;
-  if (entry) return entry;
+  if (entry) {
+    const phaseIntro = entry.phaseIntros?.[phase];
+    return phaseIntro ? { ...entry, intro: phaseIntro } : entry;
+  }
   return {
     intro: fallbackQuote || 'Your fate is sealed, {name}.',
     choices: [

@@ -131,7 +131,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v290';
+const APP_VERSION = 'v291';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -1271,7 +1271,7 @@ function triggerBossEntrance(bossCard, run) {
   const accent = matchedDungeon?.accent || currentDungeon?.accent || '#d45064';
   const passive = getActiveRoomBossPassive(run);
   const playerName = (appState.profile.playerName || '').trim() || 'Knave';
-  const dialogue = getBossDialogue(bossCard.bossId, bossCard.bossName, fallbackQuote);
+  const dialogue = getBossDialogue(bossCard.bossId, bossCard.bossName, fallbackQuote, bossCard.croupierPhase || 1);
 
   if (appState.profile.bossCinematicsEnabled !== false) {
     appState.cinematicActive = true;
