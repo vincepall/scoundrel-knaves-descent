@@ -678,12 +678,12 @@ function renderGameTable() {
       ${activeModChipHtml}
       ${gamblerPeekHtml}
       <span class="meta-chip endless-score-chip">${iconSvg('trophy', 'meta-ico')} ${Number(run.score || 0).toLocaleString()}</span>
-      <button type="button" class="meta-chip is-deck-btn" data-action="inspect-journal" title="Open Dungeon Journal">W${run.waveNumber || 1} · Enc ${run.roomNumber}</button>
+      <button type="button" class="meta-chip is-deck-btn" data-action="inspect-journal" title="Open Field Journal">W${run.waveNumber || 1} · Enc ${run.roomNumber}</button>
     `
     : `
       ${activeModChipHtml}
       ${gamblerPeekHtml}
-      <button type="button" class="meta-chip is-deck-btn" data-action="inspect-journal" title="Open Dungeon Journal">Enc ${run.roomNumber}</button>
+      <button type="button" class="meta-chip is-deck-btn" data-action="inspect-journal" title="Open Field Journal">Enc ${run.roomNumber}</button>
       ${
         !deckTrackerOn
           ? `<span class="meta-chip" id="deck-stack-chip">${iconSvg('cards', 'meta-ico')} ${run.deck.length}</span>`
@@ -1222,6 +1222,9 @@ function triggerBossEntrance(bossCard, run) {
       bossTitle: title,
       quote: resolveDialogue(dialogue.intro, playerName),
       choices: dialogue.choices.map((line) => resolveDialogue(line, playerName)),
+      heardChoices: bossCard.bossId && Array.isArray(appState.profile.bossFinalWords?.[bossCard.bossId])
+        ? appState.profile.bossFinalWords[bossCard.bossId]
+        : [],
       playerName,
       artSrc,
       power: bossCard.value,
@@ -1965,7 +1968,7 @@ function handleRunFinished(runState) {
       levelUnlockNotes.push('Skill Tree & Slot 1 unlocked — tap your Portrait to spend your Skill Point!');
     }
     if (beforeLvProg.level < 4 && afterLvProg.level >= 4) {
-      levelUnlockNotes.push('Daily Deal & Weekly Bounties unlocked on the Dungeon Map!');
+      levelUnlockNotes.push('Daily Deal & Weekly Bounties unlocked on the World Map!');
     }
     if (beforeLvProg.level < 6 && afterLvProg.level >= 6) {
       levelUnlockNotes.push('2nd Active Skill Slot unlocked — Multiclassing is now open!');
@@ -2223,7 +2226,7 @@ function renderPopupMenu() {
       <div class="popup-divider"></div>
       <button type="button" class="popup-item" data-menu="map">
         ${iconSvg('map', 'menu-ico')}
-        <span>Dungeon Map</span>
+        <span>World Map</span>
       </button>
       <button type="button" class="popup-item" data-menu="vesper">
         ${iconSvg('book', 'menu-ico')}
@@ -2256,7 +2259,7 @@ function renderPopupMenu() {
         appState.activeRun?.seed
           ? `<button type="button" class="popup-item" data-menu="journal">
                ${iconSvg('book', 'menu-ico')}
-               <span>Dungeon Journal</span>
+               <span>Field Journal</span>
                <span class="menu-pill is-gold">${(appState.activeRun.journal || []).length}</span>
              </button>
              <button type="button" class="popup-item" data-menu="copy-seed">
@@ -3298,7 +3301,7 @@ function openDungeonJournalModal(runState, onBack = null) {
         if (navigator.share) {
           try {
             await navigator.share({
-              title: `Knave's Descent — ${runState.dungeonName || 'Dungeon Journal'}`,
+              title: `Knave's Descent — ${runState.dungeonName || 'Field Journal'}`,
               text,
             });
             showToast('Chronicle shared!');
@@ -3316,7 +3319,7 @@ function openDungeonJournalModal(runState, onBack = null) {
       },
     });
   };
-  openModal('journal', 'Dungeon Journal', render);
+  openModal('journal', 'Field Journal', render);
 }
 
 function openPinnedJournalsModal(onBackToVesper = null) {

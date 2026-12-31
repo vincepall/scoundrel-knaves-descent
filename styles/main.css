@@ -11095,6 +11095,19 @@ body.graphics-mode[data-bg="starry-night"]::after {
   border-color: rgba(242, 180, 76, 0.55) !important;
 }
 
+.boss-choice-heard {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  color: #8ee6b8;
+  margin-left: 6px;
+  opacity: 0.9;
+}
+
+.boss-dialogue-choice.is-heard {
+  opacity: 0.82;
+}
+
 @keyframes vesperLanternPulse {
   0%, 100% {
     box-shadow:

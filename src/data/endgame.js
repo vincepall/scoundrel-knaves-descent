@@ -418,6 +418,10 @@ export function evaluateContracts(profile, runState, dungeon) {
       defeatedMap[e.id] || 0,
       e.bossId && bosses.has(e.bossId) ? 1 : 0
     );
+    if (e.bossId) {
+      const heard = Array.isArray(profile?.bossFinalWords?.[e.bossId]) ? profile.bossFinalWords[e.bossId].length : 0;
+      return kills >= getMasteryTarget('boss') && heard >= 3;
+    }
     return kills >= getMasteryTarget(getCodexRarity(e));
   }).length;
 

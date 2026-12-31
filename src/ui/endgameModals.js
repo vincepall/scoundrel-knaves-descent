@@ -375,6 +375,10 @@ export function renderCareerStatsModal({ bodyEl, profile }) {
       (profile.defeatedMonsters || {})[e.id] || 0,
       e.bossId && defeatedBossSet.has(e.bossId) ? 1 : 0
     );
+    if (e.bossId) {
+      const heard = Array.isArray(profile?.bossFinalWords?.[e.bossId]) ? new Set(profile.bossFinalWords[e.bossId]).size : 0;
+      return kills >= getMasteryTarget('boss') && heard >= 3;
+    }
     return kills >= getMasteryTarget(getCodexRarity(e));
   }).length;
 

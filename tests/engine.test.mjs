@@ -425,8 +425,21 @@ test('18 daily pacts, sunday class showcase, and rotating weekly bounties work a
   assert.equal(res.earnedCrown, true);
   assert.equal(prof.weeklyCrowns, 1);
 
-  // Verify Gilded Boss at 3 kills immediately triggers c-first-mastery!
-  const bossProf = { defeatedMonsters: { 'boss-scoundrel.webp': 3 }, bossesDefeated: ['crimson-scoundrel'], completedContracts: [] };
+  // Verify Gilded Boss requires BOTH 3 kills AND all 3 Final Words heard to trigger c-first-mastery!
+  const bossProfIncomplete = {
+    defeatedMonsters: { 'boss-scoundrel.webp': 3 },
+    bossesDefeated: ['crimson-scoundrel'],
+    bossFinalWords: { 'crimson-scoundrel': [0, 1] },
+    completedContracts: [],
+  };
+  assert.ok(!evaluateContracts(bossProfIncomplete, null, null).some((c) => c.id === 'c-first-mastery'));
+
+  const bossProf = {
+    defeatedMonsters: { 'boss-scoundrel.webp': 3 },
+    bossesDefeated: ['crimson-scoundrel'],
+    bossFinalWords: { 'crimson-scoundrel': [0, 1, 2] },
+    completedContracts: [],
+  };
   const newlyBoss = evaluateContracts(bossProf, null, null);
   assert.ok(newlyBoss.some((c) => c.id === 'c-first-mastery'));
 });

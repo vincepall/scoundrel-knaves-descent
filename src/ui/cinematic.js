@@ -113,6 +113,7 @@ export function playBossEntranceCinematic({
   bossTitle = 'Dungeon Sovereign',
   quote = 'Your fate is sealed.',
   choices = ['Step aside. I am taking this vault.', 'Deal your best hand.'],
+  heardChoices = [],
   playerName = 'Knave',
   artSrc = '',
   power = 14,
@@ -178,15 +179,18 @@ export function playBossEntranceCinematic({
         <div class="boss-cine-choices" role="group" aria-label="Choose your reply">
           ${choiceList
             .map(
-              (line, idx) => `
-              <button type="button" class="boss-dialogue-choice" data-boss-choice="${idx}">
+              (line, idx) => {
+                const alreadyHeard = Array.isArray(heardChoices) && heardChoices.includes(idx);
+                return `
+              <button type="button" class="boss-dialogue-choice ${alreadyHeard ? 'is-heard' : ''}" data-boss-choice="${idx}">
                 <span class="boss-choice-num">${idx + 1}.</span>
                 <span class="boss-choice-body">
-                  <span class="boss-choice-speaker">${esc(speaker)}:</span>
+                  <span class="boss-choice-speaker">${esc(speaker)}:${alreadyHeard ? ' <em class="boss-choice-heard">✓ Heard</em>' : ''}</span>
                   <span class="boss-choice-text">“${esc(line)}”</span>
                 </span>
               </button>
-            `
+            `;
+              }
             )
             .join('')}
         </div>

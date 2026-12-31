@@ -1160,7 +1160,7 @@ export function renderResultModal({
                <button type="button" class="primary-btn" data-action="retry-run">New Seed</button>
              </div>`
           : `<div style="display:grid; grid-template-columns:1fr 1.3fr; gap:10px; margin-top:2px;">
-               <button type="button" class="metal-btn" data-action="back-map">${iconSvg('map', 'btn-ico')} Dungeon Map</button>
+               <button type="button" class="metal-btn" data-action="back-map">${iconSvg('map', 'btn-ico')} World Map</button>
                <button type="button" class="primary-btn" data-action="retry-run">${
                  runState.isDailyDeal ? 'Retry Daily Deal' : 'Rise Again'
                }</button>
@@ -1222,7 +1222,7 @@ export function renderResultModal({
       ${contractsHtml}
       ${unlockHtml}
       <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:10px; margin-top:4px;">
-        <button type="button" class="metal-btn" data-action="back-map">${iconSvg('map', 'btn-ico')} Dungeon Map</button>
+        <button type="button" class="metal-btn" data-action="back-map">${iconSvg('map', 'btn-ico')} World Map</button>
         <button type="button" class="primary-btn" data-action="retry-run">${
           runState.isTutorial ? 'Replay Tutorial' : runState.isDailyDeal ? 'Replay Daily Deal' : 'Play Again'
         }</button>
@@ -1799,7 +1799,7 @@ export function renderVesperModal({
             ).join('')}
           </div>
         </div>
-        <div class="vesper-name-hint">Used on your Character Medallion, Boss Dialogues, and Dungeon Journal.</div>
+        <div class="vesper-name-hint">Used on your Character Medallion, Boss Dialogues, and Field Journal.</div>
         ${titlePickerHtml}
       </div>
     `
@@ -2110,7 +2110,7 @@ export function renderPinnedJournalsModal({ bodyEl, pinnedJournals = [], onOpenJ
           .join('')
       : `<div class="rule-block" style="text-align:center;">
            <h3>No Pinned Chronicles Yet</h3>
-           <p>Open any <strong>Dungeon Journal</strong> during or after a run and tap <strong>Pin to Ledger</strong> to preserve up to 10 favorite adventures here.</p>
+           <p>Open any <strong>Field Journal</strong> during or after a run and tap <strong>Pin to Ledger</strong> to preserve up to 10 favorite adventures here.</p>
          </div>`;
 
   bodyEl.innerHTML = `

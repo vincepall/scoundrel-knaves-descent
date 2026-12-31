@@ -45,8 +45,18 @@ export function renderCodexModal({
   };
   const getEntryWeaponStyle = (entry) =>
     entry.weaponStyle || classifyWeaponStyle(entry.img || entry.id, entry.name);
-  const isMastered = (entry) =>
-    entry.category === 'monsters' && getKills(entry) >= getMasteryTarget(getCodexRarity(entry));
+  const getBossHeardCount = (entry) =>
+    entry.bossId && Array.isArray(profile?.bossFinalWords?.[entry.bossId])
+      ? new Set(profile.bossFinalWords[entry.bossId]).size
+      : 0;
+  const isMastered = (entry) => {
+    if (entry.category !== 'monsters') return false;
+    const target = getMasteryTarget(getCodexRarity(entry));
+    if (entry.bossId) {
+      return getKills(entry) >= target && getBossHeardCount(entry) >= 3;
+    }
+    return getKills(entry) >= target;
+  };
   const tabItems = CODEX_ENTRIES.filter((e) => e.category === activeTab);
   const filteredItems =
     activeTab === 'monsters' && rarityFilter === 'mastered'
@@ -88,7 +98,8 @@ export function renderCodexModal({
     const kills = getKills(selectedEntry);
     const rarity = getCodexRarity(selectedEntry);
     const masteryTarget = getMasteryTarget(rarity);
-    const mastered = selectedEntry.category === 'monsters' && kills >= masteryTarget;
+    const heardBossCount = getBossHeardCount(selectedEntry);
+    const mastered = isMastered(selectedEntry);
     const artFile = selectedEntry.img || selectedEntry.id;
     const rarityPillHtml =
       rarity && rarity !== 'common'
@@ -153,14 +164,19 @@ export function renderCodexModal({
     }
     const masteryPct =
       selectedEntry.category === 'monsters'
-        ? Math.min(100, Math.round((kills / masteryTarget) * 100))
+        ? selectedEntry.bossId
+          ? Math.min(100, Math.round(((Math.min(kills, masteryTarget) + Math.min(heardBossCount, 3)) / (masteryTarget + 3)) * 100))
+          : Math.min(100, Math.round((kills / masteryTarget) * 100))
         : 0;
+    const masteryRightText = selectedEntry.bossId
+      ? `${kills}/${masteryTarget} Slain · ${heardBossCount}/3 Words`
+      : `${kills} / ${masteryTarget}`;
     const masteryBarHtml =
       selectedEntry.category === 'monsters'
         ? `<div class="codex-detail-mastery ${mastered ? 'is-mastered' : ''}">
              <div class="codex-detail-mastery-top">
-               <span>${mastered ? 'Gilded Mastery Complete' : 'Gilded Mastery Progress'}</span>
-               <strong>${kills} / ${masteryTarget}</strong>
+               <span>${mastered ? 'Gilded Mastery Complete' : selectedEntry.bossId ? 'Boss Mastery (3 Clears + 3 Final Words)' : 'Gilded Mastery Progress'}</span>
+               <strong>${masteryRightText}</strong>
              </div>
              <div class="weekly-progress-track"><div class="weekly-progress-fill" style="width:${masteryPct}%;"></div></div>
            </div>`
