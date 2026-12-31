@@ -802,6 +802,14 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     bossDefeated: false,
     hp: startHp,
     maxHp: runMaxHp,
+    activeRelics: relics
+      ? {
+          hasSilentBell: Boolean(relics.hasSilentBell),
+          hasFirstWhetstone: Boolean(relics.hasFirstWhetstone),
+          bonusMaxHp: relics.bonusMaxHp || 0,
+          bonusStarterAtk: relics.bonusStarterAtk || 0,
+        }
+      : null,
     deck, // Top of deck is index 0
     room: [], // Fixed 4-slot encounter array
     discard: [],

@@ -26,8 +26,13 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
   const heavyTag = isMulti ? '+1*' : '+2*';
   const modLabel = flatMod > 0 ? `+${flatMod}` : flatMod < 0 ? `${flatMod}` : heavyTag;
   const modToneCls = flatMod < 0 ? 'is-neg' : 'is-pos';
+  const relicCount =
+    !runState.puristMode && !runState.isEndless && !runState.isDailyDeal && !runState.isTutorial && runState.activeRelics
+      ? (runState.activeRelics.hasSilentBell ? 1 : 0) + (runState.activeRelics.hasFirstWhetstone ? 1 : 0)
+      : 0;
   const totalModSources =
     runSkills.length +
+    relicCount +
     (!runState.puristMode && Array.isArray(runState.activeBoons) ? runState.activeBoons.length : 0) +
     (hasWeapon && (runState.weapon.card.shrineReforgeBonus || 0) > 0 ? 1 : 0) +
     (runState.isDailyDeal && runState.dailyModifier ? 1 : 0);

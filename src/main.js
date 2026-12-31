@@ -3529,6 +3529,35 @@ function buildRunModifiersHtml(run) {
       </div>
     `);
   }
+  const activeRelics =
+    !run.puristMode && !run.isEndless && !run.isDailyDeal && !run.isTutorial
+      ? run.activeRelics || getActiveLoreRelics(appState.profile)
+      : null;
+  const relicList = [];
+  if (activeRelics?.hasSilentBell) {
+    relicList.push({ name: 'The Silent Bell', desc: '+2 Max HP (Chapter 2 · Weeping Belfry Relic)' });
+  }
+  if (activeRelics?.hasFirstWhetstone) {
+    relicList.push({ name: 'The First Whetstone', desc: '+1 Starter Weapon ATK (Chapter 2 · Forged Blade Relic)' });
+  }
+  if (relicList.length > 0) {
+    blocks.push(`
+      <div class="rule-block">
+        <h3>${iconSvg('crown', 'inline-ico')} Campaign Relics (${relicList.length})</h3>
+        ${relicList
+          .map(
+            (r) => `
+              <div style="margin-top:6px;">
+                <strong style="color:#f5d68e;">${esc(r.name)}</strong>
+                <p style="color:#9be8b8; margin:2px 0 0;">+ ${esc(r.desc)}</p>
+              </div>
+            `
+          )
+          .join('')}
+      </div>
+    `);
+  }
+
   const activeSkills =
     !run.puristMode && (!run.isDailyDeal || run.dailyFeaturedSkill) && Array.isArray(run.activeSkills)
       ? run.activeSkills.map((id) => getSkillById(id)).filter(Boolean)
@@ -4771,6 +4800,18 @@ function renderTabletSidebars(run) {
       return `<div class="tp-buff-row is-prov"><strong>${esc(p.name)}</strong><small>${esc(p.desc)}</small></div>`;
     })
     .join('');
+  const activeRelics =
+    !run.puristMode && !run.isEndless && !run.isDailyDeal && !run.isTutorial
+      ? run.activeRelics || getActiveLoreRelics(appState.profile)
+      : null;
+  const relicChips = [
+    activeRelics?.hasSilentBell
+      ? `<div class="tp-buff-row is-boon"><strong>✦ The Silent Bell</strong><small>+2 Max HP (Chapter 2 Relic)</small></div>`
+      : '',
+    activeRelics?.hasFirstWhetstone
+      ? `<div class="tp-buff-row is-boon"><strong>✦ The First Whetstone</strong><small>+1 Starter Weapon ATK (Chapter 2 Relic)</small></div>`
+      : '',
+  ].join('');
 
   dom.tabletDeckPanel.innerHTML = `
     <div class="tp-head">
@@ -4816,11 +4857,12 @@ function renderTabletSidebars(run) {
           ? `<div class="tp-buff-row is-boss"><strong>Boss Trait · ${esc(bossPassive.name)}</strong><small>${esc(bossPassive.summary)}</small></div>`
           : ''
       }
+      ${relicChips}
       ${skillChips}
       ${boonChips}
       ${provChips}
       ${
-        !run.puristMode && !sealObj && !bossPassive && !skillChips && !boonChips && !provChips
+        !run.puristMode && !sealObj && !bossPassive && !relicChips && !skillChips && !boonChips && !provChips
           ? `<div class="tp-empty-note">Standard descent rules active. Equip Skills or claim Shrine Boons to see live buffs here.</div>`
           : ''
       }
