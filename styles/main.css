@@ -11770,10 +11770,9 @@ body.graphics-mode[data-bg="starry-night"]::after {
   #game-view.view.active {
     display: grid;
     grid-template-columns: minmax(256px, 1fr) minmax(460px, 2fr) minmax(256px, 1fr);
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: auto 1fr auto;
     grid-template-areas:
       "event  hud    codex"
-      "deck   aura   codex"
       "deck   stage  codex"
       "action stage  codex";
     gap: 10px 14px;
@@ -11787,7 +11786,6 @@ body.graphics-mode[data-bg="starry-night"]::after {
   body.tablet-controls-right #game-view.view.active {
     grid-template-areas:
       "codex  hud    event"
-      "codex  aura   deck"
       "codex  stage  deck"
       "codex  stage  action";
   }
@@ -11796,8 +11794,8 @@ body.graphics-mode[data-bg="starry-night"]::after {
     grid-area: hud;
     margin: 0;
     width: 100%;
-    max-width: 600px;
-    justify-self: center;
+    max-width: none;
+    justify-self: stretch;
   }
 
   #game-view .event-strip {
@@ -11821,28 +11819,27 @@ body.graphics-mode[data-bg="starry-night"]::after {
     gap: 6px;
   }
 
-  #game-view .event-strip .event-msg,
-  #game-view .event-strip .event-msg-inner {
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
+  #game-view .event-strip .event-text,
+  #game-view .event-strip .event-text-inner {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
     line-height: 1.35;
     font-size: 12px;
     animation: none !important;
+    transform: none !important;
     -webkit-mask-image: none !important;
     mask-image: none !important;
   }
 
-  #game-view .event-strip .deck-pill {
+  #game-view .event-strip .encounter-meta {
     align-self: flex-start;
   }
 
-  #game-view #boss-aura-banner {
-    grid-area: aura;
-    margin: 0;
-    width: 100%;
-    max-width: 600px;
-    justify-self: center;
+  /* Tutorial coach & Boss aura banners render inside the Inspect/Journal column on tablet landscape so center 2x2 cards never clip */
+  #game-view #boss-aura-banner,
+  #game-view #tutorial-coach-banner {
+    display: none !important;
   }
 
   #game-view #room-stage {
@@ -12168,75 +12165,64 @@ body.graphics-mode[data-bg="starry-night"]::after {
     font-style: italic;
   }
 
-  .tp-tactical-box {
-    margin-top: 10px;
-    padding: 8px 9px;
+  .tp-notices {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+    margin-top: auto;
+  }
+
+  .tp-notice {
+    padding: 8px 10px;
     border-radius: 8px;
-    border: 1px solid rgba(234, 185, 92, 0.26);
-    background: rgba(10, 7, 15, 0.76);
+    border: 1px solid rgba(234, 185, 92, 0.34);
+    background: rgba(16, 12, 22, 0.88);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 3px;
   }
 
-  .tp-tactical-kicker {
+  .tp-notice-head {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     font-family: var(--font-display);
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #d6b26c;
-  }
-
-  .tp-tactical-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-  }
-
-  .tp-tac-cell,
-  .tp-tac-single {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 6px 8px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    background: rgba(22, 16, 30, 0.72);
-  }
-
-  .tp-tac-lbl {
-    font-size: 9.5px;
-    text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #a99b86;
+    text-transform: uppercase;
+    color: #ffe3a3;
   }
 
-  .tp-tac-cell strong,
-  .tp-tac-single strong {
-    font-family: var(--font-display);
-    font-size: 13px;
-    color: #fff3da;
+  .tp-notice-body {
+    font-size: 11.5px;
+    line-height: 1.38;
+    color: #e6dac4;
   }
 
-  .tp-tac-cell small,
-  .tp-tac-single small {
-    font-size: 10px;
-    line-height: 1.3;
-    color: #bfb09a;
+  .tp-notice.is-tutorial {
+    border-color: rgba(110, 231, 183, 0.55);
+    background: linear-gradient(180deg, rgba(16, 46, 38, 0.86), rgba(10, 24, 22, 0.94));
   }
 
-  .tp-tac-cell.is-safe,
-  .tp-tac-single.is-safe { border-color: rgba(110, 231, 183, 0.42); }
-  .tp-tac-cell.is-safe strong,
-  .tp-tac-single.is-safe strong { color: #86efac; }
+  .tp-notice.is-tutorial .tp-notice-head {
+    color: #6ee7b7;
+  }
 
-  .tp-tac-cell.is-danger { border-color: rgba(244, 114, 134, 0.55); background: rgba(62, 16, 26, 0.52); }
-  .tp-tac-cell.is-danger strong { color: #fda4af; }
+  .tp-notice.is-boss {
+    border-color: rgba(244, 114, 134, 0.58);
+    background: linear-gradient(180deg, rgba(56, 16, 26, 0.88), rgba(24, 9, 16, 0.94));
+  }
 
-  .tp-tac-cell.is-muted { opacity: 0.72; }
-  .tp-tac-single.is-warn { border-color: rgba(245, 158, 11, 0.45); }
-  .tp-tac-single.is-warn strong { color: #fcd34d; }
+  .tp-notice.is-boss .tp-notice-head {
+    color: #fda4af;
+  }
+
+  .tp-notice.is-pact {
+    border-color: rgba(234, 185, 92, 0.48);
+    background: linear-gradient(180deg, rgba(46, 32, 16, 0.84), rgba(20, 14, 10, 0.94));
+  }
 
   .tp-run-footer {
     margin-top: auto;
@@ -12246,6 +12232,10 @@ body.graphics-mode[data-bg="starry-night"]::after {
     flex-direction: column;
     gap: 7px;
     flex-shrink: 0;
+  }
+
+  .tp-notices + .tp-run-footer {
+    margin-top: 0;
   }
 
   .tp-run-foot-head {

@@ -4853,90 +4853,6 @@ function renderTabletCodexPanel(run) {
       const target = entry && entry.category === 'monsters' ? getMasteryTarget(rarity) : 0;
       const bp = card.isBoss ? getBossPassive(card.bossId || run.boss?.id) : null;
       const effVal = card.type === 'monster' ? getEffectiveMonsterPower(run, card) : card.value;
-
-      // Live tactical breakdown for the inspected card
-      let tacticalHtml = '';
-      if (card.type === 'monster') {
-        const canUseWep = canUseWeaponOnMonster(run.weapon, card, run.archetypeId, run);
-        const wepDmg = canUseWep ? previewMonsterDamage(run, card, true) : null;
-        const bareDmg = previewMonsterDamage(run, card, false);
-        const curMax = getWeaponMaxTarget(run.weapon, run.archetypeId, run);
-        const effectiveHp = run.hp + Math.max(0, run.overhealShield || 0);
-        const wepSub = canUseWep
-          ? wepDmg >= effectiveHp
-            ? 'Lethal'
-            : `MAX → ${Math.max(0, effVal - 1)}`
-          : run.weapon
-          ? `Blocked (MAX ≤${curMax})`
-          : 'Equip a weapon ♦';
-        const wepVal = canUseWep ? (wepDmg === 0 ? 'SAFE' : `-${wepDmg} HP`) : '—';
-        const bareVal = bareDmg === 0 ? 'SAFE' : `-${bareDmg} HP`;
-        const bareSub = bareDmg >= effectiveHp ? 'Lethal' : run.weapon ? 'Preserves MAX' : 'Barehanded';
-        tacticalHtml = `
-          <div class="tp-tactical-box">
-            <div class="tp-tactical-kicker">Combat Preview</div>
-            <div class="tp-tactical-grid">
-              <div class="tp-tac-cell ${canUseWep ? (wepDmg >= effectiveHp ? 'is-danger' : wepDmg === 0 ? 'is-safe' : '') : 'is-muted'}">
-                <span class="tp-tac-lbl">With Weapon</span>
-                <strong>${esc(wepVal)}</strong>
-                <small>${esc(wepSub)}</small>
-              </div>
-              <div class="tp-tac-cell ${bareDmg >= effectiveHp ? 'is-danger' : bareDmg === 0 ? 'is-safe' : ''}">
-                <span class="tp-tac-lbl">Barehanded</span>
-                <strong>${esc(bareVal)}</strong>
-                <small>${esc(bareSub)}</small>
-              </div>
-            </div>
-          </div>
-        `;
-      } else if (card.type === 'weapon') {
-        const curAtk = run.weapon ? run.weapon.card.value : 0;
-        const delta = effVal - curAtk;
-        const deltaStr = !run.weapon
-          ? 'Equips fresh blade'
-          : delta > 0
-          ? `+${delta} ATK vs current`
-          : delta < 0
-          ? `${delta} ATK · resets MAX`
-          : 'Same ATK · resets MAX';
-        tacticalHtml = `
-          <div class="tp-tactical-box">
-            <div class="tp-tactical-kicker">Armory Comparison</div>
-            <div class="tp-tac-single">
-              <strong>ATK ${effVal} · Fresh Edge (MAX ANY)</strong>
-              <small>${esc(deltaStr)}</small>
-            </div>
-          </div>
-        `;
-      } else if (card.type === 'potion') {
-        const missing = Math.max(0, run.maxHp - run.hp);
-        const healAmt = run.potionUsedThisRoom ? 0 : Math.min(missing, effVal);
-        const potNote = run.potionUsedThisRoom
-          ? 'Potion already used this room — tapping discards it.'
-          : missing === 0
-          ? 'Already at full health.'
-          : `Restores +${healAmt} HP → ${run.hp + healAmt} / ${run.maxHp}`;
-        tacticalHtml = `
-          <div class="tp-tactical-box">
-            <div class="tp-tactical-kicker">Elixir Preview</div>
-            <div class="tp-tac-single ${run.potionUsedThisRoom ? 'is-warn' : 'is-safe'}">
-              <strong>${run.potionUsedThisRoom ? 'Room Limit Reached' : `+${healAmt} HP Heal`}</strong>
-              <small>${esc(potNote)}</small>
-            </div>
-          </div>
-        `;
-      } else if (card.type === 'shrine') {
-        tacticalHtml = `
-          <div class="tp-tactical-box">
-            <div class="tp-tactical-kicker">Sanctuary Offer</div>
-            <div class="tp-tac-single">
-              <strong>Choose 1 Blessing</strong>
-              <small>Full Heal · Weapon Reforge (+2 ATK &amp; MAX) · Permanent Boon</small>
-            </div>
-          </div>
-        `;
-      }
-
       const masteryPct = target > 0 ? Math.min(100, Math.round((kills / target) * 100)) : 0;
       bodyHtml = `
         <div class="tp-inspect-wrap">
@@ -4965,14 +4881,43 @@ function renderTabletCodexPanel(run) {
                 : ''
             }
             <p class="tp-inspect-lore">${esc(lore)}</p>
-            ${tacticalHtml}
           </div>
         </div>
       `;
     }
   }
 
-  // Pinned Run Ledger Footer (brings back Encounter Pips + Run Stats and eliminates bottom dead space)
+  // Live Context Notices (Tutorial Guide, Boss Aura, Active Seal/Pact) placed right above Dungeon Name footer
+  const noticeBlocks = [];
+  const coach = getTutorialCoach(run);
+  if (coach) {
+    noticeBlocks.push(`
+      <div class="tp-notice is-tutorial">
+        <div class="tp-notice-head">${iconSvg('book', 'inline-ico')} ${esc(coach.step)}</div>
+        <div class="tp-notice-body">${esc(coach.text)}</div>
+      </div>
+    `);
+  }
+  const activeBossPassive = getActiveRoomBossPassive(run);
+  if (activeBossPassive) {
+    noticeBlocks.push(`
+      <div class="tp-notice is-boss">
+        <div class="tp-notice-head">${iconSvg('crown', 'inline-ico')} Boss Aura · ${esc(activeBossPassive.name)}</div>
+        <div class="tp-notice-body">${esc(activeBossPassive.summary)}</div>
+      </div>
+    `);
+  }
+  if (run.dailyModifier?.name) {
+    noticeBlocks.push(`
+      <div class="tp-notice is-pact">
+        <div class="tp-notice-head">${iconSvg('sparkle', 'inline-ico')} Daily Pact · ${esc(run.dailyModifier.name)}</div>
+        <div class="tp-notice-body">${esc(run.dailyModifier.desc || '')}</div>
+      </div>
+    `);
+  }
+  const noticesHtml = noticeBlocks.length ? `<div class="tp-notices">${noticeBlocks.join('')}</div>` : '';
+
+  // Pinned Run Ledger Footer (brings back Encounter Pips + Run Stats)
   const clearedInRoom = Math.min(run.resolvedInRoom || 0, 3);
   const leftInRoom = Math.max(0, 3 - clearedInRoom);
   const isLastPick = leftInRoom === 1 && run.deck.length > 0 && run.status === 'playing';
@@ -4997,6 +4942,7 @@ function renderTabletCodexPanel(run) {
       <button type="button" class="tp-tab ${activeTab === 'journal' ? 'is-active' : ''}" data-tp-tab="journal">${iconSvg('scroll', 'inline-ico')} Journal</button>
     </div>
     <div class="tp-codex-body">${bodyHtml}</div>
+    ${noticesHtml}
     <div class="tp-run-footer">
       <div class="tp-run-foot-head">
         <span class="tp-run-dungeon">${esc(dungeonLabel)}</span>
