@@ -1135,7 +1135,7 @@ function renderGameTable() {
     };
     cardEl.addEventListener('pointerdown', (e) => {
       if (e.button && e.button !== 0) return;
-      if (e.target.closest('.mod-chip')) return;
+      if (e.target.closest('.mod-chip') || e.target.closest('.card-act-btn')) return;
       inspectedThisPress = false;
       startX = e.clientX;
       startY = e.clientY;

@@ -9736,10 +9736,19 @@ body.battery-saver .boss-cine-overlay {
 }
 
 /* ==================== GRAPHICS MODE (Full Breathing Cards, Foil Glints & Pulsing Chevrons) ==================== */
+.play-card,
+.card-act-btn {
+  touch-action: manipulation;
+}
+
 body.graphics-mode .play-card {
   contain: layout style;
   will-change: transform;
   animation: cardDeal 0.34s cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) backwards, cardBreathe 5.5s ease-in-out 0.4s infinite;
+}
+
+body.graphics-mode .play-card:active {
+  animation-play-state: paused;
 }
 
 body.graphics-mode .play-card:nth-child(2) {
