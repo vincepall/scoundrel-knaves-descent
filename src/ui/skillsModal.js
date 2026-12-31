@@ -166,7 +166,8 @@ export function buildKnaveSkillTreeHtml({
         <span class="st-node-orb ${sk.badge ? 'has-badge-art' : ''}">
           ${
             isEquipped
-              ? `<span class="st-orb-rays" aria-hidden="true"></span>`
+              ? `<span class="st-orb-aura" aria-hidden="true"></span>
+                 <span class="st-orb-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>`
               : ''
           }
           ${
