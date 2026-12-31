@@ -1614,13 +1614,14 @@ body[data-deck^="glow-"] .play-card::before {
 }
 
 @keyframes tutPulse {
-  0%, 100% { box-shadow: 0 0 0 2px rgba(110, 245, 181, 0.55), 0 0 18px rgba(110, 245, 181, 0.4); }
-  50% { box-shadow: 0 0 0 4px rgba(255, 226, 138, 0.9), 0 0 28px rgba(255, 226, 138, 0.65); }
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.022); }
 }
 
 .tutorial-pulse {
   animation: tutPulse 1.35s ease-in-out infinite !important;
   border-color: #ffe28a !important;
+  box-shadow: 0 0 0 3px rgba(110, 245, 181, 0.65), 0 0 22px rgba(255, 226, 138, 0.5) !important;
 }
 
 .play-card.type-shrine {
@@ -9729,7 +9730,9 @@ body.battery-saver .boss-cine-overlay {
 
 /* ==================== GRAPHICS MODE (Full Breathing Cards, Foil Glints & Pulsing Chevrons) ==================== */
 body.graphics-mode .play-card {
-  animation: cardDeal 0.34s cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) both, cardBreathe 5.5s ease-in-out infinite;
+  contain: layout style;
+  will-change: transform;
+  animation: cardDeal 0.34s cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) backwards, cardBreathe 5.5s ease-in-out 0.4s infinite;
 }
 
 body.graphics-mode .play-card:nth-child(2) {
@@ -11357,8 +11360,7 @@ body.graphics-mode[data-bg="starry-night"]::after {
   font-size: 9.5px;
   letter-spacing: 0.02em;
   gap: 4px;
-  background: rgba(14, 10, 20, 0.84);
-  backdrop-filter: blur(4px);
+  background: rgba(14, 10, 20, 0.92);
 }
 
 .st-canvas.st-canvas-hero .st-branch-tab-name {
@@ -11615,16 +11617,17 @@ body.graphics-mode[data-bg="starry-night"]::after {
     rgba(255, 248, 224, 0.04) 70%,
     transparent 100%
   );
-  transform: skewX(-22deg);
+  left: 0;
+  transform: translateX(-120%) skewX(-22deg);
   animation: stGlintSweep 5.6s ease-in-out infinite;
   animation-delay: var(--glint-delay, 0s);
 }
 
 @keyframes stGlintSweep {
-  0%, 66% { left: -95%; opacity: 0; }
+  0%, 66% { transform: translateX(-120%) skewX(-22deg); opacity: 0; }
   71% { opacity: 1; }
-  88% { left: 145%; opacity: 1; }
-  93%, 100% { left: 145%; opacity: 0; }
+  88% { transform: translateX(260%) skewX(-22deg); opacity: 1; }
+  93%, 100% { transform: translateX(260%) skewX(-22deg); opacity: 0; }
 }
 
 .st-wrap .st-diamond-node.is-equipped .st-node-lbl {
@@ -12558,17 +12561,9 @@ body.graphics-mode[data-bg="starry-night"]::after {
 
 @keyframes vesperLanternPulse {
   0%, 100% {
-    box-shadow:
-      0 0 0 2px rgba(14, 10, 18, 0.88),
-      0 0 18px rgba(242, 180, 76, 0.62),
-      0 0 34px rgba(242, 148, 52, 0.28),
-      0 6px 16px rgba(0, 0, 0, 0.85);
+    transform: translate(-50%, -50%) scale(1);
   }
   50% {
-    box-shadow:
-      0 0 0 2px rgba(14, 10, 18, 0.88),
-      0 0 26px rgba(255, 212, 118, 0.92),
-      0 0 46px rgba(242, 158, 58, 0.45),
-      0 6px 18px rgba(0, 0, 0, 0.85);
+    transform: translate(-50%, -50%) scale(1.06);
   }
 }
