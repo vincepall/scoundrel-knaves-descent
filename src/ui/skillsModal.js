@@ -222,91 +222,81 @@ export function buildKnaveSkillTreeHtml({
   };
   const branchBgSrc = BRANCH_BG_ART[activeBranch.id] || BRANCH_BG_ART.iron;
 
-  // 3D Interlocking Forged Iron Chains between skill tiers (cold iron when locked, ember-forged glow when unlocked)
-  const buildChainLinks = (p0, p1, p2, lit, uid) => {
-    const steps = 8;
-    const links = [];
-    for (let i = 0; i < steps; i++) {
-      const t = (i + 0.5) / steps;
-      const mt = 1 - t;
-      const x = mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0];
-      const y = mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1];
-      const dx = 2 * mt * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
-      const dy = 2 * mt * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
-      const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-      const isFlat = i % 2 === 0;
-      const grad = lit ? `url(#st-ch-lit-${uid})` : `url(#st-ch-dim-${uid})`;
-      if (isFlat) {
-        // Broad open oval link with forged-iron shadow, metallic body, and specular top gleam
-        links.push(`
-          <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${angle.toFixed(1)})">
-            <rect x="-7.2" y="-4.1" width="14.4" height="8.2" rx="4.1" fill="none" stroke="#08060a" stroke-width="3.4" />
-            <rect x="-7.2" y="-4.1" width="14.4" height="8.2" rx="4.1" fill="none" stroke="${grad}" stroke-width="2.1" />
-            <path d="M -4.6 -3.8 L 4.6 -3.8" stroke="${lit ? '#fff1c2' : '#c8cdd6'}" stroke-opacity="${lit ? '0.88' : '0.42'}" stroke-width="0.9" stroke-linecap="round" />
-          </g>
-        `);
-      } else {
-        // Edge-on interlocking link bridging the two neighboring broad links in 3D
-        links.push(`
-          <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${angle.toFixed(1)})">
-            <rect x="-6.4" y="-1.9" width="12.8" height="3.8" rx="1.9" fill="#08060a" />
-            <rect x="-5.8" y="-1.3" width="11.6" height="2.6" rx="1.3" fill="${grad}" />
-            <path d="M -3.8 -0.6 L 3.8 -0.6" stroke="${lit ? '#fff5d6' : '#d5dbe4'}" stroke-opacity="${lit ? '0.92' : '0.46'}" stroke-width="0.85" stroke-linecap="round" />
-          </g>
-        `);
-      }
-    }
-    return links.join('');
-  };
-
-  const renderChainLinks = (mode, leftLit, rightLit, uid) => {
+  // Option 2: Glowing Arcane Constellation Streams & Smoke between skill tiers
+  const renderArcaneStreams = (mode, leftLit, rightLit, uid) => {
     const isSplit = mode === 'split';
-    const leftPts = isSplit
-      ? [[124, 2], [96, 10], [66, 36]]
-      : [[66, 2], [96, 26], [124, 36]];
-    const rightPts = isSplit
-      ? [[136, 2], [164, 10], [194, 36]]
-      : [[194, 2], [164, 26], [136, 36]];
+    const leftD = isSplit ? 'M 124 2 Q 94 14 66 36' : 'M 66 2 Q 94 24 124 36';
+    const rightD = isSplit ? 'M 136 2 Q 166 14 194 36' : 'M 194 2 Q 166 24 136 36';
+    const leftSparks = isSplit
+      ? [[108, 10, 1.8], [90, 18, 2.3], [75, 29, 1.6]]
+      : [[78, 11, 1.7], [95, 20, 2.3], [112, 30, 1.6]];
+    const rightSparks = isSplit
+      ? [[152, 10, 1.8], [170, 18, 2.3], [185, 29, 1.6]]
+      : [[182, 11, 1.7], [165, 20, 2.3], [148, 30, 1.6]];
+
+    const streamColor =
+      activeBranch.id === 'vials'
+        ? '#52e0a8'
+        : activeBranch.id === 'guile'
+        ? '#d8a8ff'
+        : '#ff8a4c';
+    const coreColor =
+      activeBranch.id === 'vials'
+        ? '#d8fff0'
+        : activeBranch.id === 'guile'
+        ? '#f6e8ff'
+        : '#fff0c8';
+
+    const renderStrand = (d, sparks, lit) => {
+      if (!lit) {
+        return `
+          <g class="st-stream-strand is-dim">
+            <path d="${d}" fill="none" stroke="rgba(180,190,205,0.16)" stroke-width="7" stroke-linecap="round" filter="url(#st-smk-${uid})" />
+            <path d="${d}" fill="none" stroke="rgba(210,218,230,0.28)" stroke-width="1.4" stroke-dasharray="3 5" stroke-linecap="round" />
+          </g>
+        `;
+      }
+      const dots = sparks
+        .map(
+          ([cx, cy, r]) =>
+            `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${coreColor}" opacity="0.92" filter="url(#st-glw-${uid})" />`
+        )
+        .join('');
+      return `
+        <g class="st-stream-strand is-lit">
+          <path d="${d}" fill="none" stroke="${streamColor}" stroke-opacity="0.34" stroke-width="9" stroke-linecap="round" filter="url(#st-smk-${uid})" />
+          <path d="${d}" fill="none" stroke="${streamColor}" stroke-opacity="0.82" stroke-width="2.6" stroke-linecap="round" filter="url(#st-glw-${uid})" />
+          <path d="${d}" fill="none" stroke="${coreColor}" stroke-opacity="0.95" stroke-width="1.15" stroke-linecap="round" />
+          ${dots}
+        </g>
+      `;
+    };
+
     return `
-      <svg class="st-chain-svg" viewBox="0 0 260 38" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <svg class="st-stream-svg" viewBox="0 0 260 38" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
-          <linearGradient id="st-ch-lit-${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#ffe09e" />
-            <stop offset="48%" stop-color="#d98c36" />
-            <stop offset="100%" stop-color="#6b3412" />
-          </linearGradient>
-          <linearGradient id="st-ch-dim-${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#8b929e" />
-            <stop offset="50%" stop-color="#4e535e" />
-            <stop offset="100%" stop-color="#23252c" />
-          </linearGradient>
-          <filter id="st-ch-shd-${uid}" x="-20%" y="-30%" width="140%" height="180%">
-            <feDropShadow dx="0" dy="3" stdDeviation="2.1" flood-color="#040207" flood-opacity="0.92" />
+          <filter id="st-smk-${uid}" x="-30%" y="-40%" width="160%" height="180%">
+            <feGaussianBlur stdDeviation="3.4" />
           </filter>
-          <filter id="st-ch-glow-${uid}" x="-25%" y="-35%" width="150%" height="190%">
-            <feDropShadow dx="0" dy="2.5" stdDeviation="2.4" flood-color="#e59a38" flood-opacity="0.6" />
+          <filter id="st-glw-${uid}" x="-30%" y="-40%" width="160%" height="180%">
+            <feGaussianBlur stdDeviation="1.6" result="b" />
+            <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
           </filter>
         </defs>
-        <g class="st-chain-strand ${leftLit ? 'is-lit' : 'is-dim'}" filter="url(#st-ch-${leftLit ? 'glow' : 'shd'}-${uid})">
-          ${buildChainLinks(leftPts[0], leftPts[1], leftPts[2], leftLit, uid)}
-        </g>
-        <g class="st-chain-strand ${rightLit ? 'is-lit' : 'is-dim'}" filter="url(#st-ch-${rightLit ? 'glow' : 'shd'}-${uid})">
-          ${buildChainLinks(rightPts[0], rightPts[1], rightPts[2], rightLit, uid)}
-        </g>
+        ${renderStrand(leftD, leftSparks, leftLit)}
+        ${renderStrand(rightD, rightSparks, rightLit)}
       </svg>
     `;
   };
 
   const diamondTreeHtml = `
-    <div class="st-diamond-tree st-diamond-hero is-branch-${esc(activeBranch.id)}" style="--branch-accent:${activeBranch.accent};">
-      <img class="st-tree-bg-img" src="${esc(branchBgSrc)}" alt="" aria-hidden="true" />
-      <div class="st-tree-bg-veil" aria-hidden="true"></div>
+    <div class="st-diamond-tree st-diamond-hero" style="--branch-accent:${activeBranch.accent};">
       <div class="st-diamond-row is-single">
         ${renderNode(t1)}
       </div>
       ${popT1}
 
-      ${renderChainLinks('split', t1Lit, t1Lit, 's1')}
+      ${renderArcaneStreams('split', t1Lit, t1Lit, 's1')}
 
       <div class="st-diamond-row is-split">
         ${renderNode(t2Left)}
@@ -314,14 +304,14 @@ export function buildKnaveSkillTreeHtml({
       </div>
       ${popT2}
 
-      ${renderChainLinks('converge', t2LeftLit, t2RightLit, 'c2')}
+      ${renderArcaneStreams('converge', t2LeftLit, t2RightLit, 'c2')}
 
       <div class="st-diamond-row is-single">
         ${renderNode(t3)}
       </div>
       ${popT3}
 
-      ${renderChainLinks('split', t3Lit, t3Lit, 's3')}
+      ${renderArcaneStreams('split', t3Lit, t3Lit, 's3')}
 
       <div class="st-diamond-row is-split">
         ${renderNode(t4Left)}
@@ -382,7 +372,9 @@ export function buildKnaveSkillTreeHtml({
       ${vaultLockBannerHtml}
       ${loadoutHtml}
       ${roadmapHtml}
-      <div class="st-canvas st-canvas-hero">
+      <div class="st-canvas st-canvas-hero is-branch-${esc(activeBranch.id)}" style="--branch-accent:${activeBranch.accent};">
+        <img class="st-tree-bg-img" src="${esc(branchBgSrc)}" alt="" aria-hidden="true" />
+        <div class="st-tree-bg-veil" aria-hidden="true"></div>
         <div class="st-branch-tabs" role="tablist" aria-label="Skill Tree Classes">
           ${branchTabsHtml}
         </div>
