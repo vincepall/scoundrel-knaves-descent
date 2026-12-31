@@ -152,6 +152,9 @@ export function buildKnaveSkillTreeHtml({
       : canBuy
       ? 'is-unlockable'
       : 'is-locked';
+    const glintSlotIdx =
+      (sk.tier - 1) * 2 + (sk.slot === 'right' ? 1 : 0);
+    const glintDelay = (glintSlotIdx * 1.15).toFixed(2);
     return `
       <button
         type="button"
@@ -172,9 +175,13 @@ export function buildKnaveSkillTreeHtml({
               : iconSvg(sk.icon || 'sparkle', 'st-node-ico')
           }
           ${
+            isUnlocked
+              ? `<span class="st-orb-glint" style="--glint-delay:${glintDelay}s;" aria-hidden="true"></span>`
+              : ''
+          }
+          ${
             isEquipped
-              ? `<span class="st-orb-glint" aria-hidden="true"></span>
-                 <span class="st-orb-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`
+              ? `<span class="st-orb-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`
               : ''
           }
           ${
