@@ -2599,7 +2599,7 @@ export function renderDungeonEntryModal({
   const baseRuleText = profile.puristMode
     ? 'Purist Mode: Classic 44-card deck · 20 HP · Unarmed · No Skills or Shrines'
     : dungeon.isEndless
-    ? getEndlessDifficulty(endlessDifficulty).rule
+    ? `${getEndlessDifficulty(endlessDifficulty).rule} · Campaign Relics suppressed`
     : dungeon.difficultyRule || 'Classic 44-card deck · 20 HP';
   const ruleText = diffReward.label ? `${baseRuleText} · ${diffReward.label}` : baseRuleText;
 

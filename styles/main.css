@@ -11767,6 +11767,28 @@ body.graphics-mode[data-bg="starry-night"]::after {
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.98);
 }
 
+@media (max-width: 375px) {
+  .st-canvas.st-canvas-hero .st-branch-tabs {
+    width: 84px;
+    left: 5px;
+    gap: 4px;
+  }
+
+  .st-canvas.st-canvas-hero .st-branch-tab {
+    padding: 5px 5px;
+    font-size: 9px;
+  }
+
+  .st-canvas.st-canvas-hero .st-branch-tab-cnt {
+    display: none;
+  }
+
+  .st-wrap .st-diamond-node .st-node-orb {
+    width: 108px;
+    height: 108px;
+  }
+}
+
 @media (min-width: 680px) {
   .st-wrap .st-diamond-node .st-node-orb {
     width: 138px;

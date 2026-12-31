@@ -629,12 +629,16 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       ? dailyMod.overrideBossPower
       : baseBossVal + (dailyMod?.bossPowerBonus || 0) + (sealMods.bossPowerBonus || 0);
   const enabledWeaponStyles = normalizeEnabledWeaponStyles(options.enabledWeaponStyles);
-  const dailyFaceBonus = (dailyMod?.faceCardBonus || 0) + (sealMods.faceCardBonus || 0);
+  const sealFaceBonus = sealMods.faceCardBonus || 0;
   const sealAllMonsterBonus = sealMods.allMonsterBonus || 0;
+  const dailyFaceBonus = (dailyMod?.faceCardBonus || 0) + sealFaceBonus;
   let deck = createStandardDeck(runBoss, rng, runBiome, bossValue, 1, '', dailyFaceBonus);
   deck.forEach((c, idx) => {
     if (c && c.type === 'monster' && !c.isBoss && sealAllMonsterBonus > 0) {
-      c.value += sealAllMonsterBonus;
+      // Prevent Seal allMonsterBonus (+1) from pushing face cards (J/Q/K) past +2 total Seal bonus
+      const isFace = c.rank === 'J' || c.rank === 'Q' || c.rank === 'K';
+      const extra = isFace ? Math.max(0, Math.min(2, sealFaceBonus + sealAllMonsterBonus) - sealFaceBonus) : sealAllMonsterBonus;
+      c.value += extra;
     }
     if (c && c.type === 'weapon') {
       const pick = pickStyledWeaponForRank(c.value, enabledWeaponStyles, (c.artVariant || 0) + idx);
@@ -1162,7 +1166,7 @@ export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
     const rawDmg = Math.max(0, effPower + overflowPen - weaponAtk);
     return rawDmg > 0 ? Math.max(0, rawDmg - bulwarkBlock) : 0;
   }
-  const brawlerBlock = hasSkill(state, 'iron-knuckles') ? (multi ? 3 : 4) : state.archetypeId === 'brawler' ? 3 : 0;
+  const brawlerBlock = hasSkill(state, 'iron-knuckles') ? (multi ? 2 : 3) : state.archetypeId === 'brawler' ? 3 : 0;
   const boonBlock = hasBoon(state, 'boon-iron-knuckles') ? 2 : 0;
   const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock + bulwarkBlock);
   const sleightPen = hasSkill(state, 'sleight-of-hand') && (state.barehandedThisRoom || 0) === 0 ? 1 : 0;
@@ -1225,7 +1229,7 @@ export function resolveCard(state, cardId, options = {}) {
     if (hasSkill(next, 'iron-knuckles')) {
       next.discard.push(card);
       const prevHp = next.hp;
-      const shatterHeal = multi ? 1 : 2;
+      const shatterHeal = 1;
       next.hp = Math.min(next.maxHp, next.hp + shatterHeal);
       deltaHp = next.hp - prevHp;
       const wepLabel = getCardFlavorName(card);
@@ -1337,7 +1341,7 @@ export function resolveCard(state, cardId, options = {}) {
           );
       const fizzled = hasSkill(next, 'loaded-dice') && skillRoll(next, card.id, 'pot') < 0.25;
       if (fizzled) {
-        healAmount = Math.max(1, Math.floor(healAmount / 2));
+        healAmount = Math.max(1, healAmount - 2);
       }
       const prevHp = next.hp;
       const rawNextHp = next.hp + healAmount;
@@ -1488,7 +1492,7 @@ export function resolveCard(state, cardId, options = {}) {
     let shadowDodgeTriggered = false;
     let critTriggered = false;
     const multi = isMulticlassState(next);
-    const baseCritChance = hasSkill(next, 'loaded-dice') ? (multi ? 0.15 : 0.2) : 0;
+    const baseCritChance = hasSkill(next, 'loaded-dice') ? (multi ? 0.18 : 0.25) : 0;
     const bossCritBonus = card.isBoss && hasSkill(next, 'shadow-gambit') && !multi ? 0.2 : 0;
     const critChance = Math.min(0.65, baseCritChance + bossCritBonus);
     const overflowPen = hasSkill(next, 'overflow-elixir') && effPower >= 12 ? 1 : 0;
@@ -1533,7 +1537,7 @@ export function resolveCard(state, cardId, options = {}) {
         }
       }
     } else {
-      const brawlerBlock = hasSkill(next, 'iron-knuckles') ? (multi ? 3 : 4) : next.archetypeId === 'brawler' ? 3 : 0;
+      const brawlerBlock = hasSkill(next, 'iron-knuckles') ? (multi ? 2 : 3) : next.archetypeId === 'brawler' ? 3 : 0;
       const boonBlock = hasBoon(next, 'boon-iron-knuckles') ? 2 : 0;
       const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock + bulwarkBlock);
       const sleightPen = hasSkill(next, 'sleight-of-hand') && (next.barehandedThisRoom || 0) === 0 ? 1 : 0;

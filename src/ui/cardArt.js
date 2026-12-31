@@ -140,6 +140,14 @@ export const MYTHIC_MONSTER_POOL = [
   { name: 'Leviathan Prime', file: 'monster-mythic-n2.webp' },
   { name: 'Crownless Seraph', file: 'monster-mythic-n3.webp' },
   { name: 'Eclipse Harbinger', file: 'ch2-m5.webp' },
+  { name: 'Void-Eyed Leviathan', file: 'rift-m0.webp' },
+  { name: 'Chrono-Shifter Lich', file: 'rift-m1.webp' },
+  { name: 'Astral Chimera', file: 'rift-m2.webp' },
+  { name: 'Rift-Forged Juggernaut', file: 'rift-m3.webp' },
+  { name: 'Sovereign Card-Wraith', file: 'rift-m4.webp' },
+  { name: 'Star-Devourer Wyrm', file: 'rift-m5.webp' },
+  { name: 'Abyssal Mirror-King', file: 'rift-m6.webp' },
+  { name: 'Cinder-Crown Behemoth', file: 'rift-m7.webp' },
 ];
 
 // Exact pool sizes exported for zero-duplicate deck shuffling in engine.js

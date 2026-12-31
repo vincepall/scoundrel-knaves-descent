@@ -425,7 +425,7 @@ export function buildKnaveSkillTreeHtml({
       (has('ambush-blade') ? -1 : 0);
 
     const netBareDmg =
-      (has('iron-knuckles') ? (multi ? -3 : -4) : 0) +
+      (has('iron-knuckles') ? (multi ? -2 : -3) : 0) +
       (has('tempered-steel') ? 2 : 0);
 
     const netFleeCost =

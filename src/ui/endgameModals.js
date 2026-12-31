@@ -268,6 +268,7 @@ export function renderContractsModal({
   const completed = new Set(profile.completedContracts || []);
   const tiers = [
     { id: 'all', label: 'All' },
+    { id: 'weapons', label: 'Weapons' },
     { id: 'novice', label: 'Nov' },
     { id: 'adventurer', label: 'Adv' },
     { id: 'veteran', label: 'Vet' },
@@ -275,8 +276,13 @@ export function renderContractsModal({
     { id: 'rift', label: 'Rift' },
   ];
 
-  const tierFiltered =
-    activeTier === 'all' ? MASTERY_CONTRACTS : MASTERY_CONTRACTS.filter((c) => c.tier === activeTier);
+  const filterByTier = (list, tierId) => {
+    if (tierId === 'all') return list;
+    if (tierId === 'weapons') return list.filter((c) => c.id.startsWith('c-style-'));
+    return list.filter((c) => c.tier === tierId && !c.id.startsWith('c-style-'));
+  };
+
+  const tierFiltered = filterByTier(MASTERY_CONTRACTS, activeTier);
   const doneInTier = tierFiltered.filter((c) => completed.has(c.id)).length;
   const todoInTier = tierFiltered.length - doneInTier;
 
@@ -293,7 +299,7 @@ export function renderContractsModal({
 
   const tabsHtml = tiers
     .map((t) => {
-      const bucket = t.id === 'all' ? MASTERY_CONTRACTS : MASTERY_CONTRACTS.filter((c) => c.tier === t.id);
+      const bucket = filterByTier(MASTERY_CONTRACTS, t.id);
       const done = bucket.filter((c) => completed.has(c.id)).length;
       return `<button type="button" class="codex-filter-pill ${t.id === activeTier ? 'active' : ''}" data-contract-tier="${t.id}"><span>${t.label}</span> <span class="codex-pill-count">${done}/${bucket.length}</span></button>`;
     })

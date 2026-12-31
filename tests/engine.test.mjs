@@ -667,14 +667,14 @@ test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree wor
   const heavyWorn = { card: { value: 6 }, slain: [{ value: 10 }] };
   assert.equal(getWeaponMaxTarget(heavyWorn, 'scoundrel', skRun), 8);
 
-  // Pure Iron Knuckles disables weapon equipping (shatters for +2 HP) & blocks 3 barehanded
+  // Pure Iron Knuckles disables weapon equipping (shatters for +1 HP) & blocks 3 barehanded
   const bRun = createNewRun('whispering-crypt', 'BRAWL1', { activeSkills: ['iron-knuckles'] });
   assert.equal(bRun.weapon, null);
   bRun.hp = 18;
   bRun.room = [{ id: 'w7', suit: 'diamonds', value: 7, rank: '7', type: 'weapon' }, null, null, null];
   const shattered = resolveCard(bRun, 'w7');
   assert.equal(shattered.state.weapon, null);
-  assert.equal(shattered.state.hp, 20);
+  assert.equal(shattered.state.hp, 19);
 
   // Multiclass Iron Knuckles + Bitter Tonic: diamond shatter drops to +1 HP & barehanded block caps at -3
   const multiBrawl = createNewRun('whispering-crypt', 'MBRAWL1', {
