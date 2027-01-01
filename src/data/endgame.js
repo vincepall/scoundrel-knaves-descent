@@ -305,8 +305,8 @@ export const MASTERY_CONTRACTS = [
   { id: 'c-no-waste', tier: 'novice', name: 'Alchemical Restraint', desc: 'Win a dungeon without ever wasting a second potion.' },
   { id: 'c-bare-debut', tier: 'novice', name: 'Bare-Knuckle Debut', desc: 'Slay 5 monsters barehanded in a single winning run.', reward: 'Druid Wilds HUD' },
   { id: 'c-crypt-healthy', tier: 'novice', name: 'Crypt Walker', desc: 'Clear Whispering Crypt with at least 18 HP remaining.', reward: 'Moonlit Courtyard Table' },
-  { id: 'c-armory-15', tier: 'novice', name: 'Armory Collector', desc: 'Discover 15 different Weapons in the Vault Codex.' },
-  { id: 'c-codex-25', tier: 'novice', name: 'Sharp Eye', desc: 'Discover 25 entries in the Vault Codex.' },
+  { id: 'c-armory-15', tier: 'novice', name: 'Armory Collector', desc: 'Discover 15 different Weapons in the Compendium.' },
+  { id: 'c-codex-25', tier: 'novice', name: 'Sharp Eye', desc: 'Discover 25 entries in the Compendium.' },
   { id: 'c-first-mastery', tier: 'novice', name: 'Gilded Initiate', desc: 'Earn a Gilded Mastery border on any monster in the Bestiary.' },
 
   // Adventurer (12)
@@ -321,7 +321,7 @@ export const MASTERY_CONTRACTS = [
   { id: 'c-two-masks', tier: 'adventurer', name: 'Multiclass Knave', desc: 'Win a dungeon with skills from 2 different branches equipped.', reward: 'Sunscorched Sandstone Table' },
   { id: 'c-potion-hoarder', tier: 'adventurer', name: 'Potion Hoarder', desc: 'Win an Adventurer (or higher) dungeon healing 15 HP or less from Potions.' },
   { id: 'c-high-roller', tier: 'adventurer', name: 'High Roller', desc: 'Score 2,500+ points in any Campaign dungeon.' },
-  { id: 'c-codex-75', tier: 'adventurer', name: 'Bestiary Scholar', desc: 'Discover 75 entries in the Vault Codex.' },
+  { id: 'c-codex-75', tier: 'adventurer', name: 'Bestiary Scholar', desc: 'Discover 75 entries in the Compendium.' },
 
   // Veteran (13)
   { id: 'c-boss-trio', tier: 'veteran', name: 'Boss Slayer', desc: 'Defeat 3 different Dungeon Bosses.' },
@@ -349,7 +349,7 @@ export const MASTERY_CONTRACTS = [
   { id: 'c-all-masks', tier: 'master', name: 'Master of Paths', desc: 'Unlock at least 6 skills across the Fighter, Healer, and Rogue branches.' },
   { id: 'c-master-gambler', tier: 'master', name: 'High Stakes', desc: 'Win a Master or Legend dungeon with Loaded Dice or High Roller equipped.' },
   { id: 'c-flawless-finale', tier: 'master', name: 'Unbroken Sovereign', desc: 'Win any Master or Legend dungeon with 12+ HP remaining.' },
-  { id: 'c-codex-125', tier: 'master', name: 'Curator of Legends', desc: 'Discover 125 entries in the Vault Codex.' },
+  { id: 'c-codex-125', tier: 'master', name: 'Curator of Legends', desc: 'Discover 125 entries in the Compendium.' },
 
   // Rift & Daily (11)
   { id: 'c-daily-1', tier: 'rift', name: 'First Daily', desc: 'Complete your first Universal Daily Deal.' },

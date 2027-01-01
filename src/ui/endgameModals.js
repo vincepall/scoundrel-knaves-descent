@@ -6,9 +6,11 @@ import { getPatronRank } from '../data/boons.js';
 import { SKILLS, getSkillById, getLevelProgress } from '../data/skills.js';
 import { WEAPON_STYLES } from '../data/weaponStyles.js';
 import {
+  SOVEREIGN_SEALS,
   isSovereignSealsUnlocked,
   getHighestClearedSeal,
   getSovereignSealByLevel,
+  getSealTrialClearedIds,
   getWeaponStyleTierInfo,
 } from '../data/sovereignSeals.js';
 import {
@@ -266,9 +268,11 @@ export function renderContractsModal({
   onSwitchStatus,
 }) {
   const completed = new Set(profile.completedContracts || []);
+  const sealsUnlocked = isSovereignSealsUnlocked(profile);
   const tiers = [
     { id: 'all', label: 'All' },
     { id: 'weapons', label: 'Weapons' },
+    ...(sealsUnlocked ? [{ id: 'seals', label: 'Seals' }] : []),
     { id: 'novice', label: 'Nov' },
     { id: 'adventurer', label: 'Adv' },
     { id: 'veteran', label: 'Vet' },
@@ -279,7 +283,8 @@ export function renderContractsModal({
   const filterByTier = (list, tierId) => {
     if (tierId === 'all') return list;
     if (tierId === 'weapons') return list.filter((c) => c.id.startsWith('c-style-'));
-    return list.filter((c) => c.tier === tierId && !c.id.startsWith('c-style-'));
+    if (tierId === 'seals') return list.filter((c) => c.id.startsWith('c-seal-'));
+    return list.filter((c) => c.tier === tierId && !c.id.startsWith('c-style-') && !c.id.startsWith('c-seal-'));
   };
 
   const tierFiltered = filterByTier(MASTERY_CONTRACTS, activeTier);
@@ -311,37 +316,95 @@ export function renderContractsModal({
     return true;
   });
 
-  const rowsHtml =
-    filtered.length > 0
-      ? filtered
-          .map((c) => {
-            const done = completed.has(c.id);
-            return `
-              <div class="contract-row ${done ? 'is-done' : ''}">
-                <div class="contract-ico">${iconSvg(done ? 'check' : 'crown', 'inline-ico')}</div>
-                <div class="contract-body">
-                  <div class="contract-head">
-                    <strong>${esc(c.name)}</strong>
-                    <span class="contract-tier-tag">${esc(c.tier)}</span>
-                  </div>
-                  <p>${esc(c.desc)}</p>
-                  ${
-                    c.reward
-                      ? `<div class="contract-reward-tag">${iconSvg(done ? 'check' : 'gift', 'inline-ico')} ${
-                          done ? 'Unlocked: ' : 'Unlocks: '
-                        }${esc(c.reward)}</div>`
-                      : ''
-                  }
-                </div>
-              </div>
-            `;
-          })
-          .join('')
-      : `<div class="endless-empty-note" style="text-align:center; padding:18px 8px;">${
-          statusFilter === 'completed'
-            ? 'No completed contracts in this tier yet.'
-            : 'All contracts in this tier are complete!'
-        }</div>`;
+  const renderContractRow = (c) => {
+    const done = completed.has(c.id);
+    return `
+      <div class="contract-row ${done ? 'is-done' : ''}">
+        <div class="contract-ico">${iconSvg(done ? 'check' : 'crown', 'inline-ico')}</div>
+        <div class="contract-body">
+          <div class="contract-head">
+            <strong>${esc(c.name)}</strong>
+            <span class="contract-tier-tag">${esc(c.tier)}</span>
+          </div>
+          <p>${esc(c.desc)}</p>
+          ${
+            c.reward
+              ? `<div class="contract-reward-tag">${iconSvg(done ? 'check' : 'gift', 'inline-ico')} ${
+                  done ? 'Unlocked: ' : 'Unlocks: '
+                }${esc(c.reward)}</div>`
+              : ''
+          }
+        </div>
+      </div>
+    `;
+  };
+
+  let rowsHtml = '';
+  if (activeTier === 'seals' && sealsUnlocked) {
+    const highestSeal = getHighestClearedSeal(profile);
+    const sealCardsHtml = SOVEREIGN_SEALS.map((s) => {
+      const clearedIds = getSealTrialClearedIds(profile, s.level);
+      const isDone = highestSeal >= s.level || clearedIds.length >= s.trialDungeons.length;
+      const isLocked = s.level > highestSeal + 1;
+      const trialsHtml = s.trialDungeons
+        .map((did) => {
+          const d = getDungeonById(did);
+          const done = isDone || clearedIds.includes(did);
+          return `<span class="seal-trial-pill ${done ? 'is-done' : ''}">${done ? '✓ ' : ''}${esc(d?.name || did)}</span>`;
+        })
+        .join('');
+      return `
+        <div class="contract-row ${isDone ? 'is-done' : ''}" style="${isLocked ? 'opacity:0.55;' : ''}">
+          <div class="contract-ico">${iconSvg(isDone ? 'check' : 'crown', 'inline-ico')}</div>
+          <div class="contract-body">
+            <div class="contract-head">
+              <strong>Seal ${esc(s.roman)} · ${esc(s.name)}</strong>
+              <span class="contract-tier-tag">${isDone ? 'CLEARED' : isLocked ? 'LOCKED' : `${clearedIds.length}/3`}</span>
+            </div>
+            <p>${esc(s.rule)}</p>
+            <div class="seal-trial-row" style="margin-top:4px;">${trialsHtml}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    const sealContractsHtml = filtered.length > 0
+      ? `<div class="contracts-group-head">Sovereign Seal Titles</div>${filtered.map(renderContractRow).join('')}`
+      : '';
+    rowsHtml = `${sealContractsHtml}<div class="contracts-group-head">Trial of Three Progress (${highestSeal}/10 Seals)</div>${sealCardsHtml}`;
+  } else if (activeTier === 'weapons' && filtered.length > 0) {
+    const stylePrefixMap = [
+      { prefix: 'c-style-1h-', label: '1H Melee (Swords, Maces & Axes)' },
+      { prefix: 'c-style-2h-', label: '2H Melee (Greatswords & Halberds)' },
+      { prefix: 'c-style-daggers-', label: 'Daggers & Twin Blades' },
+      { prefix: 'c-style-bows-', label: 'Bows & Longbows' },
+      { prefix: 'c-style-crossbows-', label: 'Crossbows & Arbalests' },
+      { prefix: 'c-style-magic-', label: 'Magic (Staves, Wands & Grimoires)' },
+      { prefix: 'c-style-artificer-', label: 'Artificer (Flintlocks & Clockwork)' },
+    ];
+    rowsHtml = stylePrefixMap
+      .map((grp) => {
+        const items = filtered.filter((c) => c.id.startsWith(grp.prefix));
+        if (items.length === 0) return '';
+        const grpDone = items.filter((c) => completed.has(c.id)).length;
+        return `
+          <div class="contracts-group-head">
+            <span>${esc(grp.label)}</span>
+            <span class="contracts-group-cnt">${grpDone}/${items.length}</span>
+          </div>
+          ${items.map(renderContractRow).join('')}
+        `;
+      })
+      .join('');
+  } else {
+    rowsHtml =
+      filtered.length > 0
+        ? filtered.map(renderContractRow).join('')
+        : `<div class="endless-empty-note" style="text-align:center; padding:18px 8px;">${
+            statusFilter === 'completed'
+              ? 'No completed contracts in this tier yet.'
+              : 'All contracts in this tier are complete!'
+          }</div>`;
+  }
 
   bodyEl.innerHTML = `
     <div class="codex-summary">

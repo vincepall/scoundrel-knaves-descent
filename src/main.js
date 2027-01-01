@@ -39,6 +39,7 @@ import {
   isSovereignSealsUnlocked,
   getHighestClearedSeal,
   getSovereignSealByLevel,
+  getSealTrialClearedIds,
   getEquippedTitle,
   recordSealDungeonClear,
 } from './data/sovereignSeals.js';
@@ -131,7 +132,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v291';
+const APP_VERSION = 'v292';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -507,15 +508,27 @@ function formatEventText(ev, run) {
   const card = ev.card;
   if (!card) return ev.text || 'Choose a card from the encounter.';
   const name = getCardFlavorName(card);
+  const isTabletLandscape =
+    typeof window !== 'undefined' && window.innerWidth >= 1024 && window.innerWidth > window.innerHeight;
   if (ev.type === 'weapon') return `Equipped ${name} (DEF/ATK ${card.value}).`;
   if (ev.type === 'potion') {
+    if (ev.fizzled) return `Loaded Dice fizzled ${name} (+${ev.deltaHp} HP).`;
+    if (ev.text && /salvaged/i.test(ev.text)) return ev.text;
     return ev.deltaHp > 0 ? `Drank ${name} (+${ev.deltaHp} HP).` : `Drank ${name} (Full HP).`;
   }
   if (ev.type === 'potion-wasted') return `${name} wasted — 1 potion per encounter.`;
   if (ev.type === 'combat-weapon') {
     if (ev.croupierPhaseShift) return ev.text;
     if (ev.shadowDodgeTriggered) return `Shadow Gambit! Slipped past a lethal blow from ${name} for 0 damage!`;
+    if (ev.critTriggered) return `Loaded Dice Crit! Vanquished ${name} for 0 damage!`;
     if (ev.gritTriggered) return `Scoundrel’s Grit defied a lethal blow from ${name} — clung to life at 1 HP!`;
+    // Show rich weapon-style combat flavor from the Field Journal!
+    if (ev.text) {
+      if (isTabletLandscape) return ev.text;
+      // Shorten card rank tags slightly for single-line phone bar while preserving weapon flavor
+      const compact = ev.text.replace(/\s*\([^)]*[♠♣♦♥]\)/g, '').replace(/\s*\[[^\]]*Chain[^\]]*\]/g, '');
+      return compact.length <= 86 ? compact : `${compact.slice(0, 83).trimEnd()}…`;
+    }
     const wName = run.weapon ? getCardFlavorName(run.weapon.card) : 'weapon';
     return ev.damage === 0
       ? `Cleanly slew ${name} with ${wName}!`
@@ -524,6 +537,7 @@ function formatEventText(ev, run) {
   if (ev.type === 'combat-bare') {
     if (ev.croupierPhaseShift) return ev.text;
     if (ev.shadowDodgeTriggered) return `Shadow Gambit! Slipped past a lethal blow from ${name} for 0 damage!`;
+    if (ev.critTriggered) return `Loaded Dice Crit! Dropped ${name} barehanded for 0 damage!`;
     if (ev.gritTriggered) return `Scoundrel’s Grit defied a lethal blow from ${name} — clung to life at 1 HP!`;
     return `Fought ${name} barehanded (-${ev.damage} HP).`;
   }
@@ -873,6 +887,20 @@ function renderGameTable() {
             <div class="card-top-name ${rarityNameCls}" title="${esc(cardName)}">
               <span class="card-top-name-inner">${rarityTag}${esc(cardName)}</span>
             </div>
+            ${
+              appState.profile.showDefeatedOnCards
+                ? (() => {
+                    const artFile = artPath ? artPath.split('/').pop() : null;
+                    const entry = card.isBoss
+                      ? CODEX_ENTRIES.find((e) => e.bossId && (e.bossId === card.bossId || e.bossId === run.boss?.id))
+                      : artFile
+                      ? CODEX_ENTRIES.find((e) => !e.bossId && (e.id === artFile || e.img === artFile))
+                      : null;
+                    const kills = entry ? (appState.profile.defeatedMonsters?.[entry.id] || 0) : 0;
+                    return `<span class="card-defeated-badge" title="Defeated ${kills}×">×${kills}</span>`;
+                  })()
+                : ''
+            }
           </div>
 
           <div class="card-dual-actions">
@@ -1079,8 +1107,8 @@ function renderGameTable() {
       }
       const rect = btn.getBoundingClientRect();
       lastTapCoords = {
-        x: e.clientX || rect.left + rect.width / 2,
-        y: e.clientY || rect.top + rect.height / 2,
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
       };
       handleCardTap(btn.dataset.cardId, 'single');
     });
@@ -1095,10 +1123,11 @@ function renderGameTable() {
         return;
       }
       if (btn.disabled) return;
-      const rect = btn.getBoundingClientRect();
+      const cardEl = btn.closest('.play-card') || btn;
+      const rect = cardEl.getBoundingClientRect();
       lastTapCoords = {
-        x: e.clientX || rect.left + rect.width / 2,
-        y: e.clientY || rect.top + rect.height / 2,
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
       };
       handleCardTap(btn.dataset.cardId, btn.dataset.mode);
     });
@@ -1577,7 +1606,15 @@ function executeCard(cardId, options) {
     triggerHaptic(35, appState.profile.hapticsEnabled);
     fx.spawnBurst(x, y, 'potion');
     if (ev.deltaHp > 0) pulseHeal();
-    spawnFloatingCallout(x, y, ev.deltaHp > 0 ? `+${ev.deltaHp} HP` : 'FULL HP', 'heal');
+    if (ev.fizzled) {
+      spawnFloatingCallout(x, y, `FIZZLED · +${ev.deltaHp} HP`, 'wasted');
+      showBuffTriggerBanner('Loaded Dice · Potion Fizzled', `+${ev.deltaHp} HP`, 'warn');
+    } else if (ev.text && /salvaged/i.test(ev.text)) {
+      spawnFloatingCallout(x, y, ev.deltaHp > 0 ? `SALVAGE +${ev.deltaHp} HP` : 'SALVAGED!', 'heal');
+      showBuffTriggerBanner('Panacea Vessel', ev.deltaHp > 0 ? `Salvaged +${ev.deltaHp} HP` : 'Salvaged into Shield', 'heal');
+    } else {
+      spawnFloatingCallout(x, y, ev.deltaHp > 0 ? `+${ev.deltaHp} HP` : 'FULL HP', 'heal');
+    }
   } else if (ev?.type === 'potion-wasted') {
     playSfx('wasted', appState.profile.soundEnabled);
     spawnFloatingCallout(x, y, 'WASTED', 'wasted');
@@ -1620,13 +1657,25 @@ function executeCard(cardId, options) {
       spawnFloatingCallout(x, Math.max(90, y - 48), pLabel, 'chain');
       showToast(ev.text);
     }
+    if (ev.critTriggered) {
+      fx.spawnBurst(x, y, 'weapon');
+      setTimeout(() => {
+        playSfx('unlock', appState.profile.soundEnabled);
+        triggerHaptic(28, appState.profile.hapticsEnabled);
+        spawnFloatingCallout(x, Math.max(90, y - 42), 'LOADED DICE · CRIT!', 'chain');
+        showBuffTriggerBanner('Loaded Dice · Critical Hit!', '0 Damage Taken', 'gold');
+      }, 90);
+    }
+    if (ev.vampHeal > 0 && !ev.critTriggered && !ev.gritTriggered && !ev.shadowDodgeTriggered) {
+      showBuffTriggerBanner('Crimson Alchemist', `Restored +${ev.vampHeal} HP`, 'heal');
+    }
     if (ev.shadowDodgeTriggered) {
       fx.spawnBurst(x, y, 'boss');
       setTimeout(() => {
         playSfx('unlock', appState.profile.soundEnabled);
         triggerHaptic([30, 40, 60], appState.profile.hapticsEnabled);
         spawnFloatingCallout(x, Math.max(90, y - 40), 'SHADOW GAMBIT · DODGED!', 'chain');
-        showToast('Shadow Gambit slipped past a lethal blow for 0 damage!');
+        showBuffTriggerBanner('Shadow Gambit · Lethal Hit Dodged!', '0 Damage Taken', 'gold');
       }, 100);
     }
     if (ev.gritTriggered) {
@@ -1635,7 +1684,7 @@ function executeCard(cardId, options) {
         playSfx('unlock', appState.profile.soundEnabled);
         triggerHaptic([35, 50, 70], appState.profile.hapticsEnabled);
         spawnFloatingCallout(x, Math.max(90, y - 40), 'SCOUNDREL’S GRIT · 1 HP!', 'chain');
-        showToast('Scoundrel’s Grit defied a lethal blow — survived at 1 HP!');
+        showBuffTriggerBanner('Scoundrel’s Grit · Defied Death!', 'Clung to life at 1 HP', 'gold');
       }, 110);
     }
     if (ev.chainBonus > 0 && ev.weaponChain >= 2) {
@@ -1661,18 +1710,27 @@ function executeCard(cardId, options) {
       ev.shadowDodgeTriggered ? 'SHADOW GAMBIT · DODGED!' : `-${ev.damage} HP${ptsTag}`,
       ev.shadowDodgeTriggered ? 'chain' : 'dmg'
     );
+    if (ev.critTriggered) {
+      playSfx('unlock', appState.profile.soundEnabled);
+      triggerHaptic(28, appState.profile.hapticsEnabled);
+      spawnFloatingCallout(x, Math.max(90, y - 42), 'LOADED DICE · CRIT!', 'chain');
+      showBuffTriggerBanner('Loaded Dice · Critical Hit!', '0 Damage Taken', 'gold');
+    }
     if (ev.shadowDodgeTriggered) {
       playSfx('unlock', appState.profile.soundEnabled);
       triggerHaptic([30, 40, 60], appState.profile.hapticsEnabled);
-      showToast('Shadow Gambit slipped past a lethal blow for 0 damage!');
+      showBuffTriggerBanner('Shadow Gambit · Lethal Hit Dodged!', '0 Damage Taken', 'gold');
     }
     if (ev.gritTriggered) {
       setTimeout(() => {
         playSfx('unlock', appState.profile.soundEnabled);
         triggerHaptic([35, 50, 70], appState.profile.hapticsEnabled);
         spawnFloatingCallout(x, Math.max(90, y - 40), 'SCOUNDREL’S GRIT · 1 HP!', 'chain');
-        showToast('Scoundrel’s Grit defied a lethal blow — survived at 1 HP!');
+        showBuffTriggerBanner('Scoundrel’s Grit · Defied Death!', 'Clung to life at 1 HP', 'gold');
       }, 110);
+    }
+    if (ev.vampHeal > 0 && !ev.critTriggered && !ev.gritTriggered && !ev.shadowDodgeTriggered) {
+      showBuffTriggerBanner('Crimson Alchemist', `Restored +${ev.vampHeal} HP`, 'heal');
     }
   }
 
@@ -1697,6 +1755,7 @@ function executeCard(cardId, options) {
   const bossSlainNow =
     (ev?.type === 'combat-weapon' || ev?.type === 'combat-bare') &&
     ev.isBoss &&
+    !ev.croupierPhaseShift &&
     result.state.hp > 0;
 
   if (bossSlainNow && appState.profile.bossCinematicsEnabled !== false) {
@@ -1723,6 +1782,28 @@ function executeCard(cardId, options) {
   }
 }
 
+let buffBannerEl = null;
+let buffBannerTimer = null;
+function showBuffTriggerBanner(title, detail, tone = 'gold') {
+  if (typeof document === 'undefined' || !title) return;
+  if (!buffBannerEl) {
+    buffBannerEl = document.createElement('div');
+    buffBannerEl.className = 'buff-trigger-banner';
+    buffBannerEl.setAttribute('role', 'status');
+    document.body.appendChild(buffBannerEl);
+  }
+  buffBannerEl.className = `buff-trigger-banner tone-${tone}`;
+  buffBannerEl.innerHTML = `<span class="btb-title">✦ ${esc(title)}</span>${
+    detail ? `<span class="btb-detail">${esc(detail)}</span>` : ''
+  }`;
+  void buffBannerEl.offsetWidth;
+  buffBannerEl.classList.add('is-visible');
+  clearTimeout(buffBannerTimer);
+  buffBannerTimer = setTimeout(() => {
+    buffBannerEl?.classList.remove('is-visible');
+  }, 2100);
+}
+
 let codexToastEl = null;
 let codexToastTimer = null;
 function showCodexDiscoveryToast(entryName) {
@@ -1733,7 +1814,7 @@ function showCodexDiscoveryToast(entryName) {
     codexToastEl.setAttribute('role', 'status');
     document.body.appendChild(codexToastEl);
   }
-  codexToastEl.innerHTML = `<span class="cdt-kicker">✦ Vault Codex</span><strong>${esc(entryName)}</strong>`;
+  codexToastEl.innerHTML = `<span class="cdt-kicker">✦ Compendium</span><strong>${esc(entryName)}</strong>`;
   codexToastEl.classList.add('is-visible');
   clearTimeout(codexToastTimer);
   codexToastTimer = setTimeout(() => {
@@ -2084,6 +2165,26 @@ function handleRunFinished(runState) {
 
   const justUnlockedCh2 = !wasCh2UnlockedBefore && isChapter2Unlocked(appState.profile);
 
+  const sealTrialInfo =
+    runState.sovereignSeal > 0 && !runState.isEndless
+      ? (() => {
+          const sealObj = getSovereignSealByLevel(runState.sovereignSeal);
+          if (!sealObj) return null;
+          const clearedIds = getSealTrialClearedIds(appState.profile, sealObj.level);
+          const isTrialDungeon = (sealObj.trialDungeons || []).includes(runState.dungeonId);
+          const sealCompleted = (sealObj.trialDungeons || []).every((id) => clearedIds.includes(id));
+          const remainingNames = (sealObj.trialDungeons || [])
+            .filter((id) => !clearedIds.includes(id))
+            .map((id) => getDungeonById(id)?.name || id);
+          return {
+            sealObj,
+            trialCleared: runState.status === 'won' && isTrialDungeon,
+            sealCompleted,
+            remainingNames,
+          };
+        })()
+      : null;
+
   const showResultModal = () => {
     appState.resultReturnFn = showResultModal;
     openModal(
@@ -2102,6 +2203,7 @@ function handleRunFinished(runState) {
           newContracts,
           weeklyResult,
           bankedMastery,
+          sealTrialInfo,
           defeatProgressLines,
           endlessBoard: endlessMeta?.board || null,
           endlessEntryId: endlessMeta?.entryId || null,
@@ -2359,7 +2461,7 @@ function renderPopupMenu() {
       </button>
       <button type="button" class="popup-item" data-menu="codex">
         ${iconSvg('codex', 'menu-ico')}
-        <span>Vault Codex</span>
+        <span>Compendium</span>
         <span class="menu-pill is-gold">${codexFoundCount}/${CODEX_ENTRIES.length}</span>
       </button>
       <button type="button" class="popup-item" data-menu="vesper">
@@ -2485,6 +2587,11 @@ function renderPopupMenu() {
         ${iconSvg('codex', 'menu-ico')}
         <span>Draw Pile Tracker</span>
         <span class="menu-pill ${appState.profile.deckTrackerEnabled !== false ? 'is-on' : ''}">${appState.profile.deckTrackerEnabled !== false ? 'On' : 'Off'}</span>
+      </button>
+      <button type="button" class="popup-item popup-toggle" data-menu="show-defeated">
+        ${iconSvg('swords', 'menu-ico')}
+        <span>Show Defeated Count</span>
+        <span class="menu-pill ${appState.profile.showDefeatedOnCards ? 'is-on' : ''}">${appState.profile.showDefeatedOnCards ? 'On' : 'Off'}</span>
       </button>
       <button type="button" class="popup-item popup-toggle" data-menu="boss-cinematics">
         ${iconSvg('crown', 'menu-ico')}
@@ -2736,6 +2843,18 @@ function renderPopupMenu() {
           appState.profile.allowUndo
             ? '1-Step Undo enabled'
             : 'Hardcore Mode: Undo disabled'
+        );
+        return;
+      }
+      if (action === 'show-defeated') {
+        appState.profile.showDefeatedOnCards = !appState.profile.showDefeatedOnCards;
+        saveProfile(appState.profile);
+        renderPopupMenu();
+        renderCurrentView();
+        showToast(
+          appState.profile.showDefeatedOnCards
+            ? 'Defeated count badge shown on monster cards'
+            : 'Defeated count badge hidden'
         );
         return;
       }
@@ -3305,6 +3424,12 @@ function openCardInspectModal(card, run) {
       ? `<div class="codex-rarity-pill rarity-${esc(rarity)}">${esc(rarity)}</div>`
       : '';
 
+  const wepStyleId = card.type === 'weapon' ? getWeaponCardStyle(card) : null;
+  const wepStyleObj = wepStyleId ? WEAPON_STYLES.find((s) => s.id === wepStyleId) : null;
+  const wepStylePillHtml = wepStyleObj
+    ? `<div class="codex-tier-badge" style="color:#fde68a; border-color:rgba(214,173,96,0.45);">${esc(wepStyleObj.name)}</div>`
+    : '';
+
   const tierLabel = codexEntry
     ? codexEntry.tier
     : card.type === 'shrine'
@@ -3330,6 +3455,7 @@ function openCardInspectModal(card, run) {
         <div class="codex-detail-meta">
           <div class="codex-badges-row">
             <div class="codex-tier-badge">${esc(tierLabel)}</div>
+            ${wepStylePillHtml}
             ${rarityPillHtml}
             ${slayBadgeHtml}
           </div>
@@ -3598,15 +3724,13 @@ function buildRunModifiersHtml(run) {
 }
 
 function openDeckBreakdownModal(run) {
-  openModal('deck-breakdown', 'Draw Pile & Active Rules', () => {
-    dom.modalBody.innerHTML = `${buildDeckBreakdownHtml(run)}${buildRunModifiersHtml(run)}`;
-  });
+  openRunModifiersModal(run);
 }
 
 function openRunModifiersModal(run) {
   const showDeck = appState.profile.deckTrackerEnabled !== false && !run.isTutorial;
-  openModal('run-mods', showDeck ? 'Active Rules & Draw Pile' : 'Active Run Rules', () => {
-    dom.modalBody.innerHTML = `${buildRunModifiersHtml(run)}${showDeck ? buildDeckBreakdownHtml(run) : ''}`;
+  openModal('run-mods', showDeck ? 'Draw Pile & Active Rules' : 'Active Run Rules', () => {
+    dom.modalBody.innerHTML = `${showDeck ? buildDeckBreakdownHtml(run) : ''}${buildRunModifiersHtml(run)}`;
   });
 }
 
@@ -3913,14 +4037,12 @@ function openContractsModal() {
 
 function openEndlessBoardModal() {
   let activeDiff = appState.profile.puristMode ? 'purist' : appState.endlessDifficulty || 'adventurer';
-  const tabs = appState.profile.puristMode
-    ? [{ id: 'purist', label: 'Purist' }]
-    : [
-        { id: 'novice', label: 'Novice' },
-        { id: 'adventurer', label: 'Adventurer' },
-        { id: 'veteran', label: 'Veteran' },
-        { id: 'legend', label: 'Purist' },
-      ];
+  const tabs = [
+    { id: 'novice', label: 'Novice' },
+    { id: 'adventurer', label: 'Adventurer' },
+    { id: 'veteran', label: 'Veteran' },
+    { id: 'purist', label: 'Purist' },
+  ];
 
   const render = () => {
     const board = getEndlessBoardForDifficulty(appState.profile, activeDiff);
@@ -4523,7 +4645,7 @@ function openCodexModal() {
       dom.modalBody.scrollTop = savedScroll;
     }
   };
-  openModal('codex', 'Vault Codex', () => render(false));
+  openModal('codex', 'Compendium', () => render(false));
 }
 
 // ---------------- Android Hardware / Gesture Back Button Support ----------------
@@ -4907,7 +5029,7 @@ function renderTabletCodexPanel(run) {
       run.weapon?.card ||
       null;
     if (!card) {
-      bodyHtml = `<div class="tp-empty-note">Hover or tap any card on the table to inspect its Vault Codex entry &amp; lore.</div>`;
+      bodyHtml = `<div class="tp-empty-note">Hover or tap any card on the table to inspect its Compendium entry &amp; lore.</div>`;
     } else {
       const artPath = getCardArtPath(card);
       const file = artPath ? artPath.split('/').pop() : '';
@@ -4917,7 +5039,10 @@ function renderTabletCodexPanel(run) {
         ? CODEX_ENTRIES.find((e) => !e.bossId && (e.id === file || e.img === file))
         : null;
       const title = entry?.name || getCardFlavorName(card);
-      const tier = entry?.tier || (card.type === 'shrine' ? 'Sanctuary Shrine' : card.type === 'potion' ? 'Healing Elixir' : card.type === 'weapon' ? 'Weapon' : 'Dungeon Foe');
+      const wepStyleId = card.type === 'weapon' ? getWeaponCardStyle(card) : null;
+      const wepStyleName = wepStyleId ? WEAPON_STYLES.find((s) => s.id === wepStyleId)?.name || '' : '';
+      const baseTier = entry?.tier || (card.type === 'shrine' ? 'Sanctuary Shrine' : card.type === 'potion' ? 'Healing Elixir' : card.type === 'weapon' ? 'Weapon' : 'Dungeon Foe');
+      const tier = wepStyleName ? `${baseTier} · ${wepStyleName}` : baseTier;
       const lore =
         entry?.lore ||
         (card.type === 'shrine'

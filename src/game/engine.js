@@ -475,8 +475,8 @@ export function getTutorialCoach(state) {
   if (state.roomNumber === 1) {
     if (!state.weapon && hasCard('diamonds-6')) {
       return {
-        step: 'Lesson 1 · Weapons & Vault Codex',
-        text: 'Tap 6♦ Templar Blade to equip it (blocks 6 dmg). Tip: Press & hold any card anytime to inspect its Vault Codex entry & lore!',
+        step: 'Lesson 1 · Weapons & Compendium',
+        text: 'Tap 6♦ Templar Blade to equip it (blocks 6 dmg). Tip: Press & hold any card anytime to inspect its Compendium entry & lore!',
         highlightCardId: 'diamonds-6',
       };
     }
@@ -1838,6 +1838,17 @@ export function appendEndlessWave(state) {
     faceBoost,
     regBoost
   );
+  const waveStyles = normalizeEnabledWeaponStyles(state.enabledWeaponStyles);
+  waveDeck.forEach((c, idx) => {
+    if (c && c.type === 'weapon') {
+      const pick = pickStyledWeaponForRank(c.value, waveStyles, (c.artVariant || 0) + idx + nextWave * 7);
+      if (pick) {
+        c.customWeaponFile = pick.file;
+        c.customWeaponName = pick.name;
+        c.weaponStyle = pick.style;
+      }
+    }
+  });
   const bossIdx = waveDeck.findIndex((c) => c.isBoss);
   const [bossCard] = waveDeck.splice(bossIdx, 1);
   waveDeck = shuffle(waveDeck, rng);

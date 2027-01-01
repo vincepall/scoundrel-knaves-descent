@@ -341,8 +341,12 @@ export function spawnFloatingCallout(x, y, text, tone = 'dmg') {
   const el = document.createElement('div');
   el.className = `floating-callout tone-${tone}`;
   el.textContent = text;
-  el.style.left = `${x}px`;
-  el.style.top = `${y}px`;
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 400;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+  const safeX = Math.max(96, Math.min(vw - 96, Number(x) || vw / 2));
+  const safeY = Math.max(84, Math.min(vh - 96, Number(y) || vh / 2));
+  el.style.left = `${safeX}px`;
+  el.style.top = `${safeY}px`;
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 860);
+  setTimeout(() => el.remove(), 1450);
 }

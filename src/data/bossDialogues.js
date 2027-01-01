@@ -231,7 +231,7 @@ export const BOSS_DIALOGUES = {
     choices: [
       'I didn’t climb the Burned Court to sip poison. Clear the path to the Cathedral.',
       'Sour potions just mean I’ll have to finish you before I need one.',
-      'Lovely garden—terrible Yelp review on the tonic service, though.',
+      'Lovely garden—terrible reputation for tonic service, though.',
     ],
     defeatReplies: [
       'My glass domes… frost over… walk through the thorns, {name}…',

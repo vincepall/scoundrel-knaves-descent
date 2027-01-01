@@ -1306,11 +1306,36 @@ export function getSoundtrackById(id) {
 let bossTensionActive = false;
 let bgAudioEl = null;
 let bgFadeTimer = null;
+let bgSourceNode = null;
+let bgGainNode = null;
+let bgLoadToken = 0;
+const decodedMusicCache = new Map();
 const BG_MUSIC_TARGET_VOL = 0.42;
 
 function getTrackUrl(trackId) {
   const valid = SOUNDTRACKS.some((s) => s.id === trackId) ? trackId : 'crypt';
   return `./assets/audio/${valid}.mp3`;
+}
+
+function stopWebAudioLoop(fadeSec = 0.25) {
+  if (bgGainNode && audioCtx) {
+    try {
+      const now = audioCtx.currentTime;
+      bgGainNode.gain.cancelScheduledValues(now);
+      bgGainNode.gain.setValueAtTime(Math.max(0.0001, bgGainNode.gain.value), now);
+      bgGainNode.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+    } catch {}
+  }
+  const srcToStop = bgSourceNode;
+  bgSourceNode = null;
+  if (srcToStop) {
+    setTimeout(() => {
+      try {
+        srcToStop.stop();
+        srcToStop.disconnect();
+      } catch {}
+    }, Math.round(fadeSec * 1000) + 40);
+  }
 }
 
 function fadeBgVolume(el, targetVol, durationMs = 350, onDone = null) {
@@ -1346,9 +1371,15 @@ export function setBossMusicTension(active) {
   const next = Boolean(active);
   if (bossTensionActive === next) return;
   bossTensionActive = next;
+  const rate = bossTensionActive ? 1.06 : 1.0;
+  if (bgSourceNode && musicState.playing) {
+    try {
+      bgSourceNode.playbackRate.value = rate;
+    } catch {}
+  }
   if (bgAudioEl && musicState.playing) {
     try {
-      bgAudioEl.playbackRate = bossTensionActive ? 1.06 : 1.0;
+      bgAudioEl.playbackRate = rate;
     } catch {
       // Ignore playbackRate errors on older browsers
     }
@@ -1366,24 +1397,7 @@ export function setMusicBiome(biome = 'crypt') {
   }
 }
 
-export function startBackgroundMusic(biome = null) {
-  if (biome) {
-    const mapped = biome === 'eclipse' ? 'citadel' : biome;
-    if (SOUNDTRACKS.some((s) => s.id === mapped)) {
-      musicState.biome = mapped;
-    }
-  }
-  if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
-  const activeBiome = SOUNDTRACKS.some((s) => s.id === musicState.biome) ? musicState.biome : 'crypt';
-  const url = getTrackUrl(activeBiome);
-
-  if (musicState.playing && bgAudioEl && bgAudioEl.dataset?.trackId === activeBiome) {
-    if (bgAudioEl.paused && !document.hidden) {
-      bgAudioEl.play().catch(() => {});
-    }
-    return;
-  }
-
+function startHtmlAudioFallback(activeBiome, url) {
   try {
     if (!bgAudioEl) {
       bgAudioEl = new Audio();
@@ -1398,15 +1412,6 @@ export function startBackgroundMusic(biome = null) {
     }
     bgAudioEl.playbackRate = bossTensionActive ? 1.06 : 1.0;
     bgAudioEl.volume = 0.01;
-    musicState = {
-      playing: true,
-      masterGain: null,
-      reverbGain: null,
-      timer: null,
-      bar: 0,
-      step: 0,
-      biome: activeBiome,
-    };
     const p = bgAudioEl.play();
     if (p && typeof p.catch === 'function') p.catch(() => {});
     fadeBgVolume(bgAudioEl, BG_MUSIC_TARGET_VOL, 600);
@@ -1415,8 +1420,106 @@ export function startBackgroundMusic(biome = null) {
   }
 }
 
+export function startBackgroundMusic(biome = null) {
+  if (biome) {
+    const mapped = biome === 'eclipse' ? 'citadel' : biome;
+    if (SOUNDTRACKS.some((s) => s.id === mapped)) {
+      musicState.biome = mapped;
+    }
+  }
+  if (typeof window === 'undefined') return;
+  const activeBiome = SOUNDTRACKS.some((s) => s.id === musicState.biome) ? musicState.biome : 'crypt';
+  const url = getTrackUrl(activeBiome);
+
+  if (musicState.playing && musicState.biome === activeBiome && (bgSourceNode || (bgAudioEl && bgAudioEl.dataset?.trackId === activeBiome))) {
+    if (audioCtx && audioCtx.state === 'suspended' && !document.hidden) {
+      audioCtx.resume().catch(() => {});
+    }
+    if (bgAudioEl && bgAudioEl.paused && !bgSourceNode && !document.hidden) {
+      bgAudioEl.play().catch(() => {});
+    }
+    return;
+  }
+
+  musicState = {
+    playing: true,
+    masterGain: null,
+    reverbGain: null,
+    timer: null,
+    bar: 0,
+    step: 0,
+    biome: activeBiome,
+  };
+
+  // Prefer Web Audio AudioBufferSourceNode for 100% sample-accurate gapless looping (no MP3 loop stutter!)
+  const ctx = typeof fetch === 'function' && window.location.protocol !== 'file:' ? ensureContext() : null;
+  if (!ctx) {
+    startHtmlAudioFallback(activeBiome, url);
+    return;
+  }
+
+  const token = ++bgLoadToken;
+  stopWebAudioLoop(0.18);
+  if (bgAudioEl) {
+    try { bgAudioEl.pause(); } catch {}
+  }
+
+  const playBuffer = (audioBuf) => {
+    if (token !== bgLoadToken || !musicState.playing || musicState.biome !== activeBiome) return;
+    try {
+      clearIdleSuspend();
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const src = ctx.createBufferSource();
+      src.buffer = audioBuf;
+      src.loop = true;
+      // Trim tiny MP3 encoder leading/trailing padding (26ms) for seamless loop seam
+      if (audioBuf.duration > 1.0) {
+        src.loopStart = 0.026;
+        src.loopEnd = Math.max(0.5, audioBuf.duration - 0.026);
+      }
+      src.playbackRate.value = bossTensionActive ? 1.06 : 1.0;
+      const gain = ctx.createGain();
+      const now = ctx.currentTime;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(BG_MUSIC_TARGET_VOL, now + 0.55);
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now, audioBuf.duration > 1.0 ? 0.026 : 0);
+      bgSourceNode = src;
+      bgGainNode = gain;
+    } catch {
+      startHtmlAudioFallback(activeBiome, url);
+    }
+  };
+
+  const cached = decodedMusicCache.get(activeBiome);
+  if (cached) {
+    playBuffer(cached);
+    return;
+  }
+
+  fetch(url)
+    .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error('HTTP ' + res.status))))
+    .then((arr) => ctx.decodeAudioData(arr))
+    .then((audioBuf) => {
+      // Keep max 3 decoded tracks in RAM so mobile memory stays lean
+      if (decodedMusicCache.size >= 3) {
+        const oldestKey = decodedMusicCache.keys().next().value;
+        decodedMusicCache.delete(oldestKey);
+      }
+      decodedMusicCache.set(activeBiome, audioBuf);
+      playBuffer(audioBuf);
+    })
+    .catch(() => {
+      if (token === bgLoadToken && musicState.playing) {
+        startHtmlAudioFallback(activeBiome, url);
+      }
+    });
+}
+
 export function stopBackgroundMusic() {
   const prevBiome = musicState.biome || 'crypt';
+  bgLoadToken += 1;
   musicState = {
     playing: false,
     masterGain: null,
@@ -1426,6 +1529,7 @@ export function stopBackgroundMusic() {
     step: 0,
     biome: prevBiome,
   };
+  stopWebAudioLoop(0.24);
   if (bgAudioEl) {
     const el = bgAudioEl;
     fadeBgVolume(el, 0, 260, () => {

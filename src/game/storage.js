@@ -181,19 +181,23 @@ export function saveProfile(profile) {
 
 export function getEndlessBoardForDifficulty(profile, difficultyId = 'adventurer') {
   const all = Array.isArray(profile?.endlessLeaderboard) ? profile.endlessLeaderboard : [];
+  const norm = (d) => (d === 'legend' ? 'purist' : d || 'adventurer');
+  const target = norm(difficultyId);
   return all
-    .filter((row) => (row.difficulty || 'adventurer') === difficultyId)
+    .filter((row) => norm(row.difficulty) === target)
     .sort((a, b) => (b.score || 0) - (a.score || 0) || (b.slain || 0) - (a.slain || 0))
     .slice(0, 10);
 }
 
 export function recordEndlessRun(profile, runState) {
-  const diffId = runState.puristMode ? 'purist' : runState.endlessDifficulty || 'adventurer';
+  const rawDiff = runState.puristMode ? 'purist' : runState.endlessDifficulty || 'adventurer';
+  const diffId = rawDiff === 'legend' ? 'purist' : rawDiff;
+  const norm = (d) => (d === 'legend' ? 'purist' : d || 'adventurer');
   const all = Array.isArray(profile.endlessLeaderboard) ? [...profile.endlessLeaderboard] : [];
   const sameDiff = all
-    .filter((row) => (row.difficulty || 'adventurer') === diffId)
+    .filter((row) => norm(row.difficulty) === diffId)
     .sort((a, b) => (b.score || 0) - (a.score || 0) || (b.slain || 0) - (a.slain || 0));
-  const others = all.filter((row) => (row.difficulty || 'adventurer') !== diffId);
+  const others = all.filter((row) => norm(row.difficulty) !== diffId);
   const prevBest = sameDiff.length > 0 ? sameDiff[0].score : -1;
   const entryId = `endless-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   const entry = {

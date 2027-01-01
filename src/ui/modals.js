@@ -13,6 +13,8 @@ import {
   getSoundtrackUnlockText,
 } from '../data/catalog.js';
 import { getCardsRemainingCount, getWeaponMaxTarget } from '../game/engine.js';
+import { getSkillById } from '../data/skills.js';
+import { WEAPON_STYLES } from '../data/weaponStyles.js';
 import {
   SOVEREIGN_SEALS,
   isSovereignSealsUnlocked,
@@ -914,6 +916,7 @@ export function renderResultModal({
   newContracts = [],
   weeklyResult = null,
   bankedMastery = null,
+  sealTrialInfo = null,
   defeatProgressLines = [],
   endlessBoard = null,
   endlessEntryId = null,
@@ -1123,6 +1126,34 @@ export function renderResultModal({
       `
       : '';
 
+  const sealTrialHtml =
+    sealTrialInfo && sealTrialInfo.sealObj
+      ? (() => {
+          const s = sealTrialInfo.sealObj;
+          const remaining = sealTrialInfo.remainingNames || [];
+          const statusTitle = sealTrialInfo.sealCompleted
+            ? `Sovereign Seal ${s.roman} Conquered!`
+            : sealTrialInfo.trialCleared
+            ? `Seal ${s.roman} Trial Completed!`
+            : won
+            ? `Seal ${s.roman} Active (Non-Trial Vault)`
+            : `Seal ${s.roman} Trial Incomplete`;
+          const statusSub = sealTrialInfo.sealCompleted
+            ? `All 3 Trial Vaults cleared — Seal ${s.level < 10 ? s.level + 1 : 'X'} unlocked!`
+            : remaining.length > 0
+            ? `Remaining for Seal ${s.roman}: ${remaining.join(' · ')}`
+            : `Trial of Three progress saved.`;
+          return `
+            <div class="defeat-progress-box" style="border-color:rgba(244,114,134,0.52);">
+              <div class="defeat-progress-head" style="color:${sealTrialInfo.trialCleared || sealTrialInfo.sealCompleted ? '#ffe28a' : '#fda4af'};">
+                ${iconSvg('crown', 'inline-ico')} ${esc(statusTitle)}
+              </div>
+              <div class="defeat-progress-line">${esc(statusSub)}</div>
+            </div>
+          `;
+        })()
+      : '';
+
   if (!won) {
     bodyEl.innerHTML = `
       <div class="defeat-banner-wrap">
@@ -1146,6 +1177,7 @@ export function renderResultModal({
       </div>
 
       ${statsGridHtml}
+      ${sealTrialHtml}
       ${bountiesHtml}
       ${contractsHtml}
       ${unlockHtml}
@@ -1217,6 +1249,7 @@ export function renderResultModal({
       </div>
       ${storyEpilogueHtml}
       ${statsGridHtml}
+      ${sealTrialHtml}
       ${masteryBankHtml}
       ${bountiesHtml}
       ${contractsHtml}
@@ -1385,6 +1418,25 @@ export function renderDungeonJournalModal({
     </div>
   `;
 
+  const buildParts = [];
+  if (runState?.puristMode) {
+    buildParts.push('Purist Mode');
+  } else {
+    const skillNames = (Array.isArray(runState?.activeSkills) ? runState.activeSkills : [])
+      .map((id) => getSkillById(id)?.name)
+      .filter(Boolean);
+    if (skillNames.length > 0) buildParts.push(`Skills: ${skillNames.join(' · ')}`);
+    const relicNames = [];
+    if (runState?.activeRelics?.hasSilentBell) relicNames.push('The Silent Bell');
+    if (runState?.activeRelics?.hasFirstWhetstone) relicNames.push('The First Whetstone');
+    if (relicNames.length > 0) buildParts.push(`Relics: ${relicNames.join(' · ')}`);
+    if (runState?.sovereignSeal > 0) {
+      const sObj = getSovereignSealByLevel(runState.sovereignSeal);
+      if (sObj) buildParts.push(`Sovereign Seal ${sObj.roman}`);
+    }
+  }
+  const buildLine = buildParts.join(' | ');
+
   bodyEl.innerHTML = `
     ${topActionsHtml}
     <div class="journal-sheet">
@@ -1392,6 +1444,7 @@ export function renderDungeonJournalModal({
         <div class="journal-kicker">${esc(knaveTitle)}</div>
         <h3 class="journal-title">${esc(runState.dungeonName || 'Dungeon Descent')}</h3>
         <div class="journal-meta">Seed ${esc(runState.seed || 'RANDOM')} · ${esc(outcomeLine)}</div>
+        ${buildLine ? `<div class="journal-build-line">${esc(buildLine)}</div>` : ''}
       </div>
       <div class="journal-entries">${chaptersHtml}</div>
     </div>
@@ -1412,6 +1465,7 @@ export function renderDungeonJournalModal({
         `Knave's Descent — ${knaveTitle}`,
         `${runState.dungeonName || 'Dungeon Descent'} (Seed: ${runState.seed || 'RANDOM'})`,
         outcomeLine,
+        ...(buildLine ? [buildLine] : []),
         '',
       ];
       for (const [enc, list] of grouped.entries()) {
@@ -1724,6 +1778,19 @@ export function renderVesperModal({
   const unlockedTitles = getUnlockedTitles(profile);
   const currentTitleObj = getEquippedTitle(profile);
   let chosenTitleId = currentTitleObj ? currentTitleObj.id : 'none';
+  const formatTitleOpt = (t) => {
+    if (!t || t.id === 'none') return 'No Title';
+    if (t.styleId && t.tier) {
+      const styleObj = WEAPON_STYLES.find((s) => s.id === t.styleId);
+      const styleLabel = styleObj ? styleObj.name : t.styleId;
+      const tierRoman = t.tier === 3 ? 'III' : t.tier === 2 ? 'II' : 'I';
+      return `${t.name} (${styleLabel} · Tier ${tierRoman})`;
+    }
+    if (t.id.startsWith('title-seal-')) {
+      return `${t.name} (Sovereign Seal ${t.id.replace('title-seal-', '')})`;
+    }
+    return t.name;
+  };
   const titlePickerHtml =
     unlockedTitles.length > 1
       ? `
@@ -1732,7 +1799,7 @@ export function renderVesperModal({
           <select id="vesper-title-select" class="vesper-title-select" data-vesper-title>
             ${unlockedTitles
               .map(
-                (t) => `<option value="${esc(t.id)}" ${t.id === chosenTitleId ? 'selected' : ''}>${esc(t.name)}</option>`
+                (t) => `<option value="${esc(t.id)}" ${t.id === chosenTitleId ? 'selected' : ''}>${esc(formatTitleOpt(t))}</option>`
               )
               .join('')}
           </select>
@@ -1871,9 +1938,9 @@ export function renderVesperModal({
       `Pull out the red-thread Chronicles (${pinnedCount}/10).`,
     ];
     const codexLines = [
-      'Let me study the Vault Codex.',
-      'Open the Codex—I want to review monsters, weapons & realms.',
-      'Show me what we’ve catalogued in the Vault Codex.',
+      'Let me study the Compendium.',
+      'Open the Compendium—I want to review monsters, weapons & realms.',
+      'Show me what we’ve catalogued in the Compendium.',
     ];
     const farewellLines = [
       'I’m heading back into the vaults.',
@@ -1913,7 +1980,7 @@ export function renderVesperModal({
         <span class="boss-choice-num">3.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
-          <span class="vesper-choice-tag">[Codex]</span>
+          <span class="vesper-choice-tag">[Compendium]</span>
           <span class="boss-choice-text">“${esc(codexLines[vIdx % codexLines.length])}”</span>
         </span>
       </button>
@@ -1962,10 +2029,16 @@ export function renderVesperModal({
         </div>
       </div>
 
-      <div class="vesper-quest-strip">
-        <div class="vesper-quest-kicker">${iconSvg('crown', 'inline-ico')} ${esc(stage.kicker)}</div>
-        <div class="vesper-quest-title">${esc(stage.goalTitle)}</div>
-        <div class="vesper-quest-obj">${esc(stage.objective)}</div>
+      <div class="vesper-quest-collapse">
+        <button type="button" class="vesper-quest-toggle" data-vesper-quest-toggle aria-expanded="false">
+          <span>${iconSvg('crown', 'inline-ico')} Current Objective · ${esc(stage.goalTitle)}</span>
+          <span class="vesper-quest-caret">▾</span>
+        </button>
+        <div class="vesper-quest-strip" data-vesper-quest-body hidden>
+          <div class="vesper-quest-kicker">${iconSvg('crown', 'inline-ico')} ${esc(stage.kicker)}</div>
+          <div class="vesper-quest-title">${esc(stage.goalTitle)}</div>
+          <div class="vesper-quest-obj">${esc(stage.objective)}</div>
+        </div>
       </div>
 
       <div class="boss-convo-speech">
@@ -1982,6 +2055,16 @@ export function renderVesperModal({
       </div>
     </div>
   `;
+
+  bodyEl.querySelector('[data-vesper-quest-toggle]')?.addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    const panel = bodyEl.querySelector('[data-vesper-quest-body]');
+    if (!panel) return;
+    const willOpen = panel.hidden;
+    panel.hidden = !willOpen;
+    btn.setAttribute('aria-expanded', String(willOpen));
+    btn.classList.toggle('is-open', willOpen);
+  });
 
   const input = bodyEl.querySelector('#vesper-name-input');
   const speakerEls = bodyEl.querySelectorAll('[data-vesper-speaker]');
@@ -2207,8 +2290,7 @@ export function renderBoonVaultModal({
     `;
   }).join('');
 
-  const boonRowsHtml = SHRINE_BOONS.map((b) => {
-    const owned = b.starter || unlockedSet.has(b.id);
+  const renderBoonCard = (b, owned) => {
     const canAfford = gold >= b.cost;
     return `
       <div class="vault-item-card ${owned ? 'is-owned' : ''}">
@@ -2226,10 +2308,9 @@ export function renderBoonVaultModal({
         }
       </div>
     `;
-  }).join('');
+  };
 
-  const upgradeRowsHtml = VAULT_UPGRADES.map((u) => {
-    const owned = upgradeSet.has(u.id);
+  const renderUpgradeCard = (u, owned) => {
     const canAfford = gold >= u.cost;
     return `
       <div class="vault-item-card ${owned ? 'is-owned' : ''}">
@@ -2247,26 +2328,30 @@ export function renderBoonVaultModal({
         }
       </div>
     `;
-  }).join('');
+  };
 
-  bodyEl.innerHTML = `
-    ${
-      onBack
-        ? `<button type="button" class="metal-btn" data-vault-back style="width:100%; margin-bottom:6px;">
-             ${iconSvg('undo', 'btn-ico')} Back to Vesper
-           </button>`
-        : ''
-    }
-    <p class="vault-intro-note">
-      Every monster slain (even on Defeat) drops Gold. Buy Next-Run Provisions, unlock new Shrine Buffs into your dungeon pool, or tithe for prestige. (Purist &amp; Daily Deals stay pure.)
-    </p>
+  const availableUpgrades = VAULT_UPGRADES.filter((u) => !upgradeSet.has(u.id));
+  const purchasedUpgrades = VAULT_UPGRADES.filter((u) => upgradeSet.has(u.id));
+  const availableBoons = SHRINE_BOONS.filter((b) => !b.starter && !unlockedSet.has(b.id));
+  const purchasedBoons = SHRINE_BOONS.filter((b) => b.starter || unlockedSet.has(b.id));
+  const purchasedTotal = purchasedUpgrades.length + purchasedBoons.length;
+
+  const shopPaneHtml = `
     <div class="vault-section-title">Traveler’s Satchel Provisions (Hold up to ${MAX_PROVISION_STACK}× each · Pack before Descent)</div>
     <div class="shrine-boon-list">${provisionRowsHtml}</div>
-    <div class="vault-section-title" style="margin-top:8px;">Sanctuary Shrine Upgrades</div>
-    <div class="shrine-boon-list">${upgradeRowsHtml}</div>
-    <div class="vault-section-title" style="margin-top:8px;">Sanctuary Shrine Buff Unlocks (${SHRINE_BOONS.filter((b) => b.starter || unlockedSet.has(b.id)).length}/${SHRINE_BOONS.length} in pool)</div>
-    <p class="vault-intro-note">Unlocks add these buffs permanently to the choices offered at Sanctuary Shrines inside dungeons.</p>
-    <div class="shrine-boon-list">${boonRowsHtml}</div>
+    ${
+      availableUpgrades.length > 0
+        ? `<div class="vault-section-title" style="margin-top:8px;">Sanctuary Shrine Upgrades</div>
+           <div class="shrine-boon-list">${availableUpgrades.map((u) => renderUpgradeCard(u, false)).join('')}</div>`
+        : ''
+    }
+    ${
+      availableBoons.length > 0
+        ? `<div class="vault-section-title" style="margin-top:8px;">Sanctuary Shrine Buff Unlocks (${availableBoons.length} left)</div>
+           <p class="vault-intro-note">Unlocks add these buffs permanently to the choices offered at Sanctuary Shrines inside dungeons.</p>
+           <div class="shrine-boon-list">${availableBoons.map((b) => renderBoonCard(b, false)).join('')}</div>`
+        : ''
+    }
     <div class="vault-section-title" style="margin-top:8px;">Ledger Respec (Skill Tree)</div>
     <div class="vault-item-card">
       ${renderShopThumb('vault-reroll', 'sparkle')}
@@ -2296,6 +2381,44 @@ export function renderBoonVaultModal({
       </button>
     </div>
   `;
+
+  const purchasedPaneHtml = `
+    ${
+      purchasedUpgrades.length > 0
+        ? `<div class="vault-section-title">Owned Shrine Upgrades (${purchasedUpgrades.length})</div>
+           <div class="shrine-boon-list">${purchasedUpgrades.map((u) => renderUpgradeCard(u, true)).join('')}</div>`
+        : ''
+    }
+    <div class="vault-section-title" style="margin-top:8px;">Owned Shrine Buffs (${purchasedBoons.length}/${SHRINE_BOONS.length})</div>
+    <div class="shrine-boon-list">${purchasedBoons.map((b) => renderBoonCard(b, true)).join('')}</div>
+  `;
+
+  bodyEl.innerHTML = `
+    ${
+      onBack
+        ? `<button type="button" class="metal-btn" data-vault-back style="width:100%; margin-bottom:6px;">
+             ${iconSvg('undo', 'btn-ico')} Back to Vesper
+           </button>`
+        : ''
+    }
+    <p class="vault-intro-note">
+      Every monster slain (even on Defeat) drops Gold. Buy Next-Run Provisions, unlock new Shrine Buffs, or tithe for prestige. (Purist &amp; Daily Deals stay pure.)
+    </p>
+    <div class="seg-tabs" style="margin-bottom:8px;">
+      <button type="button" class="seg-tab active" data-shop-tab="store">Shop</button>
+      <button type="button" class="seg-tab" data-shop-tab="purchased">Purchased (${purchasedTotal})</button>
+    </div>
+    <div data-shop-pane="store">${shopPaneHtml}</div>
+    <div data-shop-pane="purchased" hidden>${purchasedPaneHtml}</div>
+  `;
+
+  bodyEl.querySelectorAll('[data-shop-tab]').forEach((tabBtn) => {
+    tabBtn.addEventListener('click', () => {
+      const target = tabBtn.dataset.shopTab;
+      bodyEl.querySelectorAll('[data-shop-tab]').forEach((b) => b.classList.toggle('active', b.dataset.shopTab === target));
+      bodyEl.querySelectorAll('[data-shop-pane]').forEach((p) => { p.hidden = p.dataset.shopPane !== target; });
+    });
+  });
 
   bodyEl.querySelector('[data-vault-back]')?.addEventListener('click', () => onBack && onBack());
   bodyEl.querySelectorAll('[data-buy-prov]').forEach((btn) => {
@@ -2502,9 +2625,10 @@ export function renderDungeonEntryModal({
     `);
   }
   if (dungeon.isEndless) {
-    const activeDiff = profile.puristMode ? 'purist' : endlessDifficulty || 'adventurer';
+    const normDiff = (d) => (d === 'legend' ? 'purist' : d || 'adventurer');
+    const activeDiff = normDiff(profile.puristMode ? 'purist' : endlessDifficulty || 'adventurer');
     const board = (Array.isArray(profile.endlessLeaderboard) ? profile.endlessLeaderboard : [])
-      .filter((row) => (row.difficulty || 'adventurer') === activeDiff)
+      .filter((row) => normDiff(row.difficulty) === activeDiff)
       .sort((a, b) => (b.score || 0) - (a.score || 0));
     const topScore = board.length > 0 ? Number(board[0].score || 0).toLocaleString() : null;
     quickActions.push(`
@@ -2536,8 +2660,10 @@ export function renderDungeonEntryModal({
           title="${blockedByBrawler ? 'Disabled while Iron Knuckles is equipped' : `${p.name} (${bonusTag}) — ${qty} in Satchel`}"
         >
           ${iconSvg(p.icon || 'sparkle', 'inline-ico')}
-          <span class="satchel-chip-name">${esc(shortName)}</span>
-          <span class="satchel-chip-qty">×${qty}</span>
+          <span class="satchel-chip-main">
+            <span class="satchel-chip-name">${esc(shortName)} <span class="satchel-chip-qty">×${qty}</span></span>
+            <span class="satchel-chip-desc">${esc(bonusTag)}</span>
+          </span>
         </button>
       `;
     }).join('');
