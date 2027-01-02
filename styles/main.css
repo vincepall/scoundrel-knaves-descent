@@ -2456,20 +2456,37 @@ body[data-deck^="glow-"] .play-card::before {
   opacity: 0.92;
 }
 
+.card-top-right-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  max-width: calc(100% - 48px);
+  margin-left: auto;
+  min-width: 0;
+}
+.card-top-right-col .card-top-name {
+  max-width: 100%;
+  margin-left: 0;
+}
 .card-defeated-badge {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  z-index: 4;
+  display: inline-flex;
+  align-items: center;
   padding: 1px 5px;
   border-radius: 4px;
   background: rgba(9, 7, 14, 0.84);
-  border: 1px solid rgba(214, 173, 96, 0.38);
+  border: 1px solid rgba(214, 173, 96, 0.36);
   color: #d8c6a6;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.02em;
+  line-height: 1.25;
   pointer-events: none;
+}
+.card-defeated-badge.is-gilded {
+  background: linear-gradient(180deg, rgba(132, 92, 24, 0.92), rgba(68, 44, 10, 0.96));
+  border-color: rgba(244, 206, 114, 0.78);
+  color: #fff2c2;
 }
 
 .vesper-quest-collapse {

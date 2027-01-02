@@ -132,7 +132,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v293';
+const APP_VERSION = 'v294';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -884,24 +884,36 @@ function renderGameTable() {
               <span class="card-power-num">${esc(displayMonsterRank)}</span>
               ${getSuitSvg(card.suit)}
             </div>
-            <div class="card-top-name ${rarityNameCls}" title="${esc(cardName)}">
-              <span class="card-top-name-inner">${rarityTag}${esc(cardName)}</span>
+            <div class="card-top-right-col">
+              <div class="card-top-name ${rarityNameCls}" title="${esc(cardName)}">
+                <span class="card-top-name-inner">${rarityTag}${esc(cardName)}</span>
+              </div>
+              ${
+                appState.profile.showDefeatedOnCards && appState.profile.showDefeatedOnCards !== 'off'
+                  ? (() => {
+                      const mode = appState.profile.showDefeatedOnCards === 'progress' ? 'progress' : 'count';
+                      const cardArtPath = getCardArtPath(card);
+                      const artFile = cardArtPath ? cardArtPath.split('/').pop() : null;
+                      const entry = card.isBoss
+                        ? CODEX_ENTRIES.find((e) => e.bossId && (e.bossId === card.bossId || e.bossId === run.boss?.id))
+                        : artFile
+                        ? CODEX_ENTRIES.find((e) => !e.bossId && (e.id === artFile || e.img === artFile))
+                        : null;
+                      const kills = entry ? (appState.profile.defeatedMonsters?.[entry.id] || 0) : 0;
+                      const rarity = entry ? getCodexRarity(entry) : card.isBoss ? 'boss' : card.rarity || 'common';
+                      const target = getMasteryTarget(rarity);
+                      const isMastered = target > 0 && kills >= target;
+                      const label =
+                        mode === 'progress'
+                          ? isMastered
+                            ? `★ ${kills}/${target}`
+                            : `${kills}/${target}`
+                          : `×${kills}`;
+                      return `<span class="card-defeated-badge ${isMastered && mode === 'progress' ? 'is-gilded' : ''}" title="Defeated ${kills}${mode === 'progress' ? ` / ${target} for Gilded` : '×'}">${esc(label)}</span>`;
+                    })()
+                  : ''
+              }
             </div>
-            ${
-              appState.profile.showDefeatedOnCards
-                ? (() => {
-                    const cardArtPath = getCardArtPath(card);
-                    const artFile = cardArtPath ? cardArtPath.split('/').pop() : null;
-                    const entry = card.isBoss
-                      ? CODEX_ENTRIES.find((e) => e.bossId && (e.bossId === card.bossId || e.bossId === run.boss?.id))
-                      : artFile
-                      ? CODEX_ENTRIES.find((e) => !e.bossId && (e.id === artFile || e.img === artFile))
-                      : null;
-                    const kills = entry ? (appState.profile.defeatedMonsters?.[entry.id] || 0) : 0;
-                    return `<span class="card-defeated-badge" title="Defeated ${kills}×">×${kills}</span>`;
-                  })()
-                : ''
-            }
           </div>
 
           <div class="card-dual-actions">
@@ -2591,8 +2603,20 @@ function renderPopupMenu() {
       </button>
       <button type="button" class="popup-item popup-toggle" data-menu="show-defeated">
         ${iconSvg('swords', 'menu-ico')}
-        <span>Show Defeated Count</span>
-        <span class="menu-pill ${appState.profile.showDefeatedOnCards ? 'is-on' : ''}">${appState.profile.showDefeatedOnCards ? 'On' : 'Off'}</span>
+        <span>Defeated Counter</span>
+        <span class="menu-pill ${
+          appState.profile.showDefeatedOnCards === 'progress'
+            ? 'is-gold'
+            : appState.profile.showDefeatedOnCards && appState.profile.showDefeatedOnCards !== 'off'
+            ? 'is-on'
+            : ''
+        }">${
+          appState.profile.showDefeatedOnCards === 'progress'
+            ? 'Count / Gilded'
+            : appState.profile.showDefeatedOnCards && appState.profile.showDefeatedOnCards !== 'off'
+            ? 'Count'
+            : 'Off'
+        }</span>
       </button>
       <button type="button" class="popup-item popup-toggle" data-menu="boss-cinematics">
         ${iconSvg('crown', 'menu-ico')}
@@ -2848,14 +2872,19 @@ function renderPopupMenu() {
         return;
       }
       if (action === 'show-defeated') {
-        appState.profile.showDefeatedOnCards = !appState.profile.showDefeatedOnCards;
+        const cur = appState.profile.showDefeatedOnCards;
+        const nextMode =
+          !cur || cur === 'off' ? 'count' : cur === 'count' || cur === true ? 'progress' : 'off';
+        appState.profile.showDefeatedOnCards = nextMode === 'off' ? false : nextMode;
         saveProfile(appState.profile);
         renderPopupMenu();
         renderCurrentView();
         showToast(
-          appState.profile.showDefeatedOnCards
-            ? 'Defeated count badge shown on monster cards'
-            : 'Defeated count badge hidden'
+          nextMode === 'progress'
+            ? 'Defeated Counter: Count / Gilded target'
+            : nextMode === 'count'
+            ? 'Defeated Counter: Count only'
+            : 'Defeated Counter: Off'
         );
         return;
       }
