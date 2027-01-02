@@ -45,8 +45,6 @@ import {
   SHORT_STORY,
 } from '../data/storyLore.js';
 import {
-  ARCHETYPES,
-  isArchetypeUnlocked,
   MASTERY_CONTRACTS,
   DAILY_MODIFIERS,
   getBossPassive,

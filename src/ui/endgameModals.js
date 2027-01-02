@@ -1,4 +1,4 @@
-// Endgame Modals: Daily Deal + Calendar, Weekly Bounties, Knave Archetypes, Mastery Contracts & Career Stats
+// Endgame Modals: Daily Deal + Calendar, Weekly Bounties, Mastery Contracts & Career Stats
 import { DUNGEONS, getDungeonById } from '../data/catalog.js';
 import { CODEX_ENTRIES, getCodexRarity } from '../data/codexLore.js';
 import { STORY_SEALS } from '../data/storyLore.js';
@@ -14,8 +14,6 @@ import {
   getWeaponStyleTierInfo,
 } from '../data/sovereignSeals.js';
 import {
-  ARCHETYPES,
-  isArchetypeUnlocked,
   MASTERY_CONTRACTS,
   getMasteryTarget,
   getIsoWeekKey,
@@ -169,94 +167,6 @@ export function renderWeeklyBountiesModal({ bodyEl, profile }) {
     <p class="daily-hint" style="margin:0 0 10px;">Three fresh Bounties rotate every Monday (00:00 UTC). Clear all 3 in a week to earn a Weekly Crown on your Knave’s Record.</p>
     <div class="weekly-bounties-list">${cardsHtml}</div>
   `;
-}
-
-export function renderArchetypesModal({ bodyEl, profile, selectedDungeonId = null, onSelectArchetype }) {
-  const currentId = profile.selectedArchetype || 'scoundrel';
-  const selectedDungeon = selectedDungeonId ? getDungeonById(selectedDungeonId) : null;
-  const isTrackableDungeon = Boolean(selectedDungeon && !selectedDungeon.isTutorial && !selectedDungeon.isEndless);
-  const clearMap = profile.dungeonArchetypeClears && typeof profile.dungeonArchetypeClears === 'object'
-    ? profile.dungeonArchetypeClears
-    : {};
-  const dungeonClearedBy = isTrackableDungeon && Array.isArray(clearMap[selectedDungeon.id])
-    ? clearMap[selectedDungeon.id]
-    : [];
-  const campaignDungeons = DUNGEONS.filter((d) => !d.isTutorial && !d.isEndless);
-  const totalCampaign = campaignDungeons.length;
-
-  const puristNote = profile.puristMode
-    ? `<div class="music-muted-banner" role="status"><div class="music-muted-text">${iconSvg('shield', 'inline-ico')}<span>Purist Mode is active — class abilities are disabled until you switch back to Adventure Mode.</span></div></div>`
-    : '';
-
-  const dungeonBanner = isTrackableDungeon
-    ? `<div class="arch-dungeon-banner">
-         <div class="arch-dungeon-banner-left">
-           ${iconSvg(selectedDungeon.icon || 'crown', 'inline-ico')}
-           <span><strong>${esc(selectedDungeon.name)}</strong></span>
-         </div>
-         <span class="arch-dungeon-count">${dungeonClearedBy.length}/${ARCHETYPES.length} Classes Cleared</span>
-       </div>`
-    : '';
-
-  const listHtml = ARCHETYPES.map((arch) => {
-    const unlocked = isArchetypeUnlocked(arch, profile);
-    const selected = arch.id === currentId;
-    const clearedThis = isTrackableDungeon && dungeonClearedBy.includes(arch.id);
-    const totalClearedByArch = campaignDungeons.filter(
-      (d) => Array.isArray(clearMap[d.id]) && clearMap[d.id].includes(arch.id)
-    ).length;
-
-    const clearBadge = isTrackableDungeon
-      ? `<div class="arch-clear-row">
-           <span class="arch-clear-tag ${clearedThis ? 'is-cleared' : ''}">
-             ${clearedThis ? `✓ Cleared ${esc(selectedDungeon.name)}` : `Not cleared: ${esc(selectedDungeon.name)}`}
-           </span>
-           <span class="arch-clear-tally">${totalClearedByArch}/${totalCampaign} Dungeons</span>
-         </div>`
-      : `<div class="arch-clear-row">
-           <span class="arch-clear-tally">${totalClearedByArch}/${totalCampaign} Campaign Dungeons Cleared</span>
-         </div>`;
-
-    return `
-      <button
-        type="button"
-        class="arch-card ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'}"
-        data-arch-id="${esc(arch.id)}"
-        ${unlocked ? '' : 'disabled'}
-      >
-        <div class="arch-ico-box">${iconSvg(unlocked ? arch.icon : 'lock', 'btn-ico')}</div>
-        <div class="arch-body">
-          <div class="arch-head">
-            <strong>${esc(arch.name)}</strong>
-            <span class="arch-title">${esc(arch.title)}</span>
-          </div>
-          ${
-            unlocked
-              ? `<div class="arch-pro">+ ${esc(arch.upside)}</div>
-                 <div class="arch-con">− ${esc(arch.downside)}</div>
-                 ${clearBadge}`
-              : `<div class="arch-lock-txt">Unlock: ${esc(arch.unlock.label)}</div>`
-          }
-        </div>
-        <span class="cosmetic-status ${selected ? 'status-equipped' : unlocked ? 'status-available' : 'status-locked'}">
-          ${selected ? 'Active' : unlocked ? 'Select' : 'Locked'}
-        </span>
-      </button>
-    `;
-  }).join('');
-
-  bodyEl.innerHTML = `
-    ${puristNote}
-    ${dungeonBanner}
-    <div class="arch-list">${listHtml}</div>
-  `;
-
-  bodyEl.querySelectorAll('[data-arch-id]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (btn.disabled) return;
-      onSelectArchetype(btn.dataset.archId);
-    });
-  });
 }
 
 export function renderContractsModal({
@@ -450,17 +360,6 @@ export function renderCareerStatsModal({ bodyEl, profile }) {
     }
     return kills >= getMasteryTarget(getCodexRarity(e));
   }).length;
-
-  const archCounts = profile.archetypeRuns || {};
-  let favArchId = profile.selectedArchetype || 'scoundrel';
-  let favMax = -1;
-  for (const [k, v] of Object.entries(archCounts)) {
-    if (v > favMax) {
-      favMax = v;
-      favArchId = k;
-    }
-  }
-  const favArch = ARCHETYPES.find((a) => a.id === favArchId) || ARCHETYPES[0];
 
   const sealUnlocked = isSovereignSealsUnlocked(profile);
   const highestSeal = getHighestClearedSeal(profile);

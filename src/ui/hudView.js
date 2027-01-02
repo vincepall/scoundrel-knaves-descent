@@ -54,8 +54,7 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
 
   let slainHtml = '<span class="slain-chip muted">Equip ♦ to arm</span>';
   const hasReforgeAccess =
-    runState.archetypeId === 'runesmith' ||
-    (!runState.puristMode && !runState.isDailyDeal && (runState.activeSkills || []).includes('runesmith-reforge'));
+    !runState.puristMode && !runState.isDailyDeal && (runState.activeSkills || []).includes('runesmith-reforge');
   const canReforge =
     hasReforgeAccess &&
     !runState.reforgeUsed &&
@@ -90,8 +89,7 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
   }
 
   const hasDoublePotion =
-    runState.archetypeId === 'alchemist' ||
-    (!runState.puristMode && !runState.isDailyDeal && (runState.activeSkills || []).includes('double-draught'));
+    !runState.puristMode && !runState.isDailyDeal && (runState.activeSkills || []).includes('double-draught');
   const potionStatusText = hasDoublePotion
     ? `Potions: ${Math.max(0, 2 - (runState.potionsUsedThisRoom || 0))}/2`
     : runState.potionUsedThisRoom

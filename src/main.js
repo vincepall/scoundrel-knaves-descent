@@ -21,10 +21,7 @@ import {
   SHORT_STORY,
 } from './data/storyLore.js';
 import {
-  ARCHETYPES,
-  isArchetypeUnlocked,
   getDailyDealConfig,
-  getArchetypeById,
   getBossPassive,
   MASTERY_CONTRACTS,
   evaluateContracts,
@@ -145,8 +142,20 @@ import {
 } from './game/audio.js';
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
+import {
+  renderTabletSidebars as renderTabletSidebarsView,
+  renderTabletCodexPanel as renderTabletCodexPanelView,
+} from './ui/tabletSidebar.js';
+import {
+  openCardInspectOverlay,
+  openWeaponChainOverlay,
+  openDungeonJournalOverlay,
+  openPinnedJournalsOverlay,
+  buildDeckBreakdownHtml,
+  buildRunModifiersHtml,
+} from './ui/runOverlays.js';
 
-const APP_VERSION = 'v317';
+const APP_VERSION = 'v318';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -668,24 +677,10 @@ function renderGameTable() {
   dom.eventText.classList.remove('is-scrolling');
   dom.eventText.innerHTML = `<span class="event-text-inner">${esc(eventMsg)}</span>`;
 
-  // Stationary Gambler Deck Sight & Active Class/Daily Pact info chip!
-  const suitSym = { spades: '♠', clubs: '♣', diamonds: '♦', hearts: '♥', shrine: '✦' };
-  const gamblerPeekHtml =
-    run.archetypeId === 'gambler' && Array.isArray(run.deck) && run.deck.length > 0 && run.status === 'playing'
-      ? `<span class="meta-chip is-sight" title="Gambler Deck Sight: Next 2 cards">${run.deck
-          .slice(0, 2)
-          .map((c) => (c.type === 'shrine' ? '✦' : `${c.rank}${suitSym[c.suit] || ''}`))
-          .join(' ')}</span>`
-      : '';
-  const activeArch = run.archetypeId ? getArchetypeById(run.archetypeId) : null;
-  const activeArchShort = activeArch ? activeArch.name.replace(/^The /, '') : '';
+  // Active Daily Pact info chip
+  const gamblerPeekHtml = '';
   const activeModChipHtml = run.isDailyDeal
     ? `<button type="button" class="meta-chip is-mod-btn" data-action="inspect-run-mods" title="View Today's Daily Pact">${iconSvg('sun', 'meta-ico')} Pact</button>`
-    : run.archetypeId && run.archetypeId !== 'scoundrel'
-    ? `<button type="button" class="meta-chip is-mod-btn" data-action="inspect-run-mods" title="View Active Class: ${esc(activeArch?.name || '')}">${iconSvg(
-        activeArch.icon,
-        'meta-ico'
-      )}<span class="mod-chip-label">${esc(activeArchShort)}</span></button>`
     : '';
 
   const activeBossPassive = getActiveRoomBossPassive(run);
@@ -918,7 +913,7 @@ function renderGameTable() {
       const mRank = (id) => (runSkillsM.includes(id) ? Math.max(1, Number(run.skillRanks?.[id] || 1)) : 0);
       const hhRM = mRank('heavy-hand');
       const hasHeavyHand = hhRM > 0;
-      const step = (run.archetypeId === 'brawler' ? 2 : 1) + (hhRM >= 3 ? 2 : hhRM > 0 ? 1 : 0) + (activeBossPassive?.extraMaxDecay || 0);
+      const step = 1 + (hhRM >= 3 ? 2 : hhRM > 0 ? 1 : 0) + (activeBossPassive?.extraMaxDecay || 0);
       const nextMax = Math.max(0, effPower - step);
       const curMax = getWeaponMaxTarget(run.weapon, run.archetypeId, run);
       const carryoverCls = run.carryoverCardId === card.id ? 'is-carryover' : '';
@@ -1077,7 +1072,7 @@ function renderGameTable() {
         const isMulti = isMulticlassState(run);
         const pRank = (id) => (runSkills.includes(id) ? Math.max(1, Number(run.skillRanks?.[id] || 1)) : 0);
         const ddR = pRank('double-draught');
-        const maxPotions = ddR >= 3 ? 99 : run.archetypeId === 'alchemist' || ddR > 0 ? 2 : 1;
+        const maxPotions = ddR >= 3 ? 99 : ddR > 0 ? 2 : 1;
         const oeR = pRank('overflow-elixir');
         const shieldCap = oeR === 3 ? (isMulti ? 6 : 10) : oeR === 2 ? (isMulti ? 5 : 8) : (isMulti ? 4 : 6);
         if (run.potionUsedThisRoom) {
@@ -1105,7 +1100,6 @@ function renderGameTable() {
             statHtml = `Wasted (${maxPotions}/Enc)`;
           }
         } else {
-          const archHealDelta = run.archetypeId === 'alchemist' ? -2 : 0;
           const btR = pRank('bitter-tonic');
           const bfR = pRank('bloodforged-edge');
           const abR = pRank('ambush-blade');
@@ -1126,7 +1120,7 @@ function renderGameTable() {
           const dailyHealBonus = run.dailyModifier?.potionBonus || 0;
           const bossPotionDelta = activeBossPassive?.potionDelta || 0;
           const sealPotionPen = run.sealMods?.potionPenalty || 0;
-          const totalPotMod = archHealDelta + skillHealDelta + chaliceBonus + dailyHealBonus + bossPotionDelta - sealPotionPen;
+          const totalPotMod = skillHealDelta + chaliceBonus + dailyHealBonus + bossPotionDelta - sealPotionPen;
           const rawHeal = activeBossPassive?.suppressPotions
             ? 1 + chaliceBonus
             : Math.max(1, card.value + totalPotMod);
@@ -1394,7 +1388,7 @@ function updateSlideFleeState(fleeAllowed, run) {
   } else {
     const bossNoFlee = Boolean(getActiveRoomBossPassive(run)?.noFlee);
     const reason =
-      run.archetypeId === 'runesmith' || run.dailyModifier?.noFlee
+      run.dailyModifier?.noFlee
         ? 'No Flee'
         : bossNoFlee
         ? 'Boss · No Flee'
@@ -3753,346 +3747,19 @@ function openSavesModal(mode = 'both') {
 }
 
 function openCardInspectModal(card, run) {
-  const artPath = getCardArtPath(card);
-  const artFile = artPath ? artPath.split('/').pop() : null;
-  const cardName = getCardFlavorName(card);
-  const codexEntry = card.isBoss
-    ? CODEX_ENTRIES.find((e) => e.bossId && (e.bossId === card.bossId || e.bossId === run?.boss?.id)) || null
-    : (artFile && CODEX_ENTRIES.find((e) => !e.bossId && (e.id === artFile || e.img === artFile))) || null;
-
-  const rarity = codexEntry ? getCodexRarity(codexEntry) : card.isBoss ? 'boss' : card.rarity || null;
-  const bossId = card.isBoss ? card.bossId || run?.boss?.id || codexEntry?.bossId : null;
-  const bossPassive = bossId ? getBossPassive(bossId) : null;
-  const bossPassiveHtml = bossPassive
-    ? `<div class="boss-codex-passive">${iconSvg('crown', 'inline-ico')} <strong>${esc(bossPassive.name)}:</strong> ${esc(bossPassive.summary)}${
-        run?.puristMode ? ' <em>(Disabled in Purist Mode)</em>' : ''
-      }</div>`
-    : '';
-
-  let slayBadgeHtml = '';
-  if (codexEntry && codexEntry.category === 'monsters') {
-    const kills = (appState.profile.defeatedMonsters || {})[codexEntry.id] || 0;
-    const target = getMasteryTarget(rarity);
-    const mastered = kills >= target;
-    slayBadgeHtml = mastered
-      ? `<div class="codex-slain-pill is-mastered">${iconSvg('crown', 'inline-ico')} Gilded Master (×${kills})</div>`
-      : `<div class="codex-slain-pill ${kills > 0 ? 'is-slain' : ''}">${iconSvg('swords', 'inline-ico')} Defeated ${kills} / ${target}</div>`;
-  }
-
-  const rarityPillHtml =
-    rarity && rarity !== 'common'
-      ? `<div class="codex-rarity-pill rarity-${esc(rarity)}">${esc(rarity)}</div>`
-      : '';
-
-  const wepStyleId = card.type === 'weapon' ? getWeaponCardStyle(card) : null;
-  const wepStyleObj = wepStyleId ? WEAPON_STYLES.find((s) => s.id === wepStyleId) : null;
-  const wepStylePillHtml = wepStyleObj
-    ? `<div class="codex-tier-badge" style="color:#fde68a; border-color:rgba(214,173,96,0.45);">${esc(wepStyleObj.name)}</div>`
-    : '';
-
-  const tierLabel = codexEntry
-    ? codexEntry.tier
-    : card.type === 'shrine'
-    ? 'Sanctuary Shrine'
-    : card.type === 'weapon'
-    ? `Weapon · DEF/ATK ${card.value}`
-    : card.type === 'potion'
-    ? `Health Potion · +${card.value} HP`
-    : `Monster · Power ${card.value}`;
-
-  const loreText = codexEntry
-    ? codexEntry.lore
-    : card.type === 'shrine'
-    ? 'An ancient stone altar untouched by the Sovereign’s curse. Choose between restoring your Full HP or Reforging your weapon (+2 ATK and MAX reset to ANY).'
-    : 'A relic of the shattered Sovereign Deck.';
-
-  openModal('card-inspect', card.isBoss ? 'Boss Lore' : 'Card Lore', () => {
-    dom.modalBody.innerHTML = `
-      <div class="codex-detail">
-        <div class="codex-hero-card is-inspect-hero ${rarity ? `rarity-${esc(rarity)}` : ''}">
-          <div class="codex-hero-img" role="img" aria-label="${esc(cardName)}" style="background-image:url('${esc(artPath || './assets/art/shrine-sanctuary.webp')}'); background-size:cover; background-position:center 22%; width:100%; height:100%;"></div>
-        </div>
-        <div class="codex-detail-meta">
-          <div class="codex-badges-row">
-            <div class="codex-tier-badge">${esc(tierLabel)}</div>
-            ${wepStylePillHtml}
-            ${rarityPillHtml}
-            ${slayBadgeHtml}
-          </div>
-          <h3 class="codex-detail-title">${esc(codexEntry?.name || cardName)}</h3>
-          ${bossPassiveHtml}
-          <p class="codex-detail-lore">${esc(loreText)}</p>
-        </div>
-      </div>
-    `;
-  });
+  openCardInspectOverlay(card, run, { dom, appState, openModal });
 }
 
 function openWeaponChainModal(run) {
-  const slain = run?.weapon?.slain || [];
-  const wepName = run?.weapon ? getCardFlavorName(run.weapon.card) : 'Equipped Blade';
-  const rowsHtml = slain
-    .map((m, i) => {
-      const sym = m.suit === 'spades' ? '♠' : '♣';
-      const name = getCardFlavorName(m);
-      return `
-        <div class="chain-slain-row">
-          <span class="chain-slain-idx">#${i + 1}</span>
-          <strong>${esc(name)}</strong>
-          <span class="chain-slain-val">${esc(m.rank)}${sym} (${m.value})</span>
-        </div>
-      `;
-    })
-    .join('');
-  openModal('weapon-chain', `${run.weaponChain || slain.length}× Blade Chain`, () => {
-    dom.modalBody.innerHTML = `
-      <div class="rule-block" style="margin-bottom:4px;">
-        <h3>${iconSvg('sword', 'inline-ico')} ${esc(wepName)} (DEF/ATK ${run.weapon?.card?.value || 0})</h3>
-        <p>Consecutive kills with this blade: <strong>${run.weaponChain || 0}×</strong> · Total Combo Bonus: <strong>+${(run.comboScoreBonus || 0).toLocaleString()} pts</strong></p>
-      </div>
-      <div class="chain-slain-list">${rowsHtml}</div>
-    `;
-  });
-}
-
-function getJournalPinId(runState) {
-  return runState?.pinId || `${runState?.dungeonId || 'run'}:${runState?.startedAt || runState?.seed || '0'}`;
+  openWeaponChainOverlay(run, { dom, openModal });
 }
 
 function openDungeonJournalModal(runState, onBack = null) {
-  const pinId = getJournalPinId(runState);
-  const render = () => {
-    const pinnedList = Array.isArray(appState.profile.pinnedJournals) ? appState.profile.pinnedJournals : [];
-    const isPinned = pinnedList.some((p) => p.id === pinId);
-    renderDungeonJournalModal({
-      bodyEl: dom.modalBody,
-      runState,
-      playerName: appState.profile.playerName || '',
-      isPinned,
-      onTogglePin: () => {
-        if (!Array.isArray(appState.profile.pinnedJournals)) appState.profile.pinnedJournals = [];
-        const existingIdx = appState.profile.pinnedJournals.findIndex((p) => p.id === pinId);
-        if (existingIdx >= 0) {
-          appState.profile.pinnedJournals.splice(existingIdx, 1);
-          saveProfile(appState.profile);
-          showToast('Removed Chronicle from Vesper’s Ledger');
-        } else {
-          if (appState.profile.pinnedJournals.length >= 10) {
-            showToast('Ledger full (10/10) — unpin an older Chronicle first');
-            return;
-          }
-          appState.profile.pinnedJournals.unshift({
-            id: pinId,
-            pinId,
-            savedAt: Date.now(),
-            dungeonId: runState.dungeonId,
-            dungeonName: runState.dungeonName,
-            seed: runState.seed,
-            status: runState.status,
-            score: runState.score || 0,
-            roomNumber: runState.roomNumber || 1,
-            journal: Array.isArray(runState.journal) ? runState.journal.slice(0, 240) : [],
-            roomHands: runState.roomHands ? { ...runState.roomHands } : {},
-          });
-          saveProfile(appState.profile);
-          playSfx('unlock', appState.profile.soundEnabled);
-          showToast('Pinned Chronicle to Vesper’s Ledger!');
-        }
-        render();
-      },
-      onBack,
-      onShareJournal: async (text) => {
-        if (navigator.share) {
-          try {
-            await navigator.share({
-              title: `Knave's Descent — ${runState.dungeonName || 'Field Journal'}`,
-              text,
-            });
-            showToast('Chronicle shared!');
-            return;
-          } catch (err) {
-            if (err && err.name === 'AbortError') return;
-          }
-        }
-        try {
-          await navigator.clipboard?.writeText(text);
-          showToast('Chronicle copied to clipboard!');
-        } catch {
-          showToast('Could not copy chronicle');
-        }
-      },
-    });
-  };
-  openModal('journal', 'Field Journal', render);
+  openDungeonJournalOverlay(runState, onBack, { dom, appState, openModal, showToast });
 }
 
 function openPinnedJournalsModal(onBackToVesper = null) {
-  const render = () => {
-    renderPinnedJournalsModal({
-      bodyEl: dom.modalBody,
-      pinnedJournals: appState.profile.pinnedJournals || [],
-      onBack: onBackToVesper,
-      onOpenJournal: (pinId) => {
-        const entry = (appState.profile.pinnedJournals || []).find((p) => p.id === pinId);
-        if (!entry) return;
-        openDungeonJournalModal(entry, () => openPinnedJournalsModal(onBackToVesper));
-      },
-      onDeletePinned: (pinId) => {
-        appState.profile.pinnedJournals = (appState.profile.pinnedJournals || []).filter((p) => p.id !== pinId);
-        saveProfile(appState.profile);
-        showToast('Removed Chronicle from Ledger');
-        render();
-      },
-    });
-  };
-  openModal('pinned-journals', 'Vesper’s Pinned Chronicles', render);
-}
-
-function buildDeckBreakdownHtml(run) {
-  const b = getDeckBreakdown(run);
-  const onTable = (run.room || []).filter(Boolean).length;
-  return `
-    <div class="rule-block" style="margin-bottom:10px;">
-      <h3>${iconSvg('cards', 'inline-ico')} Draw Pile (${b.total} left · ${onTable} on table)</h3>
-      <div class="career-grid" style="margin-top:8px;">
-        <div class="career-stat-box"><strong>${b.monsters}</strong><span>Monsters (♠/♣)</span></div>
-        <div class="career-stat-box"><strong>${b.weapons}</strong><span>Weapons (♦)</span></div>
-        <div class="career-stat-box"><strong>${b.potions}</strong><span>Potions (♥)</span></div>
-        <div class="career-stat-box"><strong>${b.shrines}</strong><span>Shrines (✦)</span></div>
-      </div>
-      <div style="margin-top:8px; text-align:center; font-size:12px;">
-        ${
-          b.bossInDeck
-            ? '<span style="color:#ff9ba8;">Dungeon Boss still lurks below!</span>'
-            : run.boss && !run.bossDefeated
-            ? '<span style="color:#ffe28a;">Dungeon Boss is on the table!</span>'
-            : '<span style="color:#8cf0be;">No Boss remaining in deck.</span>'
-        }
-      </div>
-    </div>
-  `;
-}
-
-function buildRunModifiersHtml(run) {
-  const bossPassive = getActiveRoomBossPassive(run);
-  const isMulti = isMulticlassState(run);
-  const blocks = [];
-  if (bossPassive) {
-    blocks.push(`
-      <div class="rule-block" style="border-color:rgba(232,68,92,0.55);">
-        <h3 style="color:#ff9ba8;">${iconSvg('crown', 'inline-ico')} Boss Aura: ${esc(bossPassive.name)}</h3>
-        <p>${esc(bossPassive.summary)}</p>
-      </div>
-    `);
-  }
-  if (Array.isArray(run.activeBoons) && run.activeBoons.length > 0) {
-    const boonLines = run.activeBoons
-      .map((id) => getBoonById(id))
-      .filter(Boolean)
-      .map((b) => {
-        let statusTag = '';
-        if (b.id === 'boon-shadowstep') {
-          statusTag = run.shadowstepUsed
-            ? ' <span class="boon-state-tag is-spent">Spent</span>'
-            : ' <span class="boon-state-tag is-ready">Ready</span>';
-        } else if (b.id === 'boon-blood-pact') {
-          statusTag = run.gritUsed
-            ? ' <span class="boon-state-tag is-spent">Spent</span>'
-            : ' <span class="boon-state-tag is-ready">Ready</span>';
-        }
-        return `<li><strong>${esc(b.name)}${statusTag}:</strong> ${esc(b.desc)}</li>`;
-      })
-      .join('');
-    blocks.push(`
-      <div class="rule-block" style="border-color:rgba(234,185,92,0.5);">
-        <h3 style="color:#f3c969;">${iconSvg('sparkle', 'inline-ico')} Active Shrine Boons (${run.activeBoons.length}/3)</h3>
-        <ul style="margin:4px 0 0 16px; padding:0; display:flex; flex-direction:column; gap:4px; font-size:12.5px;">${boonLines}</ul>
-      </div>
-    `);
-  }
-  if (run.isDailyDeal && run.dailyModifier) {
-    blocks.push(`
-      <div class="rule-block">
-        <h3>${iconSvg('sun', 'inline-ico')} Daily Pact: ${esc(run.dailyModifier.name)}</h3>
-        <p>${esc(run.dailyModifier.summary)}</p>
-      </div>
-    `);
-  }
-  const activeRelics =
-    !run.puristMode && !run.isEndless && !run.isDailyDeal && !run.isTutorial
-      ? run.activeRelics || getActiveLoreRelics(appState.profile)
-      : null;
-  const relicList = [];
-  if (activeRelics?.hasSilentBell) {
-    relicList.push({ name: 'The Silent Bell', desc: '+2 Max HP (Chapter 2 · Weeping Belfry Relic)' });
-  }
-  if (activeRelics?.hasFirstWhetstone) {
-    relicList.push({ name: 'The First Whetstone', desc: '+1 Starter Weapon ATK (Chapter 2 · Forged Blade Relic)' });
-  }
-  if (relicList.length > 0) {
-    blocks.push(`
-      <div class="rule-block">
-        <h3>${iconSvg('crown', 'inline-ico')} Campaign Relics (${relicList.length})</h3>
-        ${relicList
-          .map(
-            (r) => `
-              <div style="margin-top:6px;">
-                <strong style="color:#f5d68e;">${esc(r.name)}</strong>
-                <p style="color:#9be8b8; margin:2px 0 0;">+ ${esc(r.desc)}</p>
-              </div>
-            `
-          )
-          .join('')}
-      </div>
-    `);
-  }
-
-  if (run.shrinelessChallenge) {
-    blocks.push(`
-      <div class="rule-block" style="border-color:rgba(244,206,114,0.62);">
-        <h3 style="color:#ffe8a6;">★ Gilded Shrineless Challenge</h3>
-        <p style="margin:2px 0 0; color:#e6dcc8;">0 Sanctuary Shrines dealt in this descent — conquer the realm to gild it!</p>
-      </div>
-    `);
-  }
-
-  const activeSkills =
-    !run.puristMode && (!run.isDailyDeal || run.dailyFeaturedSkill) && Array.isArray(run.activeSkills)
-      ? run.activeSkills.map((id) => getSkillById(id)).filter(Boolean)
-      : [];
-  if (activeSkills.length > 0) {
-    blocks.push(`
-      <div class="rule-block">
-        <h3>${iconSvg('sparkle', 'inline-ico')} ${
-          run.dailySundayShowcase
-            ? 'Sunday Skill Showcase'
-            : `Active Knave Skills (${activeSkills.length})${isMulti ? ' · Split Focus' : ''}`
-        }</h3>
-        ${activeSkills
-          .map((sk) => {
-            const rk = Math.max(1, Math.min(3, Number(run.skillRanks?.[sk.id] || 1)));
-            const spec = getSkillRankSpec(sk.id, rk) || sk;
-            const rkTag = rk >= 2 ? ` ${getSkillRankRoman(rk)}` : '';
-            return `
-              <div style="margin-top:6px;">
-                <strong style="color:#fff2d6;">${esc(sk.name)}${rkTag}</strong>
-                <p style="color:#9be8b8; margin:2px 0;">+ ${esc(isMulti && spec.multiPro ? spec.multiPro : spec.pro)}</p>
-                <p style="color:#e8a4ad; margin:0;">− ${esc(spec.con)}</p>
-              </div>
-            `;
-          })
-          .join('')}
-      </div>
-    `);
-  } else if (blocks.length === 0) {
-    blocks.push(`
-      <div class="rule-block">
-        <h3>${iconSvg('shield', 'inline-ico')} Standard Descent</h3>
-        <p>No active Shrine Boons or Knave Skills equipped for this run.</p>
-      </div>
-    `);
-  }
-  return blocks.join('');
+  openPinnedJournalsOverlay(onBackToVesper, { dom, appState, openModal, showToast });
 }
 
 function openDeckBreakdownModal(run) {
@@ -4102,7 +3769,7 @@ function openDeckBreakdownModal(run) {
 function openRunModifiersModal(run) {
   const showDeck = appState.profile.deckTrackerEnabled !== false && !run.isTutorial;
   openModal('run-mods', showDeck ? 'Draw Pile & Active Rules' : 'Active Run Rules', () => {
-    dom.modalBody.innerHTML = `${showDeck ? buildDeckBreakdownHtml(run) : ''}${buildRunModifiersHtml(run)}`;
+    dom.modalBody.innerHTML = `${showDeck ? buildDeckBreakdownHtml(run) : ''}${buildRunModifiersHtml(run, appState.profile)}`;
   });
 }
 
@@ -5373,353 +5040,11 @@ function wireEvents() {
 }
 
 function renderTabletSidebars(run) {
-  if (!run || !dom.tabletDeckPanel || !dom.tabletCodexPanel) return;
-  if (window.innerWidth < 1024 || window.innerWidth <= window.innerHeight) return;
-
-  // 1) Control Column Middle Panel: Always-On Live Draw Pile + Active Buffs & Rules
-  const bd = getDeckBreakdown(run);
-  const sealObj = run.sovereignSeal > 0 ? getSovereignSealByLevel(run.sovereignSeal) : null;
-  const activeSkills = !run.puristMode && !run.isDailyDeal && Array.isArray(run.activeSkills) ? run.activeSkills : [];
-  const multi = isMulticlassSkills(activeSkills);
-  const activeBoons = Array.isArray(run.activeBoons) ? run.activeBoons : [];
-  const activeProvs = Array.isArray(run.activeProvisions) ? run.activeProvisions : [];
-  const bossPassive = getActiveRoomBossPassive(run);
-
-  const skillChips = activeSkills
-    .map((id) => {
-      const sk = getSkillById(id);
-      if (!sk) return '';
-      const rk = Math.max(1, Math.min(3, Number(run.skillRanks?.[id] || 1)));
-      const spec = getSkillRankSpec(id, rk) || sk;
-      const pro = multi && spec.multiPro ? spec.multiPro : spec.pro;
-      const rkTag = rk >= 2 ? ` ${getSkillRankRoman(rk)}` : '';
-      return `<div class="tp-buff-row"><strong>${esc(sk.name)}${rkTag}</strong><small>${esc(pro)}</small></div>`;
-    })
-    .join('');
-  const boonChips = activeBoons
-    .map((id) => {
-      const b = getBoonById(id);
-      if (!b) return '';
-      return `<div class="tp-buff-row is-boon"><strong>✦ ${esc(b.name)}</strong><small>${esc(b.desc)}</small></div>`;
-    })
-    .join('');
-  const provChips = activeProvs
-    .map((id) => {
-      const p = RUN_PROVISIONS.find((x) => x.id === id);
-      if (!p) return '';
-      return `<div class="tp-buff-row is-prov"><strong>${esc(p.name)}</strong><small>${esc(p.desc)}</small></div>`;
-    })
-    .join('');
-  const activeRelics =
-    !run.puristMode && !run.isEndless && !run.isDailyDeal && !run.isTutorial
-      ? run.activeRelics || getActiveLoreRelics(appState.profile)
-      : null;
-  const relicChips = [
-    activeRelics?.hasSilentBell
-      ? `<div class="tp-buff-row is-boon"><strong>✦ The Silent Bell</strong><small>+2 Max HP (Chapter 2 Relic)</small></div>`
-      : '',
-    activeRelics?.hasFirstWhetstone
-      ? `<div class="tp-buff-row is-boon"><strong>✦ The First Whetstone</strong><small>+1 Starter Weapon ATK (Chapter 2 Relic)</small></div>`
-      : '',
-  ].join('');
-
-  dom.tabletDeckPanel.innerHTML = `
-    <div class="tp-head">
-      <span class="tp-title">${iconSvg('layers', 'inline-ico')} Draw Pile</span>
-      <span class="tp-badge">${bd.total} Left</span>
-    </div>
-    <div class="tp-deck-grid">
-      <div class="tp-deck-stat is-mon"><span>♣ Monsters</span><strong>${bd.monsters}</strong></div>
-      <div class="tp-deck-stat is-wpn"><span>♦ Weapons</span><strong>${bd.weapons}</strong></div>
-      <div class="tp-deck-stat is-pot"><span>♥ Potions</span><strong>${bd.potions}</strong></div>
-      <div class="tp-deck-stat is-shr"><span>✦ Shrines</span><strong>${bd.shrines}</strong></div>
-    </div>
-    <div class="tp-boss-line ${bd.bossInDeck ? 'is-lurking' : ''}">
-      ${iconSvg('crown', 'inline-ico')}
-      <span>${
-        run.bossDefeated
-          ? 'Dungeon Boss Vanquished'
-          : bd.bossInDeck
-          ? `${esc(run.boss?.name || 'Boss')} lurks in deck`
-          : bossPassive
-          ? `${esc(run.boss?.name || 'Boss')} in encounter!`
-          : 'No Boss in remaining deck'
-      }</span>
-    </div>
-    <div class="tp-divider"></div>
-    <div class="tp-head">
-      <span class="tp-title">${iconSvg('sparkle', 'inline-ico')} Active Buffs &amp; Rules</span>
-      ${sealObj ? `<span class="tp-badge is-seal">Seal ${sealObj.roman}</span>` : ''}
-    </div>
-    <div class="tp-buffs-scroll">
-      ${
-        run.puristMode
-          ? `<div class="tp-buff-row"><strong>Purist Mode</strong><small>Classic 44-card rules · No Skills, Relics or Shrines.</small></div>`
-          : ''
-      }
-      ${
-        run.shrinelessChallenge
-          ? `<div class="tp-buff-row is-boon"><strong>★ Shrineless Challenge</strong><small>0 Sanctuary Shrines · Conquer to Gild</small></div>`
-          : ''
-      }
-      ${
-        sealObj
-          ? `<div class="tp-buff-row is-seal"><strong>Sovereign Seal ${sealObj.roman}</strong><small>${esc(sealObj.rule)}</small></div>`
-          : ''
-      }
-      ${
-        bossPassive
-          ? `<div class="tp-buff-row is-boss"><strong>Boss Trait · ${esc(bossPassive.name)}</strong><small>${esc(bossPassive.summary)}</small></div>`
-          : ''
-      }
-      ${relicChips}
-      ${skillChips}
-      ${boonChips}
-      ${provChips}
-      ${
-        !run.puristMode && !sealObj && !bossPassive && !relicChips && !skillChips && !boonChips && !provChips
-          ? `<div class="tp-empty-note">Standard descent rules active. Equip Skills or claim Shrine Boons to see live buffs here.</div>`
-          : ''
-      }
-    </div>
-  `;
-
-  renderTabletCodexPanel(run);
+  renderTabletSidebarsView(run, { dom, appState });
 }
 
 function renderTabletCodexPanel(run) {
-  if (!run || !dom.tabletCodexPanel) return;
-  if (window.innerWidth < 1024 || window.innerWidth <= window.innerHeight) return;
-  const activeTab = appState.tabletRightTab === 'journal' ? 'journal' : 'inspect';
-
-  let bodyHtml = '';
-  if (activeTab === 'journal') {
-    const entries = Array.isArray(run.journal) ? [...run.journal].reverse() : [];
-    const glyphs = {
-      'combat-weapon': '⚔',
-      'combat-bare': '✊',
-      potion: '♥',
-      'potion-wasted': '✕',
-      weapon: '♦',
-      shrine: '✦',
-      'shrine-reforge': '✦',
-      'shrine-boon': '✦',
-      flee: '↩',
-      info: '✧',
-    };
-    const fmtTabletInk = (txt) => {
-      let s = esc(txt || '');
-      s = s.replace(/(\(-\d+\s*HP\))/g, '<span class="j-dmg-num">$1</span>');
-      s = s.replace(/(\(\+\d+\s*HP[^)]*\))/g, '<span class="j-heal-num">$1</span>');
-      return s;
-    };
-    bodyHtml = entries.length
-      ? `<div class="tp-journal-list">
-           ${entries
-             .map((entry) => {
-               const k = entry.type || entry.kind || 'info';
-               const g = glyphs[k] || '•';
-               return `
-                 <div class="tp-journal-item is-${esc(k)}">
-                   <span class="tp-journal-enc">${g} Enc ${entry.enc || entry.room || 1}</span>
-                   <span class="tp-journal-txt">${fmtTabletInk(entry.text || '')}</span>
-                 </div>
-               `;
-             })
-             .join('')}
-         </div>`
-      : `<div class="tp-empty-note">Your Field Journal will record every strike, potion, and parley as you descend.</div>`;
-  } else {
-    const card = appState.tabletInspectCard || null;
-    if (!card) {
-      bodyHtml = `
-        <div class="tp-inspect-prompt">
-          ${iconSvg('codex', 'btn-ico')}
-          <strong>Compendium Inspector</strong>
-          <p>Press &amp; hold (or hover) any card on the table to inspect its artwork, weapon style, and lore.</p>
-        </div>
-      `;
-    } else {
-      const artPath = getCardArtPath(card);
-      const file = artPath ? artPath.split('/').pop() : '';
-      const entry = card.isBoss
-        ? CODEX_ENTRIES.find((e) => e.bossId && (e.bossId === card.bossId || e.bossId === run.boss?.id))
-        : file
-        ? CODEX_ENTRIES.find((e) => !e.bossId && (e.id === file || e.img === file))
-        : null;
-      const title = entry?.name || getCardFlavorName(card);
-      const wepStyleId = card.type === 'weapon' ? getWeaponCardStyle(card) : null;
-      const wepStyleName = wepStyleId ? WEAPON_STYLES.find((s) => s.id === wepStyleId)?.name || '' : '';
-      const baseTier = entry?.tier || (card.type === 'shrine' ? 'Sanctuary Shrine' : card.type === 'potion' ? 'Healing Elixir' : card.type === 'weapon' ? 'Weapon' : 'Dungeon Foe');
-      const tier = wepStyleName ? `${baseTier} · ${wepStyleName}` : baseTier;
-      const lore =
-        entry?.lore ||
-        (card.type === 'shrine'
-          ? 'An ancient stone sanctuary glowing in the vault gloom. Offers a choice of Full Heal, Weapon Reforge, or a permanent Shrine Boon.'
-          : 'A card drawn from the shifting Sovereign Deck.');
-      const rarity = entry ? getCodexRarity(entry) : card.isBoss ? 'boss' : card.rarity || '';
-      const kills = entry && entry.category === 'monsters' ? (appState.profile.defeatedMonsters?.[entry.id] || 0) : 0;
-      const target = entry && entry.category === 'monsters' ? getMasteryTarget(rarity) : 0;
-      const bp = card.isBoss ? getBossPassive(card.bossId || run.boss?.id) : null;
-      const effVal = card.type === 'monster' ? getEffectiveMonsterPower(run, card) : card.value;
-      const masteryPct = target > 0 ? Math.min(100, Math.round((kills / target) * 100)) : 0;
-      bodyHtml = `
-        <div class="tp-inspect-wrap">
-          ${
-            artPath
-              ? `<div class="tp-inspect-art-box ${rarity ? `rarity-${rarity}` : ''}">
-                   <img class="tp-inspect-art" src="${esc(artPath)}" alt="${esc(title)}" />
-                   ${effVal > 0 ? `<span class="tp-inspect-val">${card.type === 'weapon' ? `ATK ${effVal}` : card.type === 'potion' ? `+${effVal} HP` : `PWR ${effVal}`}</span>` : ''}
-                 </div>`
-              : ''
-          }
-          <div class="tp-inspect-meta">
-            <div class="tp-inspect-tier">${esc(tier)}</div>
-            <h3 class="tp-inspect-name">${esc(title)}</h3>
-            ${
-              bp
-                ? `<div class="tp-buff-row is-boss"><strong>${esc(bp.name)}</strong><small>${esc(bp.summary)}</small></div>`
-                : ''
-            }
-            ${
-              target > 0
-                ? `<div class="tp-mastery-line">
-                     <div class="tp-mastery-top"><span>Gilded Mastery</span><strong>${kills} / ${target}</strong></div>
-                     <div class="tp-mastery-bar"><span style="width:${masteryPct}%"></span></div>
-                   </div>`
-                : ''
-            }
-            <p class="tp-inspect-lore">${esc(lore)}</p>
-          </div>
-        </div>
-      `;
-    }
-
-    // Bottom-half Equipped Weapon mini-card showcase (actual scaled-down card filling the open space!)
-    const eqCard = run.weapon?.card || null;
-    if (eqCard) {
-      const eqArt = getCardArtPath(eqCard);
-      const eqName = getCardFlavorName(eqCard);
-      const eqStyleId = getWeaponCardStyle(eqCard);
-      const eqStyleName = eqStyleId ? WEAPON_STYLES.find((s) => s.id === eqStyleId)?.name || 'Weapon' : 'Weapon';
-      const eqMax = getWeaponMaxTarget(run.weapon, run.archetypeId, run);
-      const eqMaxLabel = eqMax === Infinity ? 'ANY' : eqMax >= 2 ? `≤${eqMax}` : '0';
-      const chainCount = run.weaponChain || 0;
-      bodyHtml += `
-        <div class="tp-ew-stage">
-          <div class="tp-ew-stage-head">
-            <span>${iconSvg('sword', 'inline-ico')} Equipped Weapon</span>
-            <small>${esc(eqStyleName)}</small>
-          </div>
-          <div class="tp-ew-card">
-            ${eqArt ? `<img class="tp-ew-card-art" src="${esc(eqArt)}" alt="${esc(eqName)}" />` : ''}
-            <div class="tp-ew-card-top">
-              <span class="tp-ew-card-rank">${eqCard.value}♦</span>
-              <span class="tp-ew-card-name">${esc(eqName)}</span>
-            </div>
-            <div class="tp-ew-card-foot">
-              <span class="tp-ew-pill is-atk">DEF/ATK <strong>${eqCard.value}</strong></span>
-              <span class="tp-ew-pill is-max ${eqMax !== Infinity && eqMax <= 4 ? 'is-low' : ''}">MAX <strong>${esc(eqMaxLabel)}</strong></span>
-              ${chainCount >= 2 ? `<span class="tp-ew-pill is-chain">${chainCount}×</span>` : ''}
-            </div>
-          </div>
-        </div>
-      `;
-    } else {
-      bodyHtml += `
-        <div class="tp-ew-stage">
-          <div class="tp-ew-stage-head">
-            <span>${iconSvg('fist', 'inline-ico')} Equipped Weapon</span>
-            <small>Unarmed</small>
-          </div>
-          <div class="tp-equipped-weapon-card is-unarmed">
-            <div class="tp-ew-thumb">${iconSvg('fist', 'btn-ico')}</div>
-            <div class="tp-ew-info">
-              <div class="tp-ew-name">Unarmed</div>
-              <div class="tp-ew-stats"><span class="tp-ew-pill">Tap any ♦ Weapon to arm</span></div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-  }
-
-  // Live Context Notices (Tutorial Guide, Boss Aura, Active Seal/Pact) placed right above Dungeon Name footer
-  const noticeBlocks = [];
-  const coach = getTutorialCoach(run);
-  if (coach) {
-    noticeBlocks.push(`
-      <div class="tp-notice is-tutorial">
-        <div class="tp-notice-head">${iconSvg('book', 'inline-ico')} ${esc(coach.step)}</div>
-        <div class="tp-notice-body">${esc(coach.text)}</div>
-      </div>
-    `);
-  }
-  const activeBossPassive = getActiveRoomBossPassive(run);
-  if (activeBossPassive) {
-    noticeBlocks.push(`
-      <div class="tp-notice is-boss">
-        <div class="tp-notice-head">${iconSvg('crown', 'inline-ico')} Boss Aura · ${esc(activeBossPassive.name)}</div>
-        <div class="tp-notice-body">${esc(activeBossPassive.summary)}</div>
-      </div>
-    `);
-  }
-  if (run.dailyModifier?.name) {
-    noticeBlocks.push(`
-      <div class="tp-notice is-pact">
-        <div class="tp-notice-head">${iconSvg('sparkle', 'inline-ico')} Daily Pact · ${esc(run.dailyModifier.name)}</div>
-        <div class="tp-notice-body">${esc(run.dailyModifier.desc || '')}</div>
-      </div>
-    `);
-  }
-  const noticesHtml = noticeBlocks.length ? `<div class="tp-notices">${noticeBlocks.join('')}</div>` : '';
-
-  // Pinned Run Ledger Footer (brings back Encounter Pips + Run Stats)
-  const clearedInRoom = Math.min(run.resolvedInRoom || 0, 3);
-  const leftInRoom = Math.max(0, 3 - clearedInRoom);
-  const isLastPick = leftInRoom === 1 && run.deck.length > 0 && run.status === 'playing';
-  const ledgerPips =
-    run.deck.length > 0
-      ? `<span class="meta-pips" title="${leftInRoom} move${leftInRoom === 1 ? '' : 's'} left in this room">${[0, 1, 2]
-          .map(
-            (i) =>
-              `<span class="enc-pip ${i < leftInRoom ? 'filled' : ''} ${
-                isLastPick && i === 0 ? 'is-last-pick' : ''
-              }"></span>`
-          )
-          .join('')}</span>`
-      : `<span class="tp-badge">Final Room</span>`;
-  const dungeonLabel = run.isEndless
-    ? `Unbound Rift · Wave ${run.endlessWave || 1}`
-    : run.dungeonName || 'Descent';
-
-  dom.tabletCodexPanel.innerHTML = `
-    <div class="tp-tabs" role="tablist">
-      <button type="button" class="tp-tab ${activeTab === 'inspect' ? 'is-active' : ''}" data-tp-tab="inspect">${iconSvg('book', 'inline-ico')} Inspect</button>
-      <button type="button" class="tp-tab ${activeTab === 'journal' ? 'is-active' : ''}" data-tp-tab="journal">${iconSvg('scroll', 'inline-ico')} Journal</button>
-    </div>
-    <div class="tp-codex-body">${bodyHtml}</div>
-    ${noticesHtml}
-    <div class="tp-run-footer">
-      <div class="tp-run-foot-head">
-        <span class="tp-run-dungeon">${esc(dungeonLabel)}</span>
-        ${ledgerPips}
-      </div>
-      <div class="tp-run-foot-stats">
-        <div class="tp-rf-stat"><span>Room</span><strong>#${run.roomNumber || 1}</strong></div>
-        <div class="tp-rf-stat"><span>Slain</span><strong>${run.monstersDefeated || 0}</strong></div>
-        <div class="tp-rf-stat"><span>Moves</span><strong>${leftInRoom} left</strong></div>
-      </div>
-    </div>
-  `;
-
-  dom.tabletCodexPanel.querySelectorAll('[data-tp-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      appState.tabletRightTab = btn.dataset.tpTab;
-      playSfx('card', appState.profile.soundEnabled);
-      renderTabletCodexPanel(run);
-    });
-  });
+  renderTabletCodexPanelView(run, { dom, appState });
 }
 
 let bootSplashActive = true;
