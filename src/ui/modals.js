@@ -1725,7 +1725,7 @@ export function renderDungeonJournalModal({
   }
 }
 
-export function renderStoryModal({ bodyEl, profile, onWatchCinematic, onWatchCh2Cinematic, onWatchCh3Cinematic, onWatchEpilogue, onReadShortStory }) {
+export function renderStoryModal({ bodyEl, profile, onWatchCinematic, onWatchCh2Cinematic, onWatchCh3Cinematic, onWatchEpilogue, onWatchFullStory, onReadShortStory }) {
   const defeatedBossSet = new Set(profile.bossesDefeated || []);
   const claimedCount = STORY_SEALS.filter((s) => defeatedBossSet.has(s.bossId)).length;
   const endgameWon = defeatedBossSet.has('crimson-scoundrel');
@@ -1836,6 +1836,9 @@ export function renderStoryModal({ bodyEl, profile, onWatchCinematic, onWatchCh2
             ch3Won
               ? `<button type="button" class="metal-btn story-watch-btn" data-action="watch-epilogue">
                    ${iconSvg('crown', 'inline-ico')} Finale Epilogue
+                 </button>
+                 <button type="button" class="primary-btn story-watch-btn" data-action="watch-full-story">
+                   ${iconSvg('sparkle', 'inline-ico')} Watch Full Story
                  </button>`
               : ''
           }
@@ -1896,6 +1899,10 @@ export function renderStoryModal({ bodyEl, profile, onWatchCinematic, onWatchCh2
   const epiBtn = bodyEl.querySelector('[data-action="watch-epilogue"]');
   if (epiBtn && onWatchEpilogue) {
     epiBtn.addEventListener('click', () => onWatchEpilogue());
+  }
+  const fullStoryBtn = bodyEl.querySelector('[data-action="watch-full-story"]');
+  if (fullStoryBtn && onWatchFullStory) {
+    fullStoryBtn.addEventListener('click', () => onWatchFullStory());
   }
   const taleBtn = bodyEl.querySelector('[data-action="read-short-story"]');
   if (taleBtn && onReadShortStory) {

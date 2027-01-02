@@ -14,6 +14,7 @@ import {
 import { CODEX_ENTRIES, getCodexRarity } from './data/codexLore.js';
 import {
   STORY_SEALS,
+  INTRO_CINEMATIC_SCENES,
   CHAPTER2_CINEMATIC_SCENES,
   CHAPTER3_CINEMATIC_SCENES,
   CHAPTER2_RELICS,
@@ -157,7 +158,7 @@ import {
   buildRunModifiersHtml,
 } from './ui/runOverlays.js';
 
-const APP_VERSION = 'v319';
+const APP_VERSION = 'v320';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -4748,6 +4749,19 @@ function openStoryModal() {
         playStoryCinematic({
           scenes: CHAPTER3_EPILOGUE,
           finishLabel: 'Return to Map',
+        });
+      },
+      onWatchFullStory: () => {
+        closeModal();
+        if (appState.profile.musicEnabled) startBackgroundMusic('croupier');
+        playStoryCinematic({
+          scenes: [
+            ...INTRO_CINEMATIC_SCENES,
+            ...CHAPTER2_CINEMATIC_SCENES,
+            ...CHAPTER3_CINEMATIC_SCENES,
+            ...CHAPTER3_EPILOGUE,
+          ],
+          finishLabel: 'Return to Crossroads',
         });
       },
       onReadShortStory: () => {
