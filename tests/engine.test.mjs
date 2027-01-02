@@ -1167,3 +1167,120 @@ test('3-Rank Skill Tree gates, dial-your-rank, -3 Max HP cap, Rank II/III mechan
   const pickedBow = pickStyledWeaponForRank(10, ['bows'], 0);
   assert.ok(pickedBow && pickedBow.style === 'bows');
 });
+
+test('AAA Polish v313: conflict-free mergeProfiles, GPGS cloudBridge & Rift +4 HP wave breather', async () => {
+  const { mergeProfiles, getDefaultProfile } = await import('../src/game/storage.js');
+  const {
+    registerCloudProvider,
+    isCloudSyncAvailable,
+    syncCloudProfile,
+    submitRankedScore,
+    GPGS_LEADERBOARD_KEYS,
+  } = await import('../src/game/cloudBridge.js');
+  const { appendEndlessWave } = await import('../src/game/engine.js');
+
+  // 1. Deterministic conflict-free merge between phone & tablet saves
+  const phone = {
+    ...getDefaultProfile(),
+    updatedAt: 1000,
+    playerName: 'VicnaPhone',
+    selectedDeck: 'obsidian-gold',
+    xp: 2400,
+    gold: 180,
+    dungeonsCleared: 12,
+    bossesDefeated: ['khepri', 'crimson-scoundrel'],
+    gildedDungeonIds: ['whispering-crypt'],
+    unlockedSkills: ['bitter-tonic', 'panacea-vessel'],
+    skillRanks: { 'bitter-tonic': 2, 'panacea-vessel': 1 },
+    ownedGear: ['gear-soup-spoon'],
+    defeatedMonsters: { 'grave-hound': 9, 'khepri': 2 },
+    dailyDealsCompleted: ['2027-01-01'],
+  };
+  const tablet = {
+    ...getDefaultProfile(),
+    updatedAt: 2000,
+    playerName: 'VicnaTablet',
+    selectedDeck: 'class-healer',
+    xp: 2100,
+    gold: 310,
+    dungeonsCleared: 15,
+    bossesDefeated: ['crimson-scoundrel', 'dealer-of-fates'],
+    gildedDungeonIds: ['sunken-catacombs'],
+    unlockedSkills: ['bitter-tonic', 'overflow-elixir'],
+    skillRanks: { 'bitter-tonic': 1, 'overflow-elixir': 3 },
+    ownedGear: ['gear-oven-mitts'],
+    defeatedMonsters: { 'grave-hound': 12, 'amber-chimera': 4 },
+    dailyDealsCompleted: ['2027-01-02'],
+  };
+
+  const merged = mergeProfiles(phone, tablet);
+  assert.equal(merged.playerName, 'VicnaTablet'); // Newer timestamp wins preferences
+  assert.equal(merged.selectedDeck, 'class-healer');
+  assert.equal(merged.xp, 2400); // Monotonic max
+  assert.equal(merged.gold, 310);
+  assert.equal(merged.dungeonsCleared, 15);
+  assert.deepEqual(merged.bossesDefeated.sort(), ['crimson-scoundrel', 'dealer-of-fates', 'khepri']);
+  assert.deepEqual(merged.gildedDungeonIds.sort(), ['sunken-catacombs', 'whispering-crypt']);
+  assert.equal(merged.skillRanks['bitter-tonic'], 2);
+  assert.equal(merged.skillRanks['overflow-elixir'], 3);
+  assert.deepEqual(merged.ownedGear.sort(), ['gear-oven-mitts', 'gear-soup-spoon']);
+  assert.equal(merged.defeatedMonsters['grave-hound'], 12);
+  assert.equal(merged.defeatedMonsters['khepri'], 2);
+  assert.equal(merged.defeatedMonsters['amber-chimera'], 4);
+  assert.deepEqual(merged.dailyDealsCompleted.sort(), ['2027-01-01', '2027-01-02']);
+
+  // 2. Cloud Bridge adapter (mock GPGS provider)
+  assert.equal(isCloudSyncAvailable(), false);
+  const submitted = [];
+  let savedRemote = null;
+  registerCloudProvider({
+    name: 'mock-gpgs',
+    async loadSnapshot() {
+      return tablet;
+    },
+    async saveSnapshot(prof) {
+      savedRemote = prof;
+      return true;
+    },
+    async submitScore(key, score, meta) {
+      submitted.push({ key, score, meta });
+      return true;
+    },
+  });
+  assert.equal(isCloudSyncAvailable(), true);
+  const syncRes = await syncCloudProfile(phone);
+  assert.equal(syncRes.synced, true);
+  assert.equal(syncRes.profile.xp, 2400);
+  assert.equal(savedRemote.xp, 2400);
+
+  const dailySubmit = await submitRankedScore({ isDailyDeal: true, status: 'won', score: 4250, dailyDateKey: '2027-01-02' });
+  assert.equal(dailySubmit, true);
+
+  const riftSubmit = await submitRankedScore({
+    isEndless: true,
+    endlessDifficulty: 'veteran',
+    score: 12800,
+    waveNumber: 4,
+  });
+  assert.equal(riftSubmit, true);
+  assert.equal(submitted.length, 2);
+  assert.equal(submitted[0].key, GPGS_LEADERBOARD_KEYS.daily_deal);
+  assert.equal(submitted[1].key, GPGS_LEADERBOARD_KEYS.rift_veteran);
+
+  // Reset provider so other tests remain isolated
+  registerCloudProvider(null);
+
+  // 3. Unbound Rift +4 HP Between-Wave Breather (Regular vs Purist)
+  const regRift = createNewRun('infinite-abyss', 'RIFTBR1', { endlessDifficulty: 'adventurer' });
+  regRift.hp = 10;
+  appendEndlessWave(regRift);
+  assert.equal(regRift.waveNumber, 2);
+  assert.equal(regRift.hp, 14);
+  assert.equal(regRift.lastWaveBreatherHeal, 4);
+
+  const puristRift = createNewRun('infinite-abyss', 'RIFTBR2', { puristMode: true });
+  puristRift.hp = 10;
+  appendEndlessWave(puristRift);
+  assert.equal(puristRift.waveNumber, 2);
+  assert.equal(puristRift.hp, 10); // Purist gets no breather heal!
+});

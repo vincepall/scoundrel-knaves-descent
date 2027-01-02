@@ -15,6 +15,7 @@ import { CODEX_ENTRIES, getCodexRarity } from './data/codexLore.js';
 import {
   STORY_SEALS,
   CHAPTER2_CINEMATIC_SCENES,
+  CHAPTER3_CINEMATIC_SCENES,
   CHAPTER2_RELICS,
   CHAPTER3_EPILOGUE,
   SHORT_STORY,
@@ -128,6 +129,7 @@ import {
   importBackupCode,
   importBackupCodeAsync,
 } from './game/storage.js';
+import { submitRankedScore } from './game/cloudBridge.js';
 import {
   playSfx,
   startBackgroundMusic,
@@ -144,7 +146,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v312';
+const APP_VERSION = 'v313';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -474,6 +476,24 @@ function renderCurrentView() {
       onOpenArchetypes: () => openSkillTreeModal(),
       onOpenVesper: () => openVesperModal(false),
       onOpenSovereignSeals: () => openSovereignSealsModal(),
+      onToggleMute: () => {
+        const currentlyMuted = appState.profile.soundEnabled === false && appState.profile.musicEnabled === false;
+        if (currentlyMuted) {
+          appState.profile.soundEnabled = true;
+          appState.profile.musicEnabled = true;
+          saveProfile(appState.profile);
+          startBackgroundMusic(getMapMusicTrack());
+          playSfx('card', true);
+          showToast('Sound & Music Unmuted');
+        } else {
+          appState.profile.soundEnabled = false;
+          appState.profile.musicEnabled = false;
+          saveProfile(appState.profile);
+          stopBackgroundMusic();
+          showToast('Sound & Music Muted');
+        }
+        renderCurrentView();
+      },
     });
   } else if (appState.activeRun) {
     renderGameTable();
@@ -1338,9 +1358,10 @@ function updateSlideFleeState(fleeAllowed, run) {
     dom.slideFleeLabel.innerHTML = `<span>${reason}</span>`;
   }
 
-  // Sync 1-Step Undo Dock Button (respects Hardcore lock & menu toggle)
+  // Sync 1-Step Undo Dock Button (disabled in Hardcore, Ranked Daily Deals & Unbound Rift, or when toggled off)
   if (dom.btnTableUndo) {
-    const allowUndo = !run.hardcoreRun && appState.profile.allowUndo !== false;
+    const isRankedMode = Boolean(run.isDailyDeal || run.isEndless);
+    const allowUndo = !isRankedMode && !run.hardcoreRun && appState.profile.allowUndo !== false;
     dom.btnTableUndo.style.display = allowUndo ? '' : 'none';
     dom.btnTableUndo.disabled = !allowUndo || !appState.undoSnapshot || run.status !== 'playing';
   }
@@ -1492,7 +1513,15 @@ function triggerBossDefeatCinematic(bossCard, run, onDone) {
 
 function handleUndo() {
   if (!appState.activeRun || appState.activeRun.status !== 'playing') return;
-  if (appState.activeRun.hardcoreRun || appState.profile.allowUndo === false || !appState.undoSnapshot) return;
+  if (
+    appState.activeRun.isDailyDeal ||
+    appState.activeRun.isEndless ||
+    appState.activeRun.hardcoreRun ||
+    appState.profile.allowUndo === false ||
+    !appState.undoSnapshot
+  ) {
+    return;
+  }
   appState.activeRun = { ...appState.undoSnapshot, usedUndo: true };
   appState.undoSnapshot = null;
   saveLastPlayed(appState.activeRun);
@@ -2094,6 +2123,7 @@ function handleFlee() {
 function handleRunFinished(runState) {
   const beforeUnlocks = getUnlockedSnapshot(appState.profile);
   const wasCh2UnlockedBefore = isChapter2Unlocked(appState.profile);
+  const wasCh3UnlockedBefore = isChapter3Unlocked(appState.profile);
 
   let bankedMastery = { count: 0, newlyGilded: [] };
   if (runState.status === 'won') {
@@ -2223,6 +2253,11 @@ function handleRunFinished(runState) {
     endlessMeta = recordEndlessRun(appState.profile, runState);
   }
 
+  // Forward verified ranked scores to Google Play Games Services when active
+  if ((runState.isDailyDeal && runState.status === 'won') || runState.isEndless) {
+    submitRankedScore(runState).catch(() => {});
+  }
+
   saveProfile(appState.profile);
 
   const afterUnlocks = getUnlockedSnapshot(appState.profile);
@@ -2232,6 +2267,7 @@ function handleRunFinished(runState) {
   }
 
   const justUnlockedCh2 = !wasCh2UnlockedBefore && isChapter2Unlocked(appState.profile);
+  const justUnlockedCh3 = !wasCh3UnlockedBefore && isChapter3Unlocked(appState.profile);
 
   let gearDrop = null;
   if (runState.status === 'won' && !runState.isTutorial && !runState.isDailyDeal) {
@@ -2368,6 +2404,23 @@ function handleRunFinished(runState) {
                 appState.activeChapter = 3;
                 appState.selectedDungeonId = 'croupier-table';
                 setView('map');
+              },
+            });
+            return;
+          }
+          if (justUnlockedCh3) {
+            if (appState.profile.musicEnabled) startBackgroundMusic('opera');
+            playStoryCinematic({
+              scenes: CHAPTER3_CINEMATIC_SCENES,
+              finishLabel: 'Enter Chapter 3',
+              onFinish: () => {
+                appState.activeChapter = 3;
+                appState.selectedDungeonId = 'gilded-opera';
+                appState.profile.lastMapChapter = 3;
+                appState.profile.lastMapDungeonId = 'gilded-opera';
+                saveProfile(appState.profile);
+                setView('map');
+                showToast('Chapter 3 Unlocked: The Burned Court!');
               },
             });
             return;

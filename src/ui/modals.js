@@ -160,8 +160,8 @@ export function renderCustomizeModal({
     bodyEl.innerHTML = `
       <div class="seg-tabs">${tabsHtml}</div>
       <div class="rule-block" style="margin-bottom:8px;">
-        <h3>${iconSvg('sparkle', 'inline-ico')} Roleplay Equipment (${wornCount}/4 Worn · ${ownedSet.size}/${ROLEPLAY_GEAR.length} Owned)</h3>
-        <p style="margin:0; font-size:11.5px;">Pure roleplay curios (zero stats). Equip up to 1 Footwear, 1 Amulet, 1 Gloves &amp; 1 Attire to add custom comedy &amp; adventure lines to your Field Journal!</p>
+        <h3>${iconSvg('sparkle', 'inline-ico')} Roleplay Curios (${wornCount}/4 Worn · ${ownedSet.size}/${ROLEPLAY_GEAR.length} Owned)</h3>
+        <p style="margin:0; font-size:11.5px;">Optional whimsical curios (zero stats — unequip anytime for a pure dark-fantasy Chronicle). Equip up to 1 Footwear, 1 Amulet, 1 Gloves &amp; 1 Attire to add custom vignettes to your Field Journal.</p>
       </div>
       <div class="gear-slots-wrap">${slotsHtml}</div>
     `;
@@ -589,24 +589,24 @@ export function renderRulesModal(bodyEl) {
     {
       tab: 'basics',
       title: 'Controls & Shortcuts',
-      keywords: 'controls keyboard pc desktop mobile undo touch shortcuts',
+      keywords: 'controls keyboard pc desktop mobile undo touch shortcuts ranked',
       html: `
         <ul>
-          <li><strong>Mobile:</strong> Tap a Weapon/Potion to use it, tap a Monster’s <strong>Weapon</strong> or <strong>Barehanded</strong> button directly, <strong>press &amp; hold any card</strong> to inspect its Bestiary lore &amp; Boss ability, and drag <strong>Slide to Flee</strong>.</li>
+          <li><strong>Mobile &amp; Tablet:</strong> Tap a Weapon/Potion to use it, tap a Monster’s <strong>Weapon</strong> or <strong>Barehanded</strong> button directly, <strong>press &amp; hold any card</strong> to inspect its Compendium lore &amp; Boss ability, and drag <strong>Slide to Flee</strong> (or switch to Tap-to-Flee in Settings).</li>
           <li><strong>PC Keyboard:</strong> <code>1–4</code> play cards (<code>Shift+1–4</code> fight barehanded), <strong>right-click or hold</strong> any card to inspect lore, <code>Z</code> Undo, <code>F</code> Flee, <code>M</code> Map, <code>Esc</code> Menu.</li>
-          <li><strong>1-Step Undo &amp; Draw Pile Tracker:</strong> Rewind your last move anytime, and tap the remaining deck count chip to view unseen Monsters, Weapons, Potions, and Shrines (both can be toggled off in <strong>Settings</strong>).</li>
+          <li><strong>1-Step Undo &amp; Draw Pile Tracker:</strong> Rewind your last move in Campaign runs (toggleable in <strong>Settings</strong>; automatically locked off in ranked <strong>Daily Deals</strong> and <strong>The Unbound Rift</strong> for fair leaderboards). Tap the Draw Pile chip or Buffs button anytime to inspect unseen cards and active rules.</li>
         </ul>
       `,
     },
     {
       tab: 'combat',
       title: 'Weapon DEF/ATK vs. MAX Durability',
-      keywords: 'weapon combat attack defense max durability degrade safe kill',
+      keywords: 'weapon combat attack defense max durability degrade safe kill styles',
       html: `
         <ul>
           <li><strong>Safe Kills:</strong> If your weapon’s <strong>DEF/ATK</strong> ≥ monster power, you take <strong>0 damage</strong>. Otherwise you take the difference (<code>Monster − Weapon</code>).</li>
           <li><strong>Strictly Descending MAX:</strong> After slaying a monster with a weapon, that weapon’s <strong>MAX</strong> drops strictly below the slain monster’s value (e.g., slaying a 10 sets MAX to 9).</li>
-          <li><strong>Replacing Weapons:</strong> Equipping a new Diamond weapon discards your old one and resets MAX to <strong>ANY</strong>.</li>
+          <li><strong>Replacing Weapons &amp; Styles:</strong> Equipping a new Diamond weapon discards your old one and resets MAX to <strong>ANY</strong>. Filter your preferred Weapon Styles (1H, 2H, Daggers, Bows, Crossbows, Magic, Artificer) inside <strong>Customize → Weapons</strong>.</li>
           <li><strong>Blade Combo Chain:</strong> Slaying 2+ monsters in a row with the <em>same</em> weapon awards escalating bonus points (<code>+50</code> at 2×, <code>+100</code> at 3×, <code>+175</code> at 4×, <code>+250</code> at 5×+).</li>
         </ul>
       `,
@@ -614,9 +614,9 @@ export function renderRulesModal(bodyEl) {
     {
       tab: 'combat',
       title: 'Boss Signature Abilities',
-      keywords: 'boss ability passive aura khepri warden ignis briar star eater crimson oathbreaker malakor seraph vaelen dealer',
+      keywords: 'boss ability passive aura khepri warden ignis briar star eater crimson oathbreaker malakor seraph vaelen dealer croupier',
       html: `
-        <p>Every Dungeon Boss projects a unique <strong>Signature Aura</strong> while on the table (disabled in Purist Mode). Tap the crimson crown chip during a Boss fight—or inspect any Boss in the Bestiary—to view their passive.</p>
+        <p>Every Dungeon Boss projects a unique <strong>Signature Aura</strong> while on the table (disabled in Purist Mode). Tap the crimson crown chip during a Boss fight—or inspect any Boss in the Compendium—to view their passive.</p>
       `,
     },
     {
@@ -630,11 +630,12 @@ export function renderRulesModal(bodyEl) {
     {
       tab: 'combat',
       title: 'Potions & Sanctuary Shrines',
-      keywords: 'potion heal shrine reforge full heal waste',
+      keywords: 'potion heal shrine reforge full heal waste boon shrineless gilded',
       html: `
         <ul>
-          <li><strong>1 Potion Per Encounter:</strong> Only your first Potion in an encounter heals; drinking a second Potion in the same room wastes it (except as <em>The Alchemist</em>).</li>
-          <li><strong>Sanctuary Shrines (Regular Mode):</strong> Choose between a <strong>Full Heal</strong> or <strong>Reforge Weapon</strong> (+2 ATK &amp; resets MAX to ANY).</li>
+          <li><strong>1 Potion Per Encounter:</strong> Only your first Potion in an encounter heals; drinking a second Potion in the same room wastes it (unless you equip the <em>Double Draught</em> or <em>Panacea Vessel</em> skill).</li>
+          <li><strong>Sanctuary Shrines (Regular Mode):</strong> Choose between a <strong>Full Heal</strong>, <strong>Reforge Weapon</strong> (+2 ATK &amp; resets MAX to ANY), or a permanent <strong>Shrine Boon</strong> for the run.</li>
+          <li><strong>Gilded Shrineless Vaults:</strong> After clearing a Chapter’s finale, toggle <strong>Shrineless</strong> on the Vault Entry screen to remove all Shrines and earn a permanent <strong>Gilded Star</strong> + <code>+40 G</code> first-clear bonus.</li>
         </ul>
       `,
     },
@@ -644,31 +645,42 @@ export function renderRulesModal(bodyEl) {
       keywords: 'difficulty purist regular novice adventurer veteran master legend hardest',
       html: `
         <ul>
-          <li><strong>Regular Difficulty:</strong> Enables Sanctuary Shrines, Starter Blades, Knave Classes, and Chapter 2 Campaign Relics across Novice, Adventurer, Veteran, Master, and Legend tiers.</li>
-          <li><strong>Purist Difficulty (Hardest):</strong> Enforces strict 44-card classic Scoundrel rules everywhere—<strong>20 HP, Unarmed, No Shrines, No Relics, and No Class abilities</strong>. In The Unbound Rift, Purist awards ×1.5 Score.</li>
+          <li><strong>Regular Difficulty:</strong> Enables Sanctuary Shrines, Starter Blades, Knave Skills, Provisions, and Chapter 2 Campaign Relics across the 3-Chapter Campaign and Unbound Rift tiers.</li>
+          <li><strong>Purist Difficulty (Hardest):</strong> Enforces strict 44-card classic Scoundrel rules everywhere—<strong>20 HP, Unarmed, No Shrines, No Relics, No Provisions, and No Skills</strong>. In The Unbound Rift, Purist awards ×1.5 Score.</li>
         </ul>
       `,
     },
     {
       tab: 'modes',
-      title: 'Campaign: Chapter 1 & Chapter 2',
-      keywords: 'campaign story seals chapter 1 chapter 2 eclipse relics boss',
+      title: 'Campaign: Chapters 1, 2 & 3',
+      keywords: 'campaign story seals chapter 1 chapter 2 chapter 3 eclipse burned court croupier relics boss',
       html: `
         <ul>
-          <li><strong>Chapter 1 (Five Seals):</strong> Defeat the 5 biome Guardians to reclaim all Five Seals and unlock <strong>Obsidian Throne</strong>.</li>
-          <li><strong>Chapter 2 (The Eclipse Road):</strong> Defeating the Crimson Scoundrel opens the northern road with 3 main vaults and 2 optional Boss Vaults guarding permanent <strong>Campaign Relics</strong> (suppressed inside The Unbound Rift &amp; Daily Deals).</li>
+          <li><strong>Chapter 1 (The Shattered Deck):</strong> Reclaim the Five Seals from the realm’s biome Guardians to unlock <strong>Obsidian Throne</strong>.</li>
+          <li><strong>Chapter 2 (The Eclipse Road):</strong> March north through 3 main vaults and 2 optional Relic Vaults guarding permanent <strong>Campaign Relics</strong> (+2 Max HP &amp; +1 Starter ATK in Campaign; suppressed in Daily Deals &amp; Unbound Rift).</li>
+          <li><strong>Chapter 3 (The Burned Court):</strong> Ascend through 6 gilded vaults to challenge the 3-phase <strong>Grand Croupier</strong> at The Sovereign’s Table and unlock the World Map Music Picker &amp; Sovereign Seals.</li>
         </ul>
       `,
     },
     {
       tab: 'modes',
-      title: 'Universal Daily Deal & Sunday Showcase',
-      keywords: 'daily deal pact sunday showcase calendar streak seed worldwide',
+      title: 'Sovereign Seals (Endgame I–X)',
+      keywords: 'sovereign seals endgame ascension decree vesper titles trial vaults',
       html: `
         <ul>
-          <li><strong>Global UTC Seed &amp; Streak Shields:</strong> Every player worldwide gets the exact same shuffled deck and one of <strong>${DAILY_MODIFIERS.length} rotating Daily Pacts</strong> each day, tracked on your Monthly Calendar &amp; Streak. Earn <strong>+1 Streak Shield</strong> every 7 clears (auto-protects your streak if you miss 1 day).</li>
-          <li><strong>Mon–Sat (Classic Scoundrel):</strong> Strictly Classic Scoundrel with Campaign Relics suppressed for 100% fair competition.</li>
-          <li><strong>Sunday Class Showcase:</strong> Every Sunday, all players worldwide play the same seed locked to a rotating featured Class (even if you haven’t unlocked it yet!).</li>
+          <li><strong>Ten Escalating Decrees:</strong> After defeating the Grand Croupier, open the <strong>Sovereign Seals</strong> scroll on the World Map (or speak with Vesper) to activate Seal modifiers—stronger monsters, thinner healing, deadlier bosses, and harsher flee taxes.</li>
+          <li><strong>Mastery &amp; Titles:</strong> Clear a Seal’s 3 Trial Vaults to unlock the next Seal tier, earn permanent score multipliers, and claim prestige Knave Titles.</li>
+        </ul>
+      `,
+    },
+    {
+      tab: 'modes',
+      title: 'Universal Daily Deal & Weekly Bounties',
+      keywords: 'daily deal pact calendar streak seed worldwide weekly bounties crown ranked',
+      html: `
+        <ul>
+          <li><strong>Global UTC Seed &amp; Ranked Integrity:</strong> Every player worldwide gets the exact same shuffled deck and one of <strong>${DAILY_MODIFIERS.length} rotating Daily Pacts</strong> each day, with Undo locked off and Relics suppressed for 100% fair competition.</li>
+          <li><strong>Streak Shields &amp; Weekly Bounties:</strong> Earn <strong>+1 Streak Shield</strong> every 7 Daily clears, and complete 3 fresh <strong>Weekly Bounties</strong> every Monday (00:00 UTC) to earn a <strong>Weekly Crown</strong>.</li>
         </ul>
       `,
     },
@@ -685,46 +697,47 @@ export function renderRulesModal(bodyEl) {
     },
     {
       tab: 'modes',
-      title: 'Weekly Bounties & The Unbound Rift',
-      keywords: 'weekly bounties crown endless unbound rift wave leaderboard',
+      title: 'The Unbound Rift (Endless)',
+      keywords: 'endless unbound rift wave leaderboard breather ranked',
       html: `
         <ul>
-          <li><strong>Weekly Bounties:</strong> Three fresh Bounties rotate every Monday (00:00 UTC) from a pool of 24 challenges. Clear all 3 in a week to earn a <strong>Weekly Crown</strong>.</li>
-          <li><strong>The Unbound Rift (Endless):</strong> Infinite waves mixing every monster across all biomes, escalating Wave Bosses from Wave 1, empowered face cards from Wave 2+, and per-difficulty Top-10 Leaderboards.</li>
+          <li><strong>Infinite Escalating Waves:</strong> Mixes monsters from every biome with Wave Bosses from Wave 1, empowered face cards from Wave 2+, and a <code>+4 HP</code> breather recovery between waves (disabled in Purist).</li>
+          <li><strong>Ranked Leaderboards:</strong> 1-Step Undo is automatically locked off in The Unbound Rift so every Top-10 Leaderboard entry is 100% authentic.</li>
         </ul>
       `,
     },
     {
       tab: 'progress',
-      title: 'Knave Leveling & Progressive Unlocks',
-      keywords: 'xp level leveling skill points unlock vesper shop daily bounties',
+      title: 'Knave Leveling & 3-Rank Skill Tree',
+      keywords: 'xp level leveling skill points rank tier dial respec unlock vesper shop',
       html: `
         <ul>
           <li><strong>Earn XP Every Run:</strong> Every slain monster grants XP equal to its value (Bosses 2×, Victory +25 XP), even on Defeat.</li>
-          <li><strong>System Unlocks:</strong> <strong>Lv. 2</strong> unlocks Vesper’s Shop · <strong>Lv. 3</strong> unlocks the Skill Tree &amp; Slot 1 · <strong>Lv. 4</strong> unlocks Daily Deals &amp; Weekly Bounties · <strong>Lv. 6 &amp; 11</strong> unlock Active Skill Slots 2 &amp; 3 for multiclassing.</li>
-          <li><strong>Trade-Off Skill Tree:</strong> Tap your <strong>Knave Portrait</strong> (or <strong>Skills</strong> on the Map) to spend Skill Points down the <strong>Fighter</strong>, <strong>Healer</strong>, and <strong>Rogue</strong> branches. Every skill pairs a strong perk with a real drawback, locks when you enter a dungeon, and auto-disables in Purist Mode &amp; Daily Deals.</li>
+          <li><strong>Progressive Unlocks:</strong> <strong>Lv. 2</strong> unlocks Vesper’s Shop · <strong>Lv. 3</strong> unlocks the Skill Tree &amp; Slot 1 · <strong>Lv. 4</strong> unlocks Daily Deals &amp; Weekly Bounties · <strong>Lv. 6 &amp; 11</strong> unlock Slots 2 &amp; 3 for multiclassing.</li>
+          <li><strong>3-Rank Trade-Off Skills:</strong> Invest Skill Points across <strong>Fighter</strong>, <strong>Healer</strong>, and <strong>Rogue</strong> branches. Clearing Chapter 2 unlocks <strong>Rank II</strong> (+1 SP) and Chapter 3 unlocks <strong>Rank III</strong> (+2 SP). Dial any unlocked skill back to a lower rank anytime to fine-tune its drawback, or buy a <strong>Scroll of Unbinding</strong> from Vesper to respec all SP.</li>
         </ul>
       `,
     },
     {
       tab: 'progress',
-      title: 'Mastery Contracts & Gilded Bestiary',
-      keywords: 'mastery contracts unlocks cosmetics deck hud background bestiary gilded',
+      title: 'Compendium, Contracts & Roleplay Curios',
+      keywords: 'compendium mastery contracts unlocks cosmetics deck hud background bestiary gilded curios gear',
       html: `
         <ul>
-          <li><strong>60 Mastery Contracts:</strong> Complete challenges across Novice, Adventurer, Veteran, Master, and Rift/Daily tiers to unlock Card Decks, Table Backgrounds, and HUD Styles. Tap any locked cosmetic to view its required Contract.</li>
-          <li><strong>Gilded Bestiary:</strong> Defeat monsters <strong>10× Common / 6× Rare / 4× Mythic / 3× Boss</strong> to earn permanent Gilded Mastery borders. Kills bank when you conquer a dungeon or clear a Wave in The Unbound Rift.</li>
+          <li><strong>Mastery Contracts:</strong> Complete challenges across Campaign, Weapon Styles, and Rift/Daily tiers to unlock Card Decks, Table Backgrounds, and HUD Styles.</li>
+          <li><strong>Gilded Compendium:</strong> Defeat monsters <strong>10× Common / 6× Rare / 4× Mythic / 3× Boss</strong> to earn permanent Gilded Mastery borders. Kills bank when you conquer a vault or clear a Rift Wave.</li>
+          <li><strong>Roleplay Curios:</strong> Optional zero-stat Footwear, Amulets, Gloves, and Attire found as rare drops or in Vesper’s Shop that weave custom vignettes into your Field Journal.</li>
         </ul>
       `,
     },
     {
       tab: 'progress',
-      title: 'Save Slots, Backup & Credits',
-      keywords: 'save slots new game backup transfer export import credits zach gage kurt bieg',
+      title: 'Save Slots, Cloud Sync & Credits',
+      keywords: 'save slots new game backup transfer export import cloud google play credits zach gage kurt bieg',
       html: `
         <ul>
-          <li><strong>Campaign Save Slots &amp; Backup:</strong> Save up to 3 full campaigns anytime, or use <strong>Settings → Backup &amp; Transfer</strong> to move your progress between phone and PC with an offline <code>SKD1:</code> code.</li>
-          <li><strong>Credits:</strong> <em>Knave’s Descent</em> is a free fan-made digital adaptation heavily inspired by the classic 2011 solo card game <strong>Scoundrel</strong> by <strong>Zach Gage &amp; Kurt Bieg</strong>.</li>
+          <li><strong>Save Slots &amp; Backup:</strong> Keep up to 3 manual campaigns, transfer progress offline with a <code>SKD1:</code> backup code in <strong>Settings → Backup &amp; Transfer</strong>, or sync conflict-free across devices when Cloud Save is active.</li>
+          <li><strong>Credits:</strong> <em>Knave’s Descent</em> is a free fan-made digital adaptation inspired by the classic 2011 solo card game <strong>Scoundrel</strong> by <strong>Zach Gage &amp; Kurt Bieg</strong>.</li>
         </ul>
       `,
     },

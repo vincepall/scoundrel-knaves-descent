@@ -99,6 +99,22 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
     : 'Potion ready';
   const shieldVal = Math.max(0, Number(runState.overhealShield || 0));
 
+  // Primed one-shot / per-room skill cues so players never lose track of live buffs
+  const primedPips = [];
+  if (!runState.puristMode && (runState.salveNextStrikeBonus || 0) > 0) {
+    primedPips.push(`<span class="hud-primed-pip is-salve" title="Soothing Salve empowers your next weapon strike">Salve +${runState.salveNextStrikeBonus}</span>`);
+  }
+  if (ambushReady) {
+    primedPips.push(`<span class="hud-primed-pip is-ambush" title="Ambush Blade primed for your first weapon strike this encounter">Ambush</span>`);
+  }
+  if (runSkills.includes('warlord-bulwark') && (runState.monsterHitsThisRoom || 0) === 0) {
+    primedPips.push(`<span class="hud-primed-pip is-bulwark" title="Warlord’s Bulwark reduces the first hit this encounter">Bulwark</span>`);
+  }
+  if (runSkills.includes('shadow-gambit') && !runState.shadowGambitUsed) {
+    primedPips.push(`<span class="hud-primed-pip is-grit" title="Shadow Gambit will dodge 1 lethal hit this run">Grit</span>`);
+  }
+  const primedRowHtml = primedPips.length > 0 ? `<div class="hud-primed-pips">${primedPips.join('')}</div>` : '';
+
   container.innerHTML = `
     <div class="hud-split">
       <!-- Left Column: Health -->
@@ -114,6 +130,7 @@ export function renderHud(container, runState, { numericFaceCards = false, onRef
           <span>${potionStatusText}</span>
           <span>Slain: ${runState.monstersSlain}</span>
         </div>
+        ${primedRowHtml}
       </div>
 
       <div class="hud-divider" aria-hidden="true"></div>

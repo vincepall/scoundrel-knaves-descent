@@ -2075,6 +2075,18 @@ export function appendEndlessWave(state) {
   }
 
   state.deck.push(...waveDeck);
+
+  // Between-Wave Breather in Regular Unbound Rift: recover up to +4 HP on wave transition
+  if (!state.puristMode && state.hp > 0 && state.hp < state.maxHp) {
+    const breatherHeal = Math.min(4, state.maxHp - state.hp);
+    state.hp += breatherHeal;
+    state.lastWaveBreatherHeal = breatherHeal;
+    appendJournal(state, 'heal', `Wave ${nextWave} begins — caught your breath between vaults (+${breatherHeal} HP).`);
+  } else {
+    state.lastWaveBreatherHeal = 0;
+    appendJournal(state, 'info', `Wave ${nextWave} begins — the Unbound Rift shifts around you.`);
+  }
+
   return state;
 }
 

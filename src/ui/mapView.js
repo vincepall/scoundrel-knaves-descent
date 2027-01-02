@@ -321,6 +321,7 @@ export function renderMapView({
   onOpenArchetypes,
   onOpenVesper,
   onOpenSovereignSeals,
+  onToggleMute,
 }) {
   const clearedSet = new Set(profile.clearedDungeonIds || []);
   const defeatedBossSet = new Set(profile.bossesDefeated || []);
@@ -592,12 +593,16 @@ function showChapterTravelInterlude(fromCh, toCh, portraitSrc, onSwap) {
     </aside>
   `;
 
+  const isAudioMuted = profile.soundEnabled === false && profile.musicEnabled === false;
+  const mapMuteBtnHtml = `<button type="button" class="map-mute-btn ${isAudioMuted ? 'is-muted' : ''}" data-action="toggle-map-mute" title="${isAudioMuted ? 'Unmute Sound & Music' : 'Mute Sound & Music'}" aria-label="${isAudioMuted ? 'Unmute Sound & Music' : 'Mute Sound & Music'}">${iconSvg(isAudioMuted ? 'soundOff' : 'soundOn', 'inline-ico')}</button>`;
+
   container.innerHTML = `
     <div class="map-left-col">
       <div class="map-canvas-wrap map-canvas-full">
         <div class="map-single-pane">
           ${activeLayer}
         </div>
+        ${mapMuteBtnHtml}
         ${sealScrollBtnHtml}
         ${resumeBtnHtml}
       </div>
@@ -678,6 +683,13 @@ function showChapterTravelInterlude(fromCh, toCh, portraitSrc, onSwap) {
     container.querySelectorAll('[data-action="open-seals"]').forEach((btn) => {
       btn.addEventListener('click', () => onOpenSovereignSeals());
     });
+  }
+
+  if (onToggleMute) {
+    const muteBtn = container.querySelector('[data-action="toggle-map-mute"]');
+    if (muteBtn) {
+      muteBtn.addEventListener('click', () => onToggleMute());
+    }
   }
 
   container.querySelectorAll('[data-action="open-menu"]').forEach((btn) => {

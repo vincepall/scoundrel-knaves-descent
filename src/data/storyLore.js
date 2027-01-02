@@ -187,6 +187,30 @@ export const CHAPTER2_CINEMATIC_SCENES = [
   },
 ];
 
+export const CHAPTER3_CINEMATIC_SCENES = [
+  {
+    img: './assets/art/place-opera.webp',
+    kicker: 'CHAPTER III · THE BURNED COURT',
+    caption:
+      'With the Dealer of Fates unseated, the eastern mountain pass opens onto a velvet-scarred palace where golden ash drifts through shattered opera boxes.',
+    pan: 'pan-zoom-in',
+  },
+  {
+    img: './assets/art/place-cinder-cathedral.webp',
+    kicker: 'ACT IX · THE EIGHT BURNED ROYALS',
+    caption:
+      'Here lie the vaults built from the eight Red Court cards burned at the first wager—guarded by mirror-wraiths, porcelain jesters, and ember-lit choirs.',
+    pan: 'pan-right',
+  },
+  {
+    img: './assets/art/place-croupier.webp',
+    kicker: 'ACT X · THE SOVEREIGN’S TABLE',
+    caption:
+      'At the palace summit waits the Grand Croupier beneath three gilded masks. Break the House’s final hand, and Death’s Seal will burn off your palm forever.',
+    pan: 'pan-zoom-out',
+  },
+];
+
 // Chapter 3 Grand Finale Epilogue: The Burned Court Shatters
 export const CHAPTER3_EPILOGUE = [
   {

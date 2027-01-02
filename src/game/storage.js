@@ -14,6 +14,7 @@ export const MAX_SAVE_SLOTS = 3;
 export function getDefaultProfile() {
   return {
     version: 1,
+    updatedAt: 0,
     playerName: '',
     vesperGreeted: false,
     vesperSeenStage: '',
@@ -183,7 +184,118 @@ export function loadProfile() {
 }
 
 export function saveProfile(profile) {
+  if (profile && typeof profile === 'object') {
+    profile.updatedAt = Date.now();
+  }
   return safeWriteJson(STORAGE_KEYS.PROFILE, profile);
+}
+
+/**
+ * Deterministic, zero-data-loss merge for Google Play Saved Games (Snapshots)
+ * and cross-device phone <-> tablet backup merges.
+ * - Progress counters & mastery counts take Math.max
+ * - Unlock/clear collections take set union
+ * - Preferences & active loadouts take the newer updatedAt snapshot
+ */
+export function mergeProfiles(localRaw, remoteRaw) {
+  const defaults = getDefaultProfile();
+  const a = { ...defaults, ...(localRaw && typeof localRaw === 'object' ? localRaw : {}) };
+  const b = { ...defaults, ...(remoteRaw && typeof remoteRaw === 'object' ? remoteRaw : {}) };
+  const aTs = Number(a.updatedAt || 0);
+  const bTs = Number(b.updatedAt || 0);
+  const newer = bTs > aTs ? b : a;
+
+  const unionArr = (x, y) =>
+    Array.from(new Set([...(Array.isArray(x) ? x : []), ...(Array.isArray(y) ? y : [])]));
+
+  const maxMap = (x, y) => {
+    const out = {};
+    const m1 = x && typeof x === 'object' ? x : {};
+    const m2 = y && typeof y === 'object' ? y : {};
+    for (const k of new Set([...Object.keys(m1), ...Object.keys(m2)])) {
+      out[k] = Math.max(Number(m1[k] || 0), Number(m2[k] || 0));
+    }
+    return out;
+  };
+
+  const unionMapArrays = (x, y) => {
+    const out = {};
+    const m1 = x && typeof x === 'object' ? x : {};
+    const m2 = y && typeof y === 'object' ? y : {};
+    for (const k of new Set([...Object.keys(m1), ...Object.keys(m2)])) {
+      out[k] = unionArr(m1[k], m2[k]);
+    }
+    return out;
+  };
+
+  const mergedSkillRanks = maxMap(a.skillRanks, b.skillRanks);
+  const mergedEquippedRanks = {
+    ...(a.equippedSkillRanks && typeof a.equippedSkillRanks === 'object' ? a.equippedSkillRanks : {}),
+    ...(b.equippedSkillRanks && typeof b.equippedSkillRanks === 'object' ? b.equippedSkillRanks : {}),
+    ...(newer.equippedSkillRanks && typeof newer.equippedSkillRanks === 'object' ? newer.equippedSkillRanks : {}),
+  };
+
+  // Merge Endless Leaderboard (dedupe by id/seed+score, keep top 40)
+  const lbSeen = new Set();
+  const mergedLb = [...(Array.isArray(a.endlessLeaderboard) ? a.endlessLeaderboard : []), ...(Array.isArray(b.endlessLeaderboard) ? b.endlessLeaderboard : [])]
+    .filter((row) => {
+      if (!row || typeof row !== 'object') return false;
+      const key = row.id || `${row.difficulty || 'adventurer'}:${row.seed || ''}:${row.score || 0}`;
+      if (lbSeen.has(key)) return false;
+      lbSeen.add(key);
+      return true;
+    })
+    .sort((x, y) => (y.score || 0) - (x.score || 0))
+    .slice(0, 40);
+
+  return {
+    ...defaults,
+    ...newer,
+    version: Math.max(Number(a.version || 1), Number(b.version || 1)),
+    updatedAt: Math.max(aTs, bTs, Date.now()),
+    playerName: (newer.playerName || a.playerName || b.playerName || '').trim(),
+    vesperGreeted: Boolean(a.vesperGreeted || b.vesperGreeted),
+    tutorialPrompted: Boolean(a.tutorialPrompted || b.tutorialPrompted),
+    tutorialCompleted: Boolean(a.tutorialCompleted || b.tutorialCompleted),
+    ch3IntroSeen: Boolean(a.ch3IntroSeen || b.ch3IntroSeen),
+    ch3FinaleSeen: Boolean(a.ch3FinaleSeen || b.ch3FinaleSeen),
+    xp: Math.max(Number(a.xp || 0), Number(b.xp || 0)),
+    gold: Math.max(Number(a.gold || 0), Number(b.gold || 0)),
+    patronTithes: Math.max(Number(a.patronTithes || 0), Number(b.patronTithes || 0)),
+    dungeonsCleared: Math.max(Number(a.dungeonsCleared || 0), Number(b.dungeonsCleared || 0)),
+    gamesPlayed: Math.max(Number(a.gamesPlayed || 0), Number(b.gamesPlayed || 0)),
+    lifetimeMonstersSlain: Math.max(Number(a.lifetimeMonstersSlain || 0), Number(b.lifetimeMonstersSlain || 0)),
+    bestScore:
+      a.bestScore === null && b.bestScore === null
+        ? null
+        : Math.max(a.bestScore ?? -Infinity, b.bestScore ?? -Infinity),
+    highestSovereignSealCleared: Math.max(
+      Number(a.highestSovereignSealCleared || 0),
+      Number(b.highestSovereignSealCleared || 0)
+    ),
+    sovereignSealClears: unionMapArrays(a.sovereignSealClears, b.sovereignSealClears),
+    clearedDungeonIds: unionArr(a.clearedDungeonIds, b.clearedDungeonIds),
+    gildedDungeonIds: unionArr(a.gildedDungeonIds, b.gildedDungeonIds),
+    bossesDefeated: unionArr(a.bossesDefeated, b.bossesDefeated),
+    bossFinalWords: unionMapArrays(a.bossFinalWords, b.bossFinalWords),
+    unlockedSkills: unionArr(a.unlockedSkills, b.unlockedSkills),
+    skillRanks: mergedSkillRanks,
+    equippedSkillRanks: mergedEquippedRanks,
+    unlockedBoons: unionArr(a.unlockedBoons, b.unlockedBoons),
+    vaultUpgrades: unionArr(a.vaultUpgrades, b.vaultUpgrades),
+    unlockedWeapons: unionArr(a.unlockedWeapons, b.unlockedWeapons),
+    ownedGear: unionArr(a.ownedGear, b.ownedGear),
+    discoveredArt: unionArr(a.discoveredArt, b.discoveredArt),
+    completedContracts: unionArr(a.completedContracts, b.completedContracts),
+    defeatedMonsters: maxMap(a.defeatedMonsters, b.defeatedMonsters),
+    weaponStyleKills: maxMap(a.weaponStyleKills, b.weaponStyleKills),
+    dailyDealsCompleted: unionArr(a.dailyDealsCompleted, b.dailyDealsCompleted),
+    dailyBestScores: maxMap(a.dailyBestScores, b.dailyBestScores),
+    dailyStreak: Math.max(Number(a.dailyStreak || 0), Number(b.dailyStreak || 0)),
+    dailyStreakShields: Math.max(Number(a.dailyStreakShields || 0), Number(b.dailyStreakShields || 0)),
+    weeklyCrowns: Math.max(Number(a.weeklyCrowns || 0), Number(b.weeklyCrowns || 0)),
+    endlessLeaderboard: mergedLb,
+  };
 }
 
 export function getEndlessBoardForDifficulty(profile, difficultyId = 'adventurer') {
