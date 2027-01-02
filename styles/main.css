@@ -13702,3 +13702,52 @@ body.graphics-mode[data-bg="starry-night"]::after {
   color: #b4a58d;
   font-style: italic;
 }
+
+/* Tasteful, Colorblind-Safe Field Journal Readability (High-Contrast Ink + Leading Glyphs + Italic Flavor) */
+.journal-glyph {
+  flex-shrink: 0;
+  width: 15px;
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.88;
+  margin-right: 4px;
+}
+
+.journal-entry.is-combat-weapon .journal-glyph,
+.journal-entry.is-combat-bare .journal-glyph { color: #f5a3b0; }
+.journal-entry.is-potion .journal-glyph { color: #7ee8c8; }
+.journal-entry.is-weapon .journal-glyph { color: #9acbff; }
+.journal-entry.is-shrine .journal-glyph,
+.journal-entry.is-shrine-reforge .journal-glyph,
+.journal-entry.is-shrine-boon .journal-glyph { color: #f4d282; }
+.journal-entry.is-info .journal-glyph,
+.journal-entry.is-flee .journal-glyph { color: #cbbba2; }
+
+.journal-entry.is-info .journal-ink-text,
+.journal-entry.is-flee .journal-ink-text,
+.journal-entry.is-start .journal-ink-text,
+.tp-journal-item.is-info .tp-journal-txt,
+.tp-journal-item.is-flee .tp-journal-txt {
+  font-style: italic;
+  color: #cfc0a6;
+}
+
+.j-enemy {
+  color: #f6a2ae;
+  font-weight: 700;
+}
+
+.j-weapon {
+  color: #9acbff;
+  font-weight: 700;
+}
+
+.j-heal {
+  color: #7ee8c8;
+  font-weight: 700;
+}
+
+.j-gold {
+  color: #f6d88a;
+  font-weight: 700;
+}

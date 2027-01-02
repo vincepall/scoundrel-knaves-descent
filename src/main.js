@@ -144,7 +144,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v307';
+const APP_VERSION = 'v308';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -5323,17 +5323,40 @@ function renderTabletCodexPanel(run) {
   let bodyHtml = '';
   if (activeTab === 'journal') {
     const entries = Array.isArray(run.journal) ? [...run.journal].reverse() : [];
+    const glyphs = {
+      'combat-weapon': '⚔',
+      'combat-bare': '✊',
+      potion: '♥',
+      'potion-wasted': '✕',
+      weapon: '♦',
+      shrine: '✦',
+      'shrine-reforge': '✦',
+      'shrine-boon': '✦',
+      flee: '↩',
+      info: '✧',
+    };
+    const fmtTabletInk = (txt) => {
+      let s = esc(txt || '');
+      s = s.replace(/([A-Z][A-Za-z’'\- ]+\([^)]*[♠♣]\)|[A-Z][A-Za-z’'\- ]+\(Boss \d+\))/g, '<span class="j-enemy">$1</span>');
+      s = s.replace(/(\(-\d+\s*HP\))/g, '<span class="j-enemy">$1</span>');
+      s = s.replace(/([A-Z][A-Za-z’'\- ]+\([^)]*♦\))/g, '<span class="j-weapon">$1</span>');
+      s = s.replace(/([A-Z][A-Za-z’'\- ]+\([^)]*♥\))/g, '<span class="j-heal">$1</span>');
+      s = s.replace(/(\(\+\d+\s*HP[^)]*\))/g, '<span class="j-heal">$1</span>');
+      return s;
+    };
     bodyHtml = entries.length
       ? `<div class="tp-journal-list">
            ${entries
-             .map(
-               (entry) => `
-                 <div class="tp-journal-item is-${esc(entry.kind || 'info')}">
-                   <span class="tp-journal-enc">Enc ${entry.room || 1}</span>
-                   <span class="tp-journal-txt">${esc(entry.text || '')}</span>
+             .map((entry) => {
+               const k = entry.type || entry.kind || 'info';
+               const g = glyphs[k] || '•';
+               return `
+                 <div class="tp-journal-item is-${esc(k)}">
+                   <span class="tp-journal-enc">${g} Enc ${entry.enc || entry.room || 1}</span>
+                   <span class="tp-journal-txt">${fmtTabletInk(entry.text || '')}</span>
                  </div>
-               `
-             )
+               `;
+             })
              .join('')}
          </div>`
       : `<div class="tp-empty-note">Your Field Journal will record every strike, potion, and parley as you descend.</div>`;

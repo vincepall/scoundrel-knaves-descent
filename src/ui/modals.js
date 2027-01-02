@@ -1468,6 +1468,32 @@ export function renderDungeonJournalModal({
     return ` [${hand.map((c) => (typeof c === 'string' ? c : c.text)).join(' · ')}]`;
   };
 
+  const JOURNAL_GLYPHS = {
+    'combat-weapon': '⚔',
+    'combat-bare': '✊',
+    potion: '♥',
+    'potion-wasted': '✕',
+    weapon: '♦',
+    shrine: '✦',
+    'shrine-reforge': '✦',
+    'shrine-boon': '✦',
+    flee: '↩',
+    info: '✧',
+    start: '✧',
+  };
+
+  const formatJournalInkHtml = (rawText) => {
+    let s = esc(rawText || '');
+    // Colorblind-safe, high-contrast semantic ink spans (warm rose, cool teal-mint, ice-blue, antique gold)
+    s = s.replace(/([A-Z][A-Za-z’'\- ]+\([^)]*[♠♣]\)|[A-Z][A-Za-z’'\- ]+\(Boss \d+\))/g, '<span class="j-enemy">$1</span>');
+    s = s.replace(/(\(-\d+\s*HP\))/g, '<span class="j-enemy">$1</span>');
+    s = s.replace(/([A-Z][A-Za-z’'\- ]+\([^)]*♦\))/g, '<span class="j-weapon">$1</span>');
+    s = s.replace(/([A-Z][A-Za-z’'\- ]+\([^)]*♥\))/g, '<span class="j-heal">$1</span>');
+    s = s.replace(/(\(\+\d+\s*HP[^)]*\))/g, '<span class="j-heal">$1</span>');
+    s = s.replace(/(\[\d+×\s*Blade Chain[^\]]*\])/g, '<span class="j-gold">$1</span>');
+    return s;
+  };
+
   const chaptersHtml =
     grouped.size > 0
       ? [...grouped.entries()]
@@ -1491,9 +1517,11 @@ export function renderDungeonJournalModal({
                         </div>
                       `;
                     }
+                    const glyph = JOURNAL_GLYPHS[it.type] || '•';
                     return `
                       <div class="journal-entry is-${esc(it.type || 'note')}">
-                        <span class="journal-ink-text">${esc(it.text)}</span>
+                        <span class="journal-glyph" aria-hidden="true">${glyph}</span>
+                        <span class="journal-ink-text">${formatJournalInkHtml(it.text)}</span>
                         <span class="journal-hp-mark">${it.hp} HP</span>
                       </div>
                     `;
