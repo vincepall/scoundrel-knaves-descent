@@ -1039,9 +1039,9 @@ test('Sovereign Seals I-X Trial of Three, modifiers, Weapon Style Mastery Contra
   const titles = getUnlockedTitles(postCh3).map((t) => t.name);
   assert.ok(titles.includes('Bolt Flinger'));
   assert.ok(titles.includes('Quarrel Warden'));
-  assert.ok(titles.includes('Cocked & Loaded'));
+  assert.ok(titles.includes('Dread Arbalest'));
   assert.ok(titles.includes('Fletched Hand'));
   assert.ok(titles.includes('Sealbreaker'));
   postCh3.selectedTitle = 'title-crossbows-3';
-  assert.equal(getEquippedTitle(postCh3)?.name, 'Cocked & Loaded');
+  assert.equal(getEquippedTitle(postCh3)?.name, 'Dread Arbalest');
 });

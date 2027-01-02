@@ -194,7 +194,7 @@ export const KNAVE_TITLES = [
   // Crossbows (20 / 50 / 100)
   { id: 'title-crossbows-1', name: 'Bolt Flinger', contractId: 'c-style-crossbows-1', styleId: 'crossbows', tier: 1, target: 20 },
   { id: 'title-crossbows-2', name: 'Quarrel Warden', contractId: 'c-style-crossbows-2', styleId: 'crossbows', tier: 2, target: 50 },
-  { id: 'title-crossbows-3', name: 'Cocked & Loaded', contractId: 'c-style-crossbows-3', styleId: 'crossbows', tier: 3, target: 100 },
+  { id: 'title-crossbows-3', name: 'Dread Arbalest', contractId: 'c-style-crossbows-3', styleId: 'crossbows', tier: 3, target: 100 },
   // Magic (20 / 50 / 100)
   { id: 'title-magic-1', name: 'Spark Seeker', contractId: 'c-style-magic-1', styleId: 'magic', tier: 1, target: 20 },
   { id: 'title-magic-2', name: 'Runecaster', contractId: 'c-style-magic-2', styleId: 'magic', tier: 2, target: 50 },

@@ -378,7 +378,7 @@ export const MASTERY_CONTRACTS = [
   { id: 'c-style-bows-3', tier: 'master', name: 'Master Archer', desc: 'Bank 100 kills with Bows (dungeon/wave clears).', reward: 'Title: Master Archer' },
   { id: 'c-style-crossbows-1', tier: 'novice', name: 'Bolt Flinger', desc: 'Bank 20 kills with Crossbows (dungeon/wave clears).', reward: 'Title: Bolt Flinger' },
   { id: 'c-style-crossbows-2', tier: 'veteran', name: 'Quarrel Warden', desc: 'Bank 50 kills with Crossbows (dungeon/wave clears).', reward: 'Title: Quarrel Warden' },
-  { id: 'c-style-crossbows-3', tier: 'master', name: 'Cocked & Loaded', desc: 'Bank 100 kills with Crossbows (dungeon/wave clears).', reward: 'Title: Cocked & Loaded' },
+  { id: 'c-style-crossbows-3', tier: 'master', name: 'Dread Arbalest', desc: 'Bank 100 kills with Crossbows (dungeon/wave clears).', reward: 'Title: Dread Arbalest' },
   { id: 'c-style-magic-1', tier: 'novice', name: 'Spark Seeker', desc: 'Bank 20 kills with Magic weapons (dungeon/wave clears).', reward: 'Title: Spark Seeker' },
   { id: 'c-style-magic-2', tier: 'veteran', name: 'Runecaster', desc: 'Bank 50 kills with Magic weapons (dungeon/wave clears).', reward: 'Title: Runecaster' },
   { id: 'c-style-magic-3', tier: 'master', name: 'Arcane Sovereign', desc: 'Bank 100 kills with Magic weapons (dungeon/wave clears).', reward: 'Title: Arcane Sovereign' },
