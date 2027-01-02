@@ -569,7 +569,7 @@ function showChapterTravelInterlude(fromCh, toCh, portraitSrc, onSwap) {
         <p class="mtc-desc">${esc(selected.description)}</p>
         <div class="mtc-actions">
           <button type="button" class="primary-btn" data-dungeon-id="${esc(selected.id)}">
-            ${selUnlocked ? (selCleared ? 'Inspect / Re-Enter Vault' : 'Inspect & Enter Vault') : 'Inspect Locked Vault'}
+            ${selUnlocked ? (selCleared ? 'Inspect / Descend Again' : 'Inspect & Descend') : 'Inspect Locked Realm'}
           </button>
           <div class="mtc-quick-grid">
             <button type="button" class="metal-btn" data-action="open-vesper">

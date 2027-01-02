@@ -3083,7 +3083,7 @@ export function renderDungeonEntryModal({
           data-entry-action="enter"
           ${unlocked ? '' : 'disabled'}
         >
-          ${unlocked ? (shrinelessChallenge ? 'Enter Shrineless Vault' : 'Enter Dungeon') : 'Locked'}
+          ${unlocked ? (shrinelessChallenge ? 'Begin Shrineless Descent' : 'Begin Descent') : 'Locked'}
         </button>
       </div>
     </div>
