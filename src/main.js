@@ -159,7 +159,7 @@ import {
 } from './ui/runOverlays.js';
 import { createMenuController } from './ui/menuController.js';
 
-const APP_VERSION = 'v323';
+const APP_VERSION = 'v324';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;

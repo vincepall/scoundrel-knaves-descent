@@ -7,6 +7,7 @@ import {
   isSoundtrackUnlocked,
 } from '../data/catalog.js';
 import { CODEX_ENTRIES } from '../data/codexLore.js';
+import { STORY_SEALS } from '../data/storyLore.js';
 import {
   MASTERY_CONTRACTS,
   getWeeklyBounties,
