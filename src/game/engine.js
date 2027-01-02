@@ -558,12 +558,6 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
 
   const relics = !puristMode && !dungeon.isEndless && !options.dailyDeal && options.relics ? options.relics : null;
   const dailyMod = options.dailyDeal?.modifier || null;
-  const archetypeId =
-    puristMode || dungeon.isTutorial
-      ? 'scoundrel'
-      : options.dailyDeal
-      ? options.dailyDeal.archetypeId || 'scoundrel'
-      : options.archetypeId || 'scoundrel';
 
   const provList =
     !puristMode && !options.dailyDeal && !dungeon.isTutorial && Array.isArray(options.provisions)
@@ -592,7 +586,6 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
   const initRk = (id) => (hasInitSkill(id) ? skillRanks[id] || 1 : 0);
 
   const bonusHp = (relics?.bonusMaxHp || 0) + provHpBonus;
-  const archHpDelta = archetypeId === 'alchemist' ? -2 : archetypeId === 'gambler' ? -4 : 0;
   const initMulti = isMulticlassSkills(activeSkills);
   const rawSkillHpPenalty =
     (initRk('iron-knuckles') === 2 ? -1 : initRk('iron-knuckles') === 3 ? -2 : 0) +
@@ -628,7 +621,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       : endlessPreset
       ? endlessPreset.maxHp
       : dungeon.maxHp || MAX_HP;
-  const runMaxHp = Math.max(10, baseMaxHp + bonusHp + archHpDelta + skillHpDelta + dailyHpDelta - (sealMods.maxHpPenalty || 0));
+  const runMaxHp = Math.max(10, baseMaxHp + bonusHp + skillHpDelta + dailyHpDelta - (sealMods.maxHpPenalty || 0));
   const hrR = initRk('high-roller');
   const startSkillPen =
     (hrR === 3 ? 6 : hrR === 2 ? 5 : hrR === 1 ? 4 : 0) +
@@ -740,7 +733,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       : dungeon.starterWeaponAtk || 0;
   const bonusStarterAtk = (relics?.bonusStarterAtk || 0) + provAtkBonus;
   const rawStarterTotal =
-    puristMode || archetypeId === 'brawler' || hasInitSkill('iron-knuckles')
+    puristMode || hasInitSkill('iron-knuckles')
       ? 0
       : baseStarterAtk > 0
       ? baseStarterAtk + bonusStarterAtk
@@ -782,14 +775,12 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     : puristMode
     ? 1.0
     : dungeon.scoreMultiplier || 1.0;
-  const archScoreMult = archetypeId === 'gambler' ? 1.15 : 1.0;
   const dailyScoreMult = dailyMod?.scoreBonusMult || 1.0;
 
   const state = {
     version: 3,
     seed,
     puristMode,
-    archetypeId,
     activeSkills,
     skillRanks,
     sovereignSeal,
@@ -812,7 +803,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     isChapter2: Boolean(dungeon.chapter === 2),
     isChapter3: Boolean(dungeon.chapter === 3),
     reforgeUsed: false,
-    reforgeChargesLeft: initRk('runesmith-reforge') >= 2 ? 2 : initRk('runesmith-reforge') === 1 || archetypeId === 'runesmith' ? 1 : 0,
+    reforgeChargesLeft: initRk('runesmith-reforge') >= 2 ? 2 : initRk('runesmith-reforge') === 1 ? 1 : 0,
     shadowGambitUsed: false,
     activeBoons: [],
     boonPool: puristMode
@@ -841,7 +832,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     endlessScore: 0,
     dungeonId: dungeon.id,
     dungeonName: options.dailyDeal ? `Daily Deal · ${dungeon.name}` : dungeon.name,
-    scoreMultiplier: Number((baseScoreMult * archScoreMult * dailyScoreMult).toFixed(3)),
+    scoreMultiplier: Number((baseScoreMult * dailyScoreMult).toFixed(3)),
     boss: runBoss ? { ...runBoss } : null,
     bossDefeated: false,
     hp: startHp,
@@ -1108,7 +1099,6 @@ export function dealRoom(state) {
 
 export function canFlee(state) {
   if (state.status !== 'playing') return false;
-  if (state.archetypeId === 'runesmith') return false;
   if (state.dailyModifier?.noFlee) return false;
   if (getActiveRoomBossPassive(state)?.noFlee) return false;
   const hrRank = getSkillRank(state, 'high-roller');
@@ -1207,13 +1197,13 @@ export function fleeRoom(state) {
  * Returns the maximum monster value the currently equipped weapon can still strike,
  * or Infinity if the weapon has not yet slain any monster, or null if no weapon is equipped.
  */
-export function getWeaponMaxTarget(weapon, archetypeId = 'scoundrel', state = null) {
+export function getWeaponMaxTarget(weapon, _unused = null, state = null) {
   if (!weapon) return null;
   if (!weapon.slain || weapon.slain.length === 0) return Infinity;
   const lastSlain = weapon.slain[weapon.slain.length - 1];
   const hhRank = getSkillRank(state, 'heavy-hand');
   const heavyDecay = hhRank === 3 ? 2 : hhRank >= 1 ? 1 : 0;
-  const step = (archetypeId === 'brawler' ? 2 : 1) + heavyDecay + (lastSlain.maxPenalty || 0);
+  const step = 1 + heavyDecay + (lastSlain.maxPenalty || 0);
   const raw = Math.max(0, lastSlain.value - step);
   const tsRank = getSkillRank(state, 'tempered-steel');
   const multi = isMulticlassState(state);
@@ -1273,7 +1263,7 @@ export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
     return rawDmg > 0 ? Math.max(0, rawDmg - bulwarkBlock) : 0;
   }
   const ikRPrev = getSkillRank(state, 'iron-knuckles');
-  const brawlerBlock = ikRPrev >= 3 ? (multi ? 3 : 4) : ikRPrev > 0 ? (multi ? 2 : 3) : state.archetypeId === 'brawler' ? 3 : 0;
+  const brawlerBlock = ikRPrev >= 3 ? (multi ? 3 : 4) : ikRPrev > 0 ? (multi ? 2 : 3) : 0;
   const boonBlock = hasBoon(state, 'boon-iron-knuckles') ? 2 : 0;
   const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock + bulwarkBlock);
   const sohR = getSkillRank(state, 'sleight-of-hand');
@@ -1290,7 +1280,7 @@ export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
 export function useRunesmithReforge(state) {
   if (!state || state.status !== 'playing') return { state, ok: false, reason: 'Run not active.' };
   const rrRank = getSkillRank(state, 'runesmith-reforge');
-  if (state.archetypeId !== 'runesmith' && rrRank <= 0) {
+  if (rrRank <= 0) {
     return { state, ok: false, reason: 'Requires Runesmith’s Reforge.' };
   }
   const charges =
@@ -1407,7 +1397,7 @@ export function resolveCard(state, cardId, options = {}) {
     next.discard.push(card);
     const potLabel = getCardFlavorName(card);
     const ddRank = getSkillRank(next, 'double-draught');
-    const maxPotions = ddRank === 3 ? 99 : next.archetypeId === 'alchemist' || ddRank >= 1 ? 2 : 1;
+    const maxPotions = ddRank === 3 ? 99 : ddRank >= 1 ? 2 : 1;
     const usedSoFar = typeof next.potionsUsedThisRoom === 'number'
       ? next.potionsUsedThisRoom
       : next.potionUsedThisRoom
@@ -1476,7 +1466,6 @@ export function resolveCard(state, cardId, options = {}) {
       }
     } else {
       const multi = isMulticlassState(next);
-      const archHealDelta = next.archetypeId === 'alchemist' ? -2 : 0;
       const btR = getSkillRank(next, 'bitter-tonic');
       const bfR = getSkillRank(next, 'bloodforged-edge');
       const abR = getSkillRank(next, 'ambush-blade');
@@ -1498,7 +1487,7 @@ export function resolveCard(state, cardId, options = {}) {
         ? 1 + chaliceBonus
         : Math.max(
             1,
-            card.value + archHealDelta + skillHealDelta + dailyHealBonus + bossPotionDelta + chaliceBonus - sealPotionPen
+            card.value + skillHealDelta + dailyHealBonus + bossPotionDelta + chaliceBonus - sealPotionPen
           );
       const ldR = getSkillRank(next, 'loaded-dice');
       const fizzleChance = ldR === 3 ? 0.3 : ldR === 2 ? 0.28 : ldR === 1 ? 0.25 : 0;
@@ -1738,7 +1727,7 @@ export function resolveCard(state, cardId, options = {}) {
       }
     } else {
       const ikRHit = getSkillRank(next, 'iron-knuckles');
-      const brawlerBlock = ikRHit >= 3 ? (multi ? 3 : 4) : ikRHit > 0 ? (multi ? 2 : 3) : next.archetypeId === 'brawler' ? 3 : 0;
+      const brawlerBlock = ikRHit >= 3 ? (multi ? 3 : 4) : ikRHit > 0 ? (multi ? 2 : 3) : 0;
       const boonBlock = hasBoon(next, 'boon-iron-knuckles') ? 2 : 0;
       const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock + bulwarkBlock);
       const sohR = getSkillRank(next, 'sleight-of-hand');

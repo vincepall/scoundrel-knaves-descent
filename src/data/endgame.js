@@ -1,71 +1,7 @@
-// Endgame Systems: Balanced Knave Archetypes, Universal Daily Deal, and 60 Mastery Contracts
+// Endgame Systems: Universal Daily Deal, Weekly Bounties & Mastery Contracts
 import { CODEX_ENTRIES, getCodexRarity } from './codexLore.js';
 
-// ==================== 1. BALANCED KNAVE ARCHETYPES ====================
-export const ARCHETYPES = [
-  {
-    id: 'scoundrel',
-    name: 'The Scoundrel',
-    title: 'Classic Delver',
-    icon: 'swords',
-    upside: 'Pure, balanced Scoundrel rules with no penalties.',
-    downside: 'No special class ability.',
-    unlock: { type: 'starter' },
-  },
-  {
-    id: 'alchemist',
-    name: 'The Alchemist',
-    title: 'Tonic Brewer',
-    icon: 'heart',
-    upside: 'May drink 2 Potions per encounter instead of 1.',
-    downside: 'Every Potion heals -2 HP (min 1) and starts with -2 Max HP.',
-    unlock: { type: 'dungeonsCleared', count: 1, label: 'Clear 1 Dungeon' },
-  },
-  {
-    id: 'brawler',
-    name: 'The Brawler',
-    title: 'Iron Knuckles',
-    icon: 'fist',
-    upside: 'Barehanded combat blocks 3 damage from every monster.',
-    downside: 'Starts Unarmed and weapon MAX degrades 2x faster (-2 per kill).',
-    unlock: { type: 'dungeonsCleared', count: 3, label: 'Clear 3 Dungeons' },
-  },
-  {
-    id: 'runesmith',
-    name: 'The Runesmith',
-    title: 'Anvil-Bound',
-    icon: 'flame',
-    upside: 'Once per run, Reforge your equipped weapon to reset MAX to ANY.',
-    downside: 'Iron Oath: Cannot Flee encounters.',
-    unlock: { type: 'anyBossCount', count: 1, label: 'Defeat any Dungeon Boss' },
-  },
-  {
-    id: 'gambler',
-    name: 'The Gambler',
-    title: 'Fate Reader',
-    icon: 'dice',
-    upside: 'Deck Sight reveals the next 2 cards in the deck (+15% Score).',
-    downside: 'Glass Cannon: Starts with -4 Max HP.',
-    unlock: { type: 'dungeonsCleared', count: 5, label: 'Clear 5 Dungeons' },
-  },
-];
-
-export function getArchetypeById(id) {
-  return ARCHETYPES.find((a) => a.id === id) || ARCHETYPES[0];
-}
-
-export function isArchetypeUnlocked(arch, profile) {
-  if (!arch || !arch.unlock || arch.unlock.type === 'starter') return true;
-  if (arch.unlock.type === 'dungeonsCleared') {
-    return (profile?.dungeonsCleared || 0) >= arch.unlock.count;
-  }
-  if (arch.unlock.type === 'anyBossCount') {
-    return (profile?.bossesDefeated?.length || 0) >= arch.unlock.count;
-  }
-  return true;
-}
-
-// ==================== 2. UNIVERSAL DAILY DEAL (UTC DATE-SEEDED) ====================
+// ==================== 1. UNIVERSAL DAILY DEAL (UTC DATE-SEEDED) ====================
 export const DAILY_MODIFIERS = [
   {
     id: 'blood-tithe',
@@ -268,13 +204,9 @@ export function getDailyDealConfig(dateKey = getTodayUtcKey()) {
   const featuredSkillId = isSundayShowcase
     ? SUNDAY_SHOWCASE_SKILLS[((weekNum % SUNDAY_SHOWCASE_SKILLS.length) + SUNDAY_SHOWCASE_SKILLS.length) % SUNDAY_SHOWCASE_SKILLS.length]
     : null;
-  const archetypeId = 'scoundrel';
-
-  // Filter out redundant Pacts on Sunday Class Showcases (e.g. noFlee with Runesmith, starter blade with Brawler)
   const eligibleMods = isSundayShowcase
     ? DAILY_MODIFIERS.filter((m) => {
-        if (archetypeId === 'runesmith' && m.noFlee) return false;
-        if (archetypeId === 'brawler' && (m.overrideStarterAtk > 0 || m.barehandedPenalty < 0)) return false;
+        if (featuredSkillId === 'iron-knuckles' && (m.overrideStarterAtk > 0 || m.barehandedPenalty < 0)) return false;
         return true;
       })
     : DAILY_MODIFIERS;
@@ -287,8 +219,6 @@ export function getDailyDealConfig(dateKey = getTodayUtcKey()) {
     modifier,
     isSundayShowcase,
     featuredSkillId,
-    archetypeId,
-    archetype: getArchetypeById(archetypeId),
   };
 }
 
@@ -403,7 +333,6 @@ export function evaluateContracts(profile, runState, dungeon) {
 
   const bosses = new Set(profile.bossesDefeated || []);
   const cleared = new Set(profile.clearedDungeonIds || []);
-  const archWon = new Set(profile.archetypesWon || []);
   const dailies = (profile.dailyDealsCompleted || []).length;
   const discoveredSet = new Set(profile.discoveredArt || []);
   const discoveredEntries = CODEX_ENTRIES.filter(
@@ -451,10 +380,7 @@ export function evaluateContracts(profile, runState, dungeon) {
   if (bosses.has('dealer-of-fates')) grant('c-fatebreaker');
   const unlockedSkills = Array.isArray(profile.unlockedSkills) ? profile.unlockedSkills : [];
   if (unlockedSkills.length >= 6) grant('c-all-masks');
-  if (archWon.has('alchemist')) grant('c-win-alchemist');
-  if (archWon.has('brawler')) grant('c-win-brawler');
-  if (archWon.has('gambler')) grant('c-win-gambler');
-  if (archWon.size >= 2) grant('c-two-masks');
+  if (unlockedSkills.length >= 2) grant('c-two-masks');
   if (dailies >= 1) grant('c-daily-1');
   if (dailies >= 3) grant('c-daily-3');
   if ((profile.dailyStreak || 0) >= 7) grant('c-daily-streak7');
@@ -514,12 +440,12 @@ export function evaluateContracts(profile, runState, dungeon) {
       if (runHasBranch(runState, 'guile')) grant('c-win-gambler');
       if (runBranchCount(runState) >= 2) grant('c-two-masks');
       if (runState.reforgeUsed) grant('c-runesmith-reforge');
-      if (diffNum >= 3 && (runHasBranch(runState, 'vials') || runState.archetypeId === 'alchemist')) grant('c-vet-alchemist');
-      if (diffNum >= 3 && (runSkills.includes('iron-knuckles') || runState.archetypeId === 'brawler')) grant('c-vet-brawler');
-      if (diffNum >= 3 && (runSkills.includes('runesmith-reforge') || runState.archetypeId === 'runesmith')) grant('c-vet-runesmith');
+      if (diffNum >= 3 && runHasBranch(runState, 'vials')) grant('c-vet-alchemist');
+      if (diffNum >= 3 && runSkills.includes('iron-knuckles')) grant('c-vet-brawler');
+      if (diffNum >= 3 && runSkills.includes('runesmith-reforge')) grant('c-vet-runesmith');
       if (
         diffNum >= 4 &&
-        (runSkills.includes('loaded-dice') || runSkills.includes('high-roller') || runState.archetypeId === 'gambler')
+        (runSkills.includes('loaded-dice') || runSkills.includes('high-roller'))
       ) {
         grant('c-master-gambler');
       }
@@ -653,10 +579,10 @@ export function evaluateWeeklyBounties(profile, runState, dungeon, weekKey = get
       else if (b.id === 'wb-rift-wave2' && runState.isEndless && (runState.waveNumber || 1) >= 2) delta = 1;
       else if (b.id === 'wb-rift-wave3' && runState.isEndless && (runState.waveNumber || 1) >= 3) delta = 1;
       else if (b.id === 'wb-purist-win' && won && runState.puristMode) delta = 1;
-      else if (b.id === 'wb-class-alchemist' && won && (runHasBranch(runState, 'vials') || runState.archetypeId === 'alchemist')) delta = 1;
-      else if (b.id === 'wb-class-brawler' && won && (runHasBranch(runState, 'iron') || runState.archetypeId === 'brawler')) delta = 1;
-      else if (b.id === 'wb-class-runesmith' && won && ((runState.activeSkills || []).includes('runesmith-reforge') || runState.archetypeId === 'runesmith')) delta = 1;
-      else if (b.id === 'wb-class-gambler' && won && (runHasBranch(runState, 'guile') || runState.archetypeId === 'gambler')) delta = 1;
+      else if (b.id === 'wb-class-alchemist' && won && runHasBranch(runState, 'vials')) delta = 1;
+      else if (b.id === 'wb-class-brawler' && won && runHasBranch(runState, 'iron')) delta = 1;
+      else if (b.id === 'wb-class-runesmith' && won && (runState.activeSkills || []).includes('runesmith-reforge')) delta = 1;
+      else if (b.id === 'wb-class-gambler' && won && runHasBranch(runState, 'guile')) delta = 1;
 
       if (delta > 0 && !completedSet.has(b.id)) {
         const nextVal = Math.min(b.target, prev + delta);

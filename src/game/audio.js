@@ -8,6 +8,34 @@ let hallReverb = null;
 let masterBus = null;
 let idleSuspendTimer = null;
 let audioBatterySaver = false;
+let musicVolumeScale = 0.7;
+let sfxVolumeScale = 0.85;
+
+export function setMusicVolume(vol = 0.7) {
+  musicVolumeScale = Math.max(0, Math.min(1, Number(vol)));
+  const target = BG_MUSIC_TARGET_VOL * (musicVolumeScale / 0.7);
+  if (bgGainNode && audioCtx) {
+    try {
+      const now = audioCtx.currentTime;
+      bgGainNode.gain.cancelScheduledValues(now);
+      bgGainNode.gain.setTargetAtTime(Math.max(0.0001, target), now, 0.05);
+    } catch {}
+  }
+  if (bgAudioEl && !bgSourceNode) {
+    try {
+      bgAudioEl.volume = Math.max(0, Math.min(1, target));
+    } catch {}
+  }
+}
+
+export function setSfxVolume(vol = 0.85) {
+  sfxVolumeScale = Math.max(0, Math.min(1, Number(vol)));
+  if (masterBus && masterBus.input) {
+    try {
+      masterBus.input.gain.value = 0.92 * sfxVolumeScale;
+    } catch {}
+  }
+}
 
 let musicState = {
   playing: false,
@@ -89,7 +117,7 @@ function getNoiseBuffer(ctx) {
 function getMasterOutput(ctx) {
   if (masterBus && masterBus.context === ctx) return masterBus.input;
   const input = ctx.createGain();
-  input.gain.value = 0.92;
+  input.gain.value = 0.92 * sfxVolumeScale;
 
   const dcBlock = ctx.createBiquadFilter();
   dcBlock.type = 'highpass';
@@ -1433,7 +1461,7 @@ function startHtmlAudioFallback(activeBiome, url) {
     bgAudioEl.volume = 0.01;
     const p = bgAudioEl.play();
     if (p && typeof p.catch === 'function') p.catch(() => {});
-    fadeBgVolume(bgAudioEl, BG_MUSIC_TARGET_VOL, 600);
+    fadeBgVolume(bgAudioEl, Math.max(0, Math.min(1, BG_MUSIC_TARGET_VOL * (musicVolumeScale / 0.7))), 600);
   } catch {
     // Ignore audio errors
   }
@@ -1506,7 +1534,7 @@ export function startBackgroundMusic(biome = null) {
       const gain = ctx.createGain();
       const now = ctx.currentTime;
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(BG_MUSIC_TARGET_VOL, now + 0.55);
+      gain.gain.linearRampToValueAtTime(Math.max(0.0001, BG_MUSIC_TARGET_VOL * (musicVolumeScale / 0.7)), now + 0.55);
       src.connect(gain);
       gain.connect(ctx.destination);
       src.start(now, audioBuf.duration > 1.0 ? 0.026 : 0);

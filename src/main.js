@@ -133,6 +133,8 @@ import {
   stopBackgroundMusic,
   suspendAudio,
   setAudioBatterySaver,
+  setMusicVolume,
+  setSfxVolume,
   setMusicBiome,
   setBossMusicTension,
   SOUNDTRACKS,
@@ -155,7 +157,7 @@ import {
   buildRunModifiersHtml,
 } from './ui/runOverlays.js';
 
-const APP_VERSION = 'v318';
+const APP_VERSION = 'v319';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -546,7 +548,6 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
     puristMode: !extraOptions.dailyDeal && Boolean(appState.profile.puristMode),
     endlessDifficulty: appState.endlessDifficulty,
     relics: getActiveLoreRelics(appState.profile),
-    archetypeId: 'scoundrel',
     activeSkills,
     skillRanks: activeSkillRanks,
     sovereignSeal:
@@ -576,11 +577,6 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
   }
   appState.pendingSeed = generateRandomSeed(); // Fresh seed ready for next visit to Map
   appState.profile.gamesPlayed = (appState.profile.gamesPlayed || 0) + 1;
-  if (!appState.profile.archetypeRuns || typeof appState.profile.archetypeRuns !== 'object') {
-    appState.profile.archetypeRuns = {};
-  }
-  const usedArch = appState.activeRun.archetypeId || 'scoundrel';
-  appState.profile.archetypeRuns[usedArch] = (appState.profile.archetypeRuns[usedArch] || 0) + 1;
   saveProfile(appState.profile);
   saveLastPlayed(appState.activeRun);
   playSfx('card', appState.profile.soundEnabled);
@@ -2189,26 +2185,9 @@ function handleRunFinished(runState) {
           showToast(`Sovereign Seal ${sObj ? sObj.roman : sealRes.advancedToSeal} Mastered!`);
         }
       }
-      if (runState.archetypeId) {
-        if (!Array.isArray(appState.profile.archetypesWon)) appState.profile.archetypesWon = [];
-        if (!appState.profile.archetypesWon.includes(runState.archetypeId)) {
-          appState.profile.archetypesWon.push(runState.archetypeId);
-        }
-        if (runState.dungeonId && !runState.isEndless) {
-          if (
-            !appState.profile.dungeonArchetypeClears ||
-            typeof appState.profile.dungeonArchetypeClears !== 'object'
-          ) {
-            appState.profile.dungeonArchetypeClears = {};
-          }
-          const list = Array.isArray(appState.profile.dungeonArchetypeClears[runState.dungeonId])
-            ? appState.profile.dungeonArchetypeClears[runState.dungeonId]
-            : [];
-          if (!list.includes(runState.archetypeId)) {
-            list.push(runState.archetypeId);
-          }
-          appState.profile.dungeonArchetypeClears[runState.dungeonId] = list;
-        }
+      if (runState.puristMode && runState.dungeonId === 'croupier-table' && !appState.profile.puristCh3Cleared) {
+        appState.profile.puristCh3Cleared = true;
+        setTimeout(() => showToast('Prestige Title Unlocked: Pure Sovereign!'), 850);
       }
       if (runState.isDailyDeal && runState.dailyDateKey) {
         const shieldRes = recordDailyDealWin(appState.profile, runState.dailyDateKey, runState.score);
@@ -2801,11 +2780,29 @@ function renderPopupMenu() {
         <span>Sound Effects</span>
         <span class="menu-pill ${soundOn ? 'is-on' : ''}">${soundOn ? 'On' : 'Off'}</span>
       </button>
+      ${
+        soundOn
+          ? `<div class="settings-vol-row">
+               <label for="sfx-vol-slider">SFX Volume</label>
+               <input id="sfx-vol-slider" type="range" min="10" max="100" step="5" value="${Math.round((appState.profile.sfxVolume ?? 0.85) * 100)}" data-vol-slider="sfx" />
+               <span class="settings-vol-val">${Math.round((appState.profile.sfxVolume ?? 0.85) * 100)}%</span>
+             </div>`
+          : ''
+      }
       <button type="button" class="popup-item popup-toggle" data-menu="music">
         ${iconSvg(musicOn ? 'soundOn' : 'soundOff', 'menu-ico')}
         <span>Background Music</span>
         <span class="menu-pill ${musicOn ? 'is-on' : ''}">${musicOn ? 'On' : 'Off'}</span>
       </button>
+      ${
+        musicOn
+          ? `<div class="settings-vol-row">
+               <label for="music-vol-slider">Music Volume</label>
+               <input id="music-vol-slider" type="range" min="10" max="100" step="5" value="${Math.round((appState.profile.musicVolume ?? 0.7) * 100)}" data-vol-slider="music" />
+               <span class="settings-vol-val">${Math.round((appState.profile.musicVolume ?? 0.7) * 100)}%</span>
+             </div>`
+          : ''
+      }
       <button type="button" class="popup-item popup-toggle" data-menu="haptics">
         ${iconSvg('fist', 'menu-ico')}
         <span>Haptic Rumble</span>
@@ -2969,6 +2966,22 @@ function renderPopupMenu() {
     const newItemsEl = dom.popupMenu.querySelector('.popup-items');
     if (newItemsEl) newItemsEl.scrollTop = prevItemsScroll;
   }
+
+  dom.popupMenu.querySelectorAll('[data-vol-slider]').forEach((slider) => {
+    slider.addEventListener('input', () => {
+      const pct = Math.max(10, Math.min(100, Number(slider.value) || 70));
+      const valEl = slider.parentElement?.querySelector('.settings-vol-val');
+      if (valEl) valEl.textContent = `${pct}%`;
+      if (slider.dataset.volSlider === 'music') {
+        appState.profile.musicVolume = pct / 100;
+        setMusicVolume(appState.profile.musicVolume);
+      } else {
+        appState.profile.sfxVolume = pct / 100;
+        setSfxVolume(appState.profile.sfxVolume);
+      }
+      saveProfile(appState.profile);
+    });
+  });
 
   if (tab === 'knave') {
     wireKnaveSkillTreeEvents(dom.popupMenu, {
@@ -4721,6 +4734,22 @@ function openStoryModal() {
           finishLabel: 'Return to Map',
         });
       },
+      onWatchCh3Cinematic: () => {
+        closeModal();
+        if (appState.profile.musicEnabled) startBackgroundMusic('opera');
+        playStoryCinematic({
+          scenes: CHAPTER3_CINEMATIC_SCENES,
+          finishLabel: 'Return to Map',
+        });
+      },
+      onWatchEpilogue: () => {
+        closeModal();
+        if (appState.profile.musicEnabled) startBackgroundMusic('croupier');
+        playStoryCinematic({
+          scenes: CHAPTER3_EPILOGUE,
+          finishLabel: 'Return to Map',
+        });
+      },
       onReadShortStory: () => {
         openModal('story', SHORT_STORY.title, () => {
           renderShortStoryModal({
@@ -5093,6 +5122,8 @@ function boot() {
   registerServiceWorker();
 
   try {
+    setMusicVolume(appState.profile.musicVolume ?? 0.7);
+    setSfxVolume(appState.profile.sfxVolume ?? 0.85);
     applyCosmetics();
     wireEvents();
 

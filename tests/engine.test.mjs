@@ -323,39 +323,37 @@ test('chapter 2 dungeons use eclipse biome and passive lore relics apply only ou
   assert.equal(riftRun.weapon, null);
 });
 
-test('balanced archetypes, daily deal determinism, mastery targets, and contracts work accurately', () => {
-  // Alchemist: -2 Max HP, 2 potions per room, each heals -2 HP (min 1)
-  let alc = createNewRun('whispering-crypt', 'ALC1', { archetypeId: 'alchemist' });
+test('skill-tree builds, daily deal determinism, mastery targets, and contracts work accurately', () => {
+  // Double Draught (Healer): -2 Max HP, 2 potions per room
+  let alc = createNewRun('whispering-crypt', 'ALC1', { activeSkills: ['double-draught'] });
   assert.equal(alc.maxHp, 22); // 24 - 2
   alc.hp = 10;
   alc.room[0] = { id: 'p1', suit: 'hearts', value: 5, rank: '5', type: 'potion' };
   alc.room[1] = { id: 'p2', suit: 'hearts', value: 4, rank: '4', type: 'potion' };
   alc = resolveCard(alc, 'p1').state;
-  assert.equal(alc.hp, 13); // +3 (5 - 2)
+  assert.equal(alc.hp, 15);
   alc = resolveCard(alc, 'p2').state;
-  assert.equal(alc.hp, 15); // +2 (4 - 2) — 2nd potion works!
+  assert.equal(alc.hp, 19); // 2nd potion works!
 
-  // Brawler: Unarmed start, barehanded blocks 3 dmg, weapon MAX drops by 2
-  const brw = createNewRun('whispering-crypt', 'BRW1', { archetypeId: 'brawler' });
+  // Iron Knuckles (Fighter): Unarmed start, barehanded blocks 3 dmg
+  const brw = createNewRun('whispering-crypt', 'BRW1', { activeSkills: ['iron-knuckles'] });
   assert.equal(brw.weapon, null);
   assert.equal(previewMonsterDamage(brw, { type: 'monster', value: 7 }, false), 4); // 7 - 3
-  assert.equal(getWeaponMaxTarget({ card: { value: 6 }, slain: [{ value: 9 }] }, 'brawler'), 7); // 9 - 2
 
-  // Runesmith: Cannot Flee, Reforge resets MAX to ANY once per run
-  let rsm = createNewRun('whispering-crypt', 'RSM1', { archetypeId: 'runesmith' });
-  assert.equal(canFlee(rsm), false);
+  // Runesmith's Reforge: resets MAX to ANY once per run at Rank I
+  let rsm = createNewRun('whispering-crypt', 'RSM1', { activeSkills: ['runesmith-reforge'] });
   rsm.weapon.slain.push({ value: 5 });
   const reforged = useRunesmithReforge(rsm);
   assert.equal(reforged.ok, true);
   assert.equal(reforged.state.weapon.slain.length, 0);
   assert.equal(useRunesmithReforge(reforged.state).ok, false);
 
-  // Daily Deal is 100% deterministic for a UTC date AND enforces Classic Scoundrel class!
+  // Daily Deal is 100% deterministic for a UTC date AND suppresses equipped campaign skills on Mon-Sat!
   const d1 = getDailyDealConfig('2026-12-26');
   const d2 = getDailyDealConfig('2026-12-26');
   assert.deepEqual(d1, d2);
-  const dailyRun = createNewRun(d1.dungeonId, d1.seed, { dailyDeal: d1, archetypeId: 'gambler' });
-  assert.equal(dailyRun.archetypeId, 'scoundrel');
+  const dailyRun = createNewRun(d1.dungeonId, d1.seed, { dailyDeal: d1, activeSkills: ['heavy-hand'] });
+  assert.deepEqual(dailyRun.activeSkills, []);
   assert.equal(dailyRun.isDailyDeal, true);
 
   // Mastery targets (banked on victory / wave clear): 10 Common, 6 Rare, 4 Mythic, 3 Boss
@@ -365,20 +363,20 @@ test('balanced archetypes, daily deal determinism, mastery targets, and contract
   assert.equal(getMasteryTarget('boss'), 3);
 
   // Mastery Contracts evaluate cleanly
-  const prof = { dungeonsCleared: 1, bossesDefeated: [], clearedDungeonIds: [], archetypesWon: ['alchemist'], dailyDealsCompleted: [] };
-  const newly = evaluateContracts(prof, { status: 'won', wastedPotions: 0, hp: 3, barehandedKills: 5 }, { difficulty: 2 });
+  const prof = { dungeonsCleared: 1, bossesDefeated: [], clearedDungeonIds: [], unlockedSkills: ['double-draught'], dailyDealsCompleted: [] };
+  const newly = evaluateContracts(prof, { status: 'won', wastedPotions: 0, hp: 3, barehandedKills: 5, activeSkills: ['double-draught'] }, { difficulty: 2 });
   assert.ok(newly.some((c) => c.id === 'c-first-blood'));
   assert.ok(newly.some((c) => c.id === 'c-no-waste'));
   assert.ok(newly.some((c) => c.id === 'c-brink'));
 });
 
-test('18 daily pacts, sunday class showcase, and rotating weekly bounties work accurately', () => {
+test('18 daily pacts, sunday skill showcase, and rotating weekly bounties work accurately', () => {
   assert.equal(DAILY_MODIFIERS.length, 18);
 
-  // Saturday (2026-12-26) is strictly Classic Scoundrel
+  // Saturday (2026-12-26) is strictly Classic Scoundrel (no featured skill)
   const sat = getDailyDealConfig('2026-12-26');
   assert.equal(sat.isSundayShowcase, false);
-  assert.equal(sat.archetypeId, 'scoundrel');
+  assert.equal(sat.featuredSkillId, null);
 
   // Sunday (2026-12-27) is a Sunday Skill Showcase featuring a rotating skill worldwide
   const sun = getDailyDealConfig('2026-12-27');
@@ -416,7 +414,7 @@ test('18 daily pacts, sunday class showcase, and rotating weekly bounties work a
       isDailyDeal: true,
       isEndless: true,
       waveNumber: 3,
-      archetypeId: bList[2].id.startsWith('wb-class-') ? bList[2].id.replace('wb-class-', '') : 'scoundrel',
+      activeSkills: ['double-draught', 'heavy-hand', 'runesmith-reforge', 'cutpurse'],
     },
     { isTutorial: false },
     wk
@@ -498,7 +496,7 @@ test('daily deal overrides purist mode for global fairness and all assets/IDs ar
   const normalDaily = createNewRun(sun.dungeonId, sun.seed, { dailyDeal: sun, puristMode: false });
   const puristDaily = createNewRun(sun.dungeonId, sun.seed, { dailyDeal: sun, puristMode: true });
   assert.equal(puristDaily.puristMode, false);
-  assert.equal(puristDaily.archetypeId, normalDaily.archetypeId);
+  assert.deepEqual(puristDaily.activeSkills, normalDaily.activeSkills);
   assert.deepEqual(
     puristDaily.room.map((c) => c?.id),
     normalDaily.room.map((c) => c?.id)

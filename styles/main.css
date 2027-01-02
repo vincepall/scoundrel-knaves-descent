@@ -14079,20 +14079,64 @@ body.graphics-mode[data-bg="starry-night"]::after {
   display: inline-flex;
   align-items: center;
   align-self: flex-end;
-  padding: 1px 6px;
+  padding: 2px 6px;
   border-radius: 999px;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.03em;
   color: #fce2a6;
-  background: rgba(24, 17, 26, 0.88);
-  border: 1px solid rgba(242, 202, 118, 0.55);
+  background: rgba(24, 17, 26, 0.9);
+  border: 1px solid rgba(242, 202, 118, 0.58);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
   white-space: nowrap;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Settings Volume Sliders */
+.settings-vol-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px 8px;
+  font-size: 11px;
+  color: #bfb09a;
+}
+
+.settings-vol-row label {
+  min-width: 82px;
+  font-weight: 600;
+}
+
+.settings-vol-row input[type="range"] {
+  flex: 1;
+  accent-color: #e4ba67;
+  height: 4px;
+  cursor: pointer;
+}
+
+.settings-vol-val {
+  min-width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #f3dca8;
+  font-weight: 700;
+}
+
+/* OS Reduced Motion Accessibility Support */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  #bg-canvas, #fx-canvas {
+    display: none !important;
+  }
+}
+
 
 
 

@@ -1725,11 +1725,12 @@ export function renderDungeonJournalModal({
   }
 }
 
-export function renderStoryModal({ bodyEl, profile, onWatchCinematic, onWatchCh2Cinematic, onReadShortStory }) {
+export function renderStoryModal({ bodyEl, profile, onWatchCinematic, onWatchCh2Cinematic, onWatchCh3Cinematic, onWatchEpilogue, onReadShortStory }) {
   const defeatedBossSet = new Set(profile.bossesDefeated || []);
   const claimedCount = STORY_SEALS.filter((s) => defeatedBossSet.has(s.bossId)).length;
   const endgameWon = defeatedBossSet.has('crimson-scoundrel');
   const ch2Won = defeatedBossSet.has('dealer-of-fates');
+  const ch3Won = defeatedBossSet.has('grand-croupier');
 
   const loreHtml = WORLD_LORE_CHAPTERS.map(
     (ch) => `
@@ -1820,7 +1821,21 @@ export function renderStoryModal({ bodyEl, profile, onWatchCinematic, onWatchCh2
           ${
             endgameWon
               ? `<button type="button" class="metal-btn story-watch-btn" data-action="watch-ch2-cinematic">
-                   ${iconSvg('play', 'inline-ico')} Chapter 2 Cinematic
+                   ${iconSvg('play', 'inline-ico')} Chapter 2
+                 </button>`
+              : ''
+          }
+          ${
+            ch2Won
+              ? `<button type="button" class="metal-btn story-watch-btn" data-action="watch-ch3-cinematic">
+                   ${iconSvg('play', 'inline-ico')} Chapter 3
+                 </button>`
+              : ''
+          }
+          ${
+            ch3Won
+              ? `<button type="button" class="metal-btn story-watch-btn" data-action="watch-epilogue">
+                   ${iconSvg('crown', 'inline-ico')} Finale Epilogue
                  </button>`
               : ''
           }
@@ -1873,6 +1888,14 @@ export function renderStoryModal({ bodyEl, profile, onWatchCinematic, onWatchCh2
   const ch2Btn = bodyEl.querySelector('[data-action="watch-ch2-cinematic"]');
   if (ch2Btn && onWatchCh2Cinematic) {
     ch2Btn.addEventListener('click', () => onWatchCh2Cinematic());
+  }
+  const ch3Btn = bodyEl.querySelector('[data-action="watch-ch3-cinematic"]');
+  if (ch3Btn && onWatchCh3Cinematic) {
+    ch3Btn.addEventListener('click', () => onWatchCh3Cinematic());
+  }
+  const epiBtn = bodyEl.querySelector('[data-action="watch-epilogue"]');
+  if (epiBtn && onWatchEpilogue) {
+    epiBtn.addEventListener('click', () => onWatchEpilogue());
   }
   const taleBtn = bodyEl.querySelector('[data-action="read-short-story"]');
   if (taleBtn && onReadShortStory) {
