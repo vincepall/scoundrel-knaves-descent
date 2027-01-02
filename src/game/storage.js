@@ -47,7 +47,7 @@ export function getDefaultProfile() {
     gamesPlayed: 0,
     lifetimeMonstersSlain: 0,
     archetypeRuns: {},
-    selectedDeck: 'gilded-arcana',
+    selectedDeck: 'borderless-colorcoded',
     selectedBackground: 'torchlit-vault',
     selectedHud: 'gilded-arcana',
     soundEnabled: true,
