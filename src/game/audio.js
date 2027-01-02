@@ -31,10 +31,11 @@ function clearIdleSuspend() {
 
 function scheduleIdleSuspend(delayMs = 4200) {
   clearIdleSuspend();
-  // Background music now runs on a hardware-decoded native <audio loop> element,
-  // so the Web Audio SFX context can always suspend cleanly when SFX go idle.
+  // Do not suspend the shared AudioContext while Web Audio background music is playing
+  if (musicState.playing && bgSourceNode) return;
   idleSuspendTimer = setTimeout(() => {
     idleSuspendTimer = null;
+    if (musicState.playing && bgSourceNode) return;
     if (audioCtx && audioCtx.state === 'running') {
       audioCtx.suspend().catch(() => {});
     }
@@ -1452,7 +1453,7 @@ export function startBackgroundMusic(biome = null) {
   };
 
   // Prefer Web Audio AudioBufferSourceNode for 100% sample-accurate gapless looping (no MP3 loop stutter!)
-  const ctx = typeof fetch === 'function' && window.location.protocol !== 'file:' ? ensureContext() : null;
+  const ctx = typeof fetch === 'function' && window.location.protocol !== 'file:' ? getCtx() : null;
   if (!ctx) {
     startHtmlAudioFallback(activeBiome, url);
     return;

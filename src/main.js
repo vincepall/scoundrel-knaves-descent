@@ -132,7 +132,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v292';
+const APP_VERSION = 'v293';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -890,7 +890,8 @@ function renderGameTable() {
             ${
               appState.profile.showDefeatedOnCards
                 ? (() => {
-                    const artFile = artPath ? artPath.split('/').pop() : null;
+                    const cardArtPath = getCardArtPath(card);
+                    const artFile = cardArtPath ? cardArtPath.split('/').pop() : null;
                     const entry = card.isBoss
                       ? CODEX_ENTRIES.find((e) => e.bossId && (e.bossId === card.bossId || e.bossId === run.boss?.id))
                       : artFile
