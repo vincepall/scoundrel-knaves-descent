@@ -132,7 +132,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v296';
+const APP_VERSION = 'v297';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -3184,9 +3184,11 @@ function setMenuOpen(open, { keepTab = false } = {}) {
   updateDockPortraitButton();
   if (open) {
     renderPopupMenu();
+    dom.popupBackdrop.classList.toggle('is-map-docked', appState.view === 'map');
     dom.popupBackdrop.classList.add('open');
   } else {
     dom.popupBackdrop.classList.remove('open');
+    dom.popupBackdrop.classList.remove('is-map-docked');
     if (appState.returnToDungeonEntryId && appState.view === 'map') {
       const returnId = appState.returnToDungeonEntryId;
       appState.returnToDungeonEntryId = null;
@@ -5175,7 +5177,7 @@ function renderTabletCodexPanel(run) {
       `;
     }
 
-    // Bottom-half Equipped Weapon showcase card (replaces dead space with live blade art + DEF/ATK & MAX!)
+    // Bottom-half Equipped Weapon mini-card showcase (actual scaled-down card filling the open space!)
     const eqCard = run.weapon?.card || null;
     if (eqCard) {
       const eqArt = getCardArtPath(eqCard);
@@ -5186,29 +5188,38 @@ function renderTabletCodexPanel(run) {
       const eqMaxLabel = eqMax === Infinity ? 'ANY' : eqMax >= 2 ? `≤${eqMax}` : '0';
       const chainCount = run.weaponChain || 0;
       bodyHtml += `
-        <div class="tp-equipped-weapon-card">
-          <div class="tp-ew-thumb">
-            ${eqArt ? `<img src="${esc(eqArt)}" alt="${esc(eqName)}" />` : iconSvg('sword', 'btn-ico')}
+        <div class="tp-ew-stage">
+          <div class="tp-ew-stage-head">
+            <span>${iconSvg('sword', 'inline-ico')} Equipped Weapon</span>
+            <small>${esc(eqStyleName)}</small>
           </div>
-          <div class="tp-ew-info">
-            <div class="tp-ew-kicker">Equipped · ${esc(eqStyleName)}</div>
-            <div class="tp-ew-name">${esc(eqName)}</div>
-            <div class="tp-ew-stats">
+          <div class="tp-ew-card">
+            ${eqArt ? `<img class="tp-ew-card-art" src="${esc(eqArt)}" alt="${esc(eqName)}" />` : ''}
+            <div class="tp-ew-card-top">
+              <span class="tp-ew-card-rank">${eqCard.value}♦</span>
+              <span class="tp-ew-card-name">${esc(eqName)}</span>
+            </div>
+            <div class="tp-ew-card-foot">
               <span class="tp-ew-pill is-atk">DEF/ATK <strong>${eqCard.value}</strong></span>
               <span class="tp-ew-pill is-max ${eqMax !== Infinity && eqMax <= 4 ? 'is-low' : ''}">MAX <strong>${esc(eqMaxLabel)}</strong></span>
-              ${chainCount >= 2 ? `<span class="tp-ew-pill is-chain">${chainCount}× Chain</span>` : ''}
+              ${chainCount >= 2 ? `<span class="tp-ew-pill is-chain">${chainCount}×</span>` : ''}
             </div>
           </div>
         </div>
       `;
     } else {
       bodyHtml += `
-        <div class="tp-equipped-weapon-card is-unarmed">
-          <div class="tp-ew-thumb">${iconSvg('fist', 'btn-ico')}</div>
-          <div class="tp-ew-info">
-            <div class="tp-ew-kicker">Equipped Weapon</div>
-            <div class="tp-ew-name">Unarmed</div>
-            <div class="tp-ew-stats"><span class="tp-ew-pill">Tap any ♦ Weapon to arm</span></div>
+        <div class="tp-ew-stage">
+          <div class="tp-ew-stage-head">
+            <span>${iconSvg('fist', 'inline-ico')} Equipped Weapon</span>
+            <small>Unarmed</small>
+          </div>
+          <div class="tp-equipped-weapon-card is-unarmed">
+            <div class="tp-ew-thumb">${iconSvg('fist', 'btn-ico')}</div>
+            <div class="tp-ew-info">
+              <div class="tp-ew-name">Unarmed</div>
+              <div class="tp-ew-stats"><span class="tp-ew-pill">Tap any ♦ Weapon to arm</span></div>
+            </div>
           </div>
         </div>
       `;

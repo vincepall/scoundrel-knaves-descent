@@ -18,6 +18,7 @@ import { WEAPON_STYLES } from '../data/weaponStyles.js';
 import {
   SOVEREIGN_SEALS,
   isSovereignSealsUnlocked,
+  getHighestClearedSeal,
   getMaxPlayableSeal,
   getSovereignSealByLevel,
   getActiveTrialSeal,
