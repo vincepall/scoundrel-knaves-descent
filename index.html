@@ -105,6 +105,38 @@
     </div>
   </div>
 
+  <script>
+    // Self-healing boot watchdog: guarantees SW updates run even if a cached module ever fails
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register('./sw.js').then(function (reg) {
+        if (reg && reg.update) reg.update().catch(function () {});
+      }).catch(function () {});
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!window.__swReloading && document.getElementById('boot-splash')) {
+          window.__swReloading = true;
+          location.reload();
+        }
+      });
+    }
+    setTimeout(function () {
+      var sp = document.getElementById('boot-splash');
+      if (!sp || sp.classList.contains('is-hidden')) return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'Tap to Reload Update';
+      btn.style.cssText = 'margin-top:10px;padding:10px 18px;border-radius:10px;border:1px solid #e4ba67;background:#261c16;color:#f5dfb0;font:600 13px system-ui,sans-serif;cursor:pointer;';
+      btn.onclick = function () {
+        if ('caches' in window) {
+          caches.keys().then(function (ks) {
+            return Promise.all(ks.filter(function (k) { return k.indexOf('code') !== -1; }).map(function (k) { return caches.delete(k); }));
+          }).finally(function () { location.reload(); });
+        } else {
+          location.reload();
+        }
+      };
+      sp.appendChild(btn);
+    }, 4500);
+  </script>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
