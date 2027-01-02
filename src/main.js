@@ -144,7 +144,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v311';
+const APP_VERSION = 'v312';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -2159,7 +2159,7 @@ function handleRunFinished(runState) {
   appState.profile.lifetimeMonstersSlain =
     (appState.profile.lifetimeMonstersSlain || 0) + (runState.monstersSlain || 0);
   const dungeonObj = getDungeonById(runState.dungeonId);
-  const goldEarned = calculateGoldReward(runState);
+  let goldEarned = calculateGoldReward(runState);
   if (goldEarned > 0) {
     appState.profile.gold = (appState.profile.gold || 0) + goldEarned;
   }
@@ -2266,6 +2266,9 @@ function handleRunFinished(runState) {
       if (!appState.profile.gildedDungeonIds.includes(runState.dungeonId)) {
         appState.profile.gildedDungeonIds.push(runState.dungeonId);
         newlyGildedDungeon = true;
+        // First-time Shrineless Gilded bonus (+40 G!)
+        appState.profile.gold = (appState.profile.gold || 0) + 40;
+        goldEarned += 40;
       }
     }
   }
@@ -3903,6 +3906,15 @@ function buildRunModifiersHtml(run) {
     `);
   }
 
+  if (run.shrinelessChallenge) {
+    blocks.push(`
+      <div class="rule-block" style="border-color:rgba(244,206,114,0.62);">
+        <h3 style="color:#ffe8a6;">★ Gilded Shrineless Challenge</h3>
+        <p style="margin:2px 0 0; color:#e6dcc8;">0 Sanctuary Shrines dealt in this descent — conquer the realm to gild it!</p>
+      </div>
+    `);
+  }
+
   const activeSkills =
     !run.puristMode && (!run.isDailyDeal || run.dailyFeaturedSkill) && Array.isArray(run.activeSkills)
       ? run.activeSkills.map((id) => getSkillById(id)).filter(Boolean)
@@ -3916,15 +3928,18 @@ function buildRunModifiersHtml(run) {
             : `Active Knave Skills (${activeSkills.length})${isMulti ? ' · Split Focus' : ''}`
         }</h3>
         ${activeSkills
-          .map(
-            (sk) => `
+          .map((sk) => {
+            const rk = Math.max(1, Math.min(3, Number(run.skillRanks?.[sk.id] || 1)));
+            const spec = getSkillRankSpec(sk.id, rk) || sk;
+            const rkTag = rk >= 2 ? ` ${getSkillRankRoman(rk)}` : '';
+            return `
               <div style="margin-top:6px;">
-                <strong style="color:#fff2d6;">${esc(sk.name)}</strong>
-                <p style="color:#9be8b8; margin:2px 0;">+ ${esc(isMulti && sk.multiPro ? sk.multiPro : sk.pro)}</p>
-                <p style="color:#e8a4ad; margin:0;">− ${esc(sk.con)}</p>
+                <strong style="color:#fff2d6;">${esc(sk.name)}${rkTag}</strong>
+                <p style="color:#9be8b8; margin:2px 0;">+ ${esc(isMulti && spec.multiPro ? spec.multiPro : spec.pro)}</p>
+                <p style="color:#e8a4ad; margin:0;">− ${esc(spec.con)}</p>
               </div>
-            `
-          )
+            `;
+          })
           .join('')}
       </div>
     `);
@@ -5299,6 +5314,11 @@ function renderTabletSidebars(run) {
       ${
         run.puristMode
           ? `<div class="tp-buff-row"><strong>Purist Mode</strong><small>Classic 44-card rules · No Skills, Relics or Shrines.</small></div>`
+          : ''
+      }
+      ${
+        run.shrinelessChallenge
+          ? `<div class="tp-buff-row is-boon"><strong>★ Shrineless Challenge</strong><small>0 Sanctuary Shrines · Conquer to Gild</small></div>`
           : ''
       }
       ${

@@ -605,7 +605,7 @@ test('shrine boons, gold provisions, rewards, and purist exclusion work accurate
 
   // Gold rewards both Victory and Defeat + single-run Provisions apply cleanly outside Purist
   assert.equal(calculateGoldReward({ monstersSlain: 10, bossesSlainInRun: 0, bossDefeated: false, status: 'lost' }), 20);
-  assert.equal(calculateGoldReward({ monstersSlain: 20, bossesSlainInRun: 0, bossDefeated: true, status: 'won' }), 67);
+  assert.equal(calculateGoldReward({ monstersSlain: 20, bossesSlainInRun: 0, bossDefeated: true, status: 'won' }), 77);
   const provRun = createNewRun('whispering-crypt', 'PROV1', {
     provisions: ['prov-tonic', 'prov-whetstone', 'prov-coin'],
     boonRerollAvailable: true,

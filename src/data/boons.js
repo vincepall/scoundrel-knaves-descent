@@ -210,7 +210,7 @@ export function calculateGoldReward(runState) {
   if (!runState || runState.isTutorial) return 0;
   const slain = Math.max(0, runState.monstersSlain || 0);
   const bosses = (runState.bossesSlainInRun || 0) + (!runState.isEndless && runState.bossDefeated ? 1 : 0);
-  const winBonus = runState.status === 'won' ? 15 : 0;
+  const winBonus = runState.status === 'won' ? 25 : 0;
   let base = slain * 2 + bosses * 12 + winBonus;
   const skills =
     !runState.puristMode && !runState.isDailyDeal && Array.isArray(runState.activeSkills)

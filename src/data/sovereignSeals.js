@@ -118,7 +118,7 @@ export const SOVEREIGN_SEALS = [
     mods: {
       faceCardBonus: 1,
       bossPowerBonus: 3,
-      fleeHpCost: 3,
+      fleeHpCost: 2,
       potionHealPenalty: 2,
       starterWeaponPenalty: 2,
       shrineHealPenalty: 2,
@@ -138,7 +138,7 @@ export const SOVEREIGN_SEALS = [
     mods: {
       faceCardBonus: 2,
       bossPowerBonus: 3,
-      fleeHpCost: 3,
+      fleeHpCost: 2,
       potionHealPenalty: 2,
       starterWeaponPenalty: 2,
       shrineHealPenalty: 2,
@@ -159,7 +159,7 @@ export const SOVEREIGN_SEALS = [
     mods: {
       faceCardBonus: 2,
       bossPowerBonus: 3,
-      fleeHpCost: 3,
+      fleeHpCost: 2,
       potionHealPenalty: 2,
       starterWeaponPenalty: 2,
       shrineHealPenalty: 2,

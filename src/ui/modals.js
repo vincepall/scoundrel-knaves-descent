@@ -1578,6 +1578,9 @@ export function renderDungeonJournalModal({
       const sObj = getSovereignSealByLevel(runState.sovereignSeal);
       if (sObj) buildParts.push(`Sovereign Seal ${sObj.roman}`);
     }
+    if (runState?.shrinelessChallenge) {
+      buildParts.push('Shrineless (0 Shrines)');
+    }
   }
   const buildLine = buildParts.join(' | ');
 
@@ -2549,30 +2552,36 @@ export function renderBoonVaultModal({
   const purchasedGear = ROLEPLAY_GEAR.filter((g) => gearOwnedSet.has(g.id));
   const purchasedTotal = purchasedUpgrades.length + purchasedBoons.length + purchasedGear.length;
 
-  const shopPaneHtml = `
+  const provPaneHtml = `
     <div class="vault-section-title">Traveler’s Satchel Provisions (Hold up to ${MAX_PROVISION_STACK}× each · Pack before Descent)</div>
     <div class="shrine-boon-list">${provisionRowsHtml}</div>
-    ${
-      rotatingGearStock.length > 0
-        ? `<div class="vault-section-title" style="margin-top:8px;">Roleplay Curios · Lv. ${knaveLevel} Rotating Stock</div>
-           <p class="vault-intro-note">Zero-stat roleplay gear (Footwear, Amulet, Gloves, Attire) that adds custom lines to your Field Journal. Stock rotates as you level up!</p>
-           <div class="shrine-boon-list">${rotatingGearStock.map((g) => renderGearCard(g, false)).join('')}</div>`
-        : ''
-    }
+  `;
+
+  const boonsPaneHtml = `
     ${
       availableUpgrades.length > 0
-        ? `<div class="vault-section-title" style="margin-top:8px;">Sanctuary Shrine Upgrades</div>
+        ? `<div class="vault-section-title">Sanctuary Shrine Upgrades</div>
            <div class="shrine-boon-list">${availableUpgrades.map((u) => renderUpgradeCard(u, false)).join('')}</div>`
         : ''
     }
     ${
       availableBoons.length > 0
         ? `<div class="vault-section-title" style="margin-top:8px;">Sanctuary Shrine Buff Unlocks (${availableBoons.length} left)</div>
-           <p class="vault-intro-note">Unlocks add these buffs permanently to the choices offered at Sanctuary Shrines inside dungeons.</p>
+           <p class="vault-intro-note">Unlocks add these buffs permanently to the choices offered at Sanctuary Shrines inside realms.</p>
            <div class="shrine-boon-list">${availableBoons.map((b) => renderBoonCard(b, false)).join('')}</div>`
-        : ''
+        : `<p class="vault-intro-note">All Sanctuary Shrine Upgrades &amp; Buffs unlocked! View them in the Owned tab.</p>`
     }
-    <div class="vault-section-title" style="margin-top:8px;">Ledger Respec (Skill Tree)</div>
+  `;
+
+  const curiosPaneHtml =
+    rotatingGearStock.length > 0
+      ? `<div class="vault-section-title">Roleplay Curios · Lv. ${knaveLevel} Rotating Stock</div>
+         <p class="vault-intro-note">Zero-stat roleplay gear (Footwear, Amulet, Gloves, Attire) that adds custom comedy &amp; adventure lines to your Field Journal. Stock rotates as you level up!</p>
+         <div class="shrine-boon-list">${rotatingGearStock.map((g) => renderGearCard(g, false)).join('')}</div>`
+      : `<p class="vault-intro-note">You’ve collected all ${ROLEPLAY_GEAR.length} Roleplay Curios! Equip them in Customize → Gear.</p>`;
+
+  const ledgerPaneHtml = `
+    <div class="vault-section-title">Ledger Respec (Skill Tree)</div>
     <div class="vault-item-card">
       ${renderShopThumb('vault-reroll', 'sparkle')}
       <div class="shrine-boon-body">
@@ -2619,6 +2628,8 @@ export function renderBoonVaultModal({
     <div class="shrine-boon-list">${purchasedBoons.map((b) => renderBoonCard(b, true)).join('')}</div>
   `;
 
+  const activeShopTab = bodyEl.dataset.activeShopTab || 'provisions';
+
   bodyEl.innerHTML = `
     ${
       onBack
@@ -2627,20 +2638,24 @@ export function renderBoonVaultModal({
            </button>`
         : ''
     }
-    <p class="vault-intro-note">
-      Every monster slain (even on Defeat) drops Gold. Buy Next-Run Provisions, unlock new Shrine Buffs, or tithe for prestige. (Purist &amp; Daily Deals stay pure.)
-    </p>
     <div class="seg-tabs" style="margin-bottom:8px;">
-      <button type="button" class="seg-tab active" data-shop-tab="store">Shop</button>
-      <button type="button" class="seg-tab" data-shop-tab="purchased">Purchased (${purchasedTotal})</button>
+      <button type="button" class="seg-tab ${activeShopTab === 'provisions' ? 'active' : ''}" data-shop-tab="provisions">Satchel</button>
+      <button type="button" class="seg-tab ${activeShopTab === 'boons' ? 'active' : ''}" data-shop-tab="boons">Boons</button>
+      <button type="button" class="seg-tab ${activeShopTab === 'curios' ? 'active' : ''}" data-shop-tab="curios">Curios</button>
+      <button type="button" class="seg-tab ${activeShopTab === 'ledger' ? 'active' : ''}" data-shop-tab="ledger">Ledger</button>
+      <button type="button" class="seg-tab ${activeShopTab === 'purchased' ? 'active' : ''}" data-shop-tab="purchased">Owned (${purchasedTotal})</button>
     </div>
-    <div data-shop-pane="store">${shopPaneHtml}</div>
-    <div data-shop-pane="purchased" hidden>${purchasedPaneHtml}</div>
+    <div data-shop-pane="provisions" ${activeShopTab === 'provisions' ? '' : 'hidden'}>${provPaneHtml}</div>
+    <div data-shop-pane="boons" ${activeShopTab === 'boons' ? '' : 'hidden'}>${boonsPaneHtml}</div>
+    <div data-shop-pane="curios" ${activeShopTab === 'curios' ? '' : 'hidden'}>${curiosPaneHtml}</div>
+    <div data-shop-pane="ledger" ${activeShopTab === 'ledger' ? '' : 'hidden'}>${ledgerPaneHtml}</div>
+    <div data-shop-pane="purchased" ${activeShopTab === 'purchased' ? '' : 'hidden'}>${purchasedPaneHtml}</div>
   `;
 
   bodyEl.querySelectorAll('[data-shop-tab]').forEach((tabBtn) => {
     tabBtn.addEventListener('click', () => {
       const target = tabBtn.dataset.shopTab;
+      bodyEl.dataset.activeShopTab = target;
       bodyEl.querySelectorAll('[data-shop-tab]').forEach((b) => b.classList.toggle('active', b.dataset.shopTab === target));
       bodyEl.querySelectorAll('[data-shop-pane]').forEach((p) => { p.hidden = p.dataset.shopPane !== target; });
     });
