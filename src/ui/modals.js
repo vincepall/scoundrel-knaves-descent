@@ -2724,12 +2724,20 @@ export function renderBoonVaultModal({
              </button>`
       }
     </div>
-    <div class="vault-section-title" style="margin-top:8px;">Gilded Treasury (Prestige Rank)</div>
+    <div class="vault-section-title" style="margin-top:8px;">Gilded Treasury (Prestige Rank &amp; Satchel Bonus)</div>
     <div class="vault-item-card">
       ${renderShopThumb('patron-tithe', 'crown')}
       <div class="shrine-boon-body">
         <strong>${esc(patron.title)} (Rank ${patron.level})</strong>
-        <small>Donate excess Gold to Vesper’s Ledger for eternal prestige in Knave’s Record.</small>
+        <small>Donate Gold for eternal prestige + <strong>1 bonus Satchel Provision</strong>.${
+          patron.level < 3
+            ? ' Rank 3 unlocks Title: <em>Gilded Patron</em>.'
+            : patron.level < 5
+            ? ' Rank 5 unlocks Title: <em>Vault Benefactor</em>.'
+            : patron.level < 10
+            ? ' Rank 10 unlocks Title: <em>Sovereign Benefactor</em>.'
+            : ' All Patron Prestige Titles unlocked!'
+        }</small>
       </div>
       <button type="button" class="metal-btn vault-buy-btn" data-buy-tithe ${gold >= PATRON_TITHE_COST ? '' : 'disabled'}>
         ${PATRON_TITHE_COST} G

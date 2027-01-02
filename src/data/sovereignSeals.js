@@ -203,10 +203,13 @@ export const KNAVE_TITLES = [
   { id: 'title-artificer-1', name: 'Tinkerer', contractId: 'c-style-artificer-1', styleId: 'artificer', tier: 1, target: 20 },
   { id: 'title-artificer-2', name: 'Powderwright', contractId: 'c-style-artificer-2', styleId: 'artificer', tier: 2, target: 50 },
   { id: 'title-artificer-3', name: 'Grand Artificer', contractId: 'c-style-artificer-3', styleId: 'artificer', tier: 3, target: 100 },
-  // Sovereign Seal & Purist Prestige Titles
+  // Sovereign Seal, Patron & Purist Prestige Titles
   { id: 'title-seal-1', name: 'Sealbreaker', contractId: 'c-seal-1' },
   { id: 'title-seal-5', name: 'Sovereign Warden', contractId: 'c-seal-5' },
   { id: 'title-seal-10', name: 'Sovereign Ascendant', contractId: 'c-seal-10' },
+  { id: 'title-patron-3', name: 'Gilded Patron', contractId: null, minPatronRank: 3 },
+  { id: 'title-patron-5', name: 'Vault Benefactor', contractId: null, minPatronRank: 5 },
+  { id: 'title-patron-10', name: 'Sovereign Benefactor', contractId: null, minPatronRank: 10 },
   { id: 'title-purist-ch3', name: 'Pure Sovereign', contractId: null, requiresPuristCh3: true },
 ];
 
@@ -294,9 +297,12 @@ export function recordSealDungeonClear(profile, dungeonId, sealLevel) {
 
 export function getUnlockedTitles(profile) {
   const done = new Set(Array.isArray(profile?.completedContracts) ? profile.completedContracts : []);
-  return KNAVE_TITLES.filter((t) =>
-    t.requiresPuristCh3 ? Boolean(profile?.puristCh3Cleared) : !t.contractId || done.has(t.contractId)
-  );
+  const tithes = Number(profile?.patronTithes) || 0;
+  return KNAVE_TITLES.filter((t) => {
+    if (t.requiresPuristCh3) return Boolean(profile?.puristCh3Cleared);
+    if (t.minPatronRank) return tithes >= t.minPatronRank;
+    return !t.contractId || done.has(t.contractId);
+  });
 }
 
 export function getEquippedTitle(profile) {
