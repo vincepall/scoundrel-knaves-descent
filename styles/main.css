@@ -12768,6 +12768,10 @@ body.graphics-mode[data-bg="starry-night"]::after {
   display: none;
 }
 
+.tablet-edge-tab {
+  display: none;
+}
+
 /* #5: Full-Bleed Dungeon Entry Modal on Phone & Portrait (zero black frame!) */
 .modal-backdrop.is-fullbleed {
   padding: 0;
@@ -13291,5 +13295,135 @@ body.graphics-mode[data-bg="starry-night"]::after {
     max-height: 100dvh;
     border-radius: 0;
     border: none;
+  }
+
+  /* Collapsible Outer 1/4 Side Panels in Tablet Landscape (independent left/right edge pull-tabs) */
+  #game-view.view.active {
+    position: relative;
+  }
+
+  .tablet-edge-tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 45;
+    width: 22px;
+    height: 62px;
+    padding: 0;
+    border: 1.5px solid rgba(234, 185, 92, 0.56);
+    background: linear-gradient(180deg, rgba(28, 20, 38, 0.94), rgba(13, 9, 20, 0.96));
+    color: #f6dcb0;
+    font-size: 16px;
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+    transition: background 0.14s ease, border-color 0.14s ease;
+  }
+
+  .tablet-edge-tab:hover {
+    border-color: #ffe39e;
+    background: linear-gradient(180deg, rgba(46, 34, 62, 0.96), rgba(20, 14, 30, 0.98));
+  }
+
+  .tablet-edge-tab.is-deck-tab {
+    left: 0;
+    border-left: none;
+    border-radius: 0 8px 8px 0;
+  }
+
+  .tablet-edge-tab.is-codex-tab {
+    right: 0;
+    border-right: none;
+    border-radius: 8px 0 0 8px;
+  }
+
+  body.tablet-controls-right .tablet-edge-tab.is-deck-tab {
+    left: auto;
+    right: 0;
+    border-left: 1.5px solid rgba(234, 185, 92, 0.56);
+    border-right: none;
+    border-radius: 8px 0 0 8px;
+  }
+
+  body.tablet-controls-right .tablet-edge-tab.is-codex-tab {
+    right: auto;
+    left: 0;
+    border-right: 1.5px solid rgba(234, 185, 92, 0.56);
+    border-left: none;
+    border-radius: 0 8px 8px 0;
+  }
+
+  /* Deck / Buffs Column Collapsed (Action Bar docks cleanly under center 2x2 stage) */
+  body.tablet-deck-collapsed #game-view .tablet-deck-panel,
+  body.tablet-deck-collapsed #game-view .event-strip {
+    display: none !important;
+  }
+
+  body.tablet-deck-collapsed #game-view .action-bar .dock-pips {
+    display: flex;
+  }
+
+  body.tablet-deck-collapsed #game-view .action-bar .table-controls {
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
+
+  body.tablet-deck-collapsed #game-view .action-bar .slide-flee {
+    flex: 0 1 260px;
+  }
+
+  /* Default (Deck left, Codex right): Deck collapsed only */
+  body.tablet-deck-collapsed:not(.tablet-codex-collapsed):not(.tablet-controls-right) #game-view.view.active {
+    grid-template-columns: minmax(520px, 2.5fr) minmax(270px, 1fr);
+    grid-template-areas:
+      "hud    codex"
+      "stage  codex"
+      "action codex";
+  }
+
+  /* Controls-right (Codex left, Deck right): Deck collapsed only */
+  body.tablet-deck-collapsed:not(.tablet-codex-collapsed).tablet-controls-right #game-view.view.active {
+    grid-template-columns: minmax(270px, 1fr) minmax(520px, 2.5fr);
+    grid-template-areas:
+      "codex hud"
+      "codex stage"
+      "codex action";
+  }
+
+  /* Codex / Inspect Column Collapsed */
+  body.tablet-codex-collapsed #game-view .tablet-codex-panel {
+    display: none !important;
+  }
+
+  /* Default (Deck left, Codex right): Codex collapsed only */
+  body.tablet-codex-collapsed:not(.tablet-deck-collapsed):not(.tablet-controls-right) #game-view.view.active {
+    grid-template-columns: minmax(270px, 1fr) minmax(520px, 2.5fr);
+    grid-template-areas:
+      "event  hud"
+      "deck   stage"
+      "action stage";
+  }
+
+  /* Controls-right (Codex left, Deck right): Codex collapsed only */
+  body.tablet-codex-collapsed:not(.tablet-deck-collapsed).tablet-controls-right #game-view.view.active {
+    grid-template-columns: minmax(520px, 2.5fr) minmax(270px, 1fr);
+    grid-template-areas:
+      "hud   event"
+      "stage deck"
+      "stage action";
+  }
+
+  /* Both Outer Columns Collapsed: Minimalist Centered Tabletop */
+  body.tablet-deck-collapsed.tablet-codex-collapsed #game-view.view.active {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "hud"
+      "stage"
+      "action";
+    max-width: 720px;
   }
 }

@@ -132,7 +132,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v297';
+const APP_VERSION = 'v298';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -234,6 +234,8 @@ const dom = {
   roomStage: document.getElementById('room-stage'),
   tabletDeckPanel: document.getElementById('tablet-deck-panel'),
   tabletCodexPanel: document.getElementById('tablet-codex-panel'),
+  btnToggleTabletDeck: document.getElementById('btn-toggle-tablet-deck'),
+  btnToggleTabletCodex: document.getElementById('btn-toggle-tablet-codex'),
   bossEntrance: document.getElementById('boss-entrance'),
   slideFlee: document.getElementById('slide-flee'),
   slideFleeFill: document.getElementById('slide-flee-fill'),
@@ -283,7 +285,26 @@ function applyCosmetics() {
   const isGraphics = appState.profile.visualMode === 'graphics';
   document.body.classList.toggle('graphics-mode', isGraphics);
   document.body.classList.toggle('battery-saver', !isGraphics);
-  document.body.classList.toggle('tablet-controls-right', appState.profile.tabletControlSide === 'right');
+  const ctrlRight = appState.profile.tabletControlSide === 'right';
+  const deckCollapsed = Boolean(appState.profile.tabletCollapseDeck);
+  const codexCollapsed = Boolean(appState.profile.tabletCollapseCodex);
+  document.body.classList.toggle('tablet-controls-right', ctrlRight);
+  document.body.classList.toggle('tablet-deck-collapsed', deckCollapsed);
+  document.body.classList.toggle('tablet-codex-collapsed', codexCollapsed);
+  if (dom.btnToggleTabletDeck) {
+    // Deck sits on left by default, right when tabletControlSide === 'right'
+    dom.btnToggleTabletDeck.textContent = ctrlRight
+      ? deckCollapsed ? '‹' : '›'
+      : deckCollapsed ? '›' : '‹';
+    dom.btnToggleTabletDeck.setAttribute('aria-expanded', String(!deckCollapsed));
+  }
+  if (dom.btnToggleTabletCodex) {
+    // Codex sits on right by default, left when tabletControlSide === 'right'
+    dom.btnToggleTabletCodex.textContent = ctrlRight
+      ? codexCollapsed ? '›' : '‹'
+      : codexCollapsed ? '‹' : '›';
+    dom.btnToggleTabletCodex.setAttribute('aria-expanded', String(!codexCollapsed));
+  }
   fx.setBatterySaver(!isGraphics);
   setAudioBatterySaver(!isGraphics);
   fx.setTheme(validBg);
@@ -4862,6 +4883,18 @@ function wireEvents() {
   }
 
   dom.btnMenuToggle.addEventListener('click', () => setMenuOpen(!appState.menuOpen));
+  dom.btnToggleTabletDeck?.addEventListener('click', () => {
+    appState.profile.tabletCollapseDeck = !appState.profile.tabletCollapseDeck;
+    saveProfile(appState.profile);
+    applyCosmetics();
+    playSfx('card', appState.profile.soundEnabled);
+  });
+  dom.btnToggleTabletCodex?.addEventListener('click', () => {
+    appState.profile.tabletCollapseCodex = !appState.profile.tabletCollapseCodex;
+    saveProfile(appState.profile);
+    applyCosmetics();
+    playSfx('card', appState.profile.soundEnabled);
+  });
   dom.popupBackdrop.addEventListener('click', (e) => {
     if (e.target === dom.popupBackdrop) setMenuOpen(false);
   });
