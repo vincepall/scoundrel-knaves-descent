@@ -242,8 +242,8 @@ test('dungeon difficulty tiers apply distinct max HP, starter blades, shrines, a
 
 test('cosmetic and dungeon unlocks progress accurately', () => {
   const fresh = { dungeonsCleared: 0, bossesDefeated: [], completedContracts: [] };
-  // Starter cosmetics: 10 Decks (4 classic + 6 Class Decks), 3 Backgrounds, 10 HUDs (4 classic + 6 Class HUDs)
-  assert.equal(CARD_DECKS.filter((d) => isUnlocked(d.unlock, fresh)).length, 10);
+  // Starter cosmetics: 11 Decks (5 classic + 6 Class Decks), 3 Backgrounds, 10 HUDs (4 classic + 6 Class HUDs)
+  assert.equal(CARD_DECKS.filter((d) => isUnlocked(d.unlock, fresh)).length, 11);
   assert.equal(BACKGROUNDS.filter((b) => isUnlocked(b.unlock, fresh)).length, 3);
   assert.equal(HUD_THEMES.filter((h) => isUnlocked(h.unlock, fresh)).length, 10);
   // Fresh profile: Proving Grounds, Whispering Crypt, and The Unbound Rift are open (4 outer Seal vaults unlock after clearing Crypt)
@@ -259,7 +259,7 @@ test('cosmetic and dungeon unlocks progress accurately', () => {
     completedContracts: ['c-clean-blade', 'c-bare-debut', 'c-crypt-healthy'],
   };
   assert.equal(DUNGEONS.filter((d) => isUnlocked(d.unlock, veteran)).length, 9);
-  assert.equal(CARD_DECKS.filter((d) => isUnlocked(d.unlock, veteran)).length, 15); // 10 starter + 4 campaign + 1 contract
+  assert.equal(CARD_DECKS.filter((d) => isUnlocked(d.unlock, veteran)).length, 16); // 11 starter + 4 campaign + 1 contract
   assert.equal(HUD_THEMES.filter((h) => isUnlocked(h.unlock, veteran)).length, 14); // 10 starter + 3 campaign + 1 contract
   assert.equal(BACKGROUNDS.filter((b) => isUnlocked(b.unlock, veteran)).length, 7); // 2 starter + 3 campaign + 1 contract
 });

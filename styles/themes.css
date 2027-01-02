@@ -670,25 +670,45 @@ body[data-deck="class-artificer"],
   --card-suit-potion: #ff6c7c;
 }
 
-/* Type-Differentiated Card Frames for ALL 6 Class Decks (Monsters vs Weapons vs Potions vs Shrines!) */
+/* Borderless Color-Coded Permanent Deck (Type-Differentiated Rim!) */
+body[data-deck="borderless-colorcoded"],
+[data-glow-deck="borderless-colorcoded"] {
+  --deck-frame-img: none;
+  --glow-bevel: linear-gradient(145deg, #f5cd70 0%, #6496d8 36%, #14101c 56%, #52c98e 82%, #ff9aa8 100%);
+  --glow-rim: rgba(244, 224, 178, 0.56);
+  --glow-inner: rgba(234, 185, 92, 0.28);
+  --glow-outer: rgba(234, 185, 92, 0.34);
+  --card-border: #eab95c;
+  --card-inner-border: rgba(255, 236, 184, 0.45);
+  --card-text: #fcf5e6;
+  --card-suit-monster: #f8e8ea;
+  --card-suit-weapon: #cfe4ff;
+  --card-suit-potion: #a7f3d0;
+}
+
+/* Type-Differentiated Card Frames for Borderless Color-Coded & Class Decks (Monsters vs Weapons vs Potions vs Shrines!) */
+body[data-deck="borderless-colorcoded"] .play-card.type-monster,
 body[data-deck^="class-"] .play-card.type-monster {
   --glow-bevel: linear-gradient(145deg, #ff9aa8 0%, #7d1e2e 34%, #1a0c12 54%, #a6283c 82%, #ffb6be 100%);
   --glow-rim: rgba(255, 148, 164, 0.52);
   --card-border: #d9566c;
 }
 
+body[data-deck="borderless-colorcoded"] .play-card.type-weapon,
 body[data-deck^="class-"] .play-card.type-weapon {
   --glow-bevel: linear-gradient(145deg, #dbeafe 0%, #3b6ca8 34%, #101928 54%, #6496d8 82%, #eff6ff 100%);
   --glow-rim: rgba(168, 210, 255, 0.56);
   --card-border: #78aef4;
 }
 
+body[data-deck="borderless-colorcoded"] .play-card.type-potion,
 body[data-deck^="class-"] .play-card.type-potion {
   --glow-bevel: linear-gradient(145deg, #bbf7d0 0%, #1e7a50 34%, #0d1c15 54%, #38b278 82%, #dcfce7 100%);
   --glow-rim: rgba(134, 239, 172, 0.54);
   --card-border: #52c98e;
 }
 
+body[data-deck="borderless-colorcoded"] .play-card.type-shrine,
 body[data-deck^="class-"] .play-card.type-shrine {
   --glow-bevel: linear-gradient(145deg, #fef08a 0%, #a8741e 34%, #22180c 54%, #eab95c 82%, #fffbeb 100%);
   --glow-rim: rgba(255, 234, 152, 0.68);

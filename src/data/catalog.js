@@ -763,6 +763,15 @@ export const CARD_DECKS = [
     swatch: ['#0f0d13', '#e5c070', '#ffffff'],
   },
   {
+    id: 'borderless-colorcoded',
+    name: 'Borderless Color-Coded',
+    tagline: 'Slim unobstructed rim color-coded by card type (Monster · Weapon · Potion · Shrine)',
+    frameImg: './assets/art/monster-14-0.webp',
+    isGlowDeck: true,
+    unlock: { type: 'starter' },
+    swatch: ['#d9566c', '#78aef4', '#52c98e'],
+  },
+  {
     id: 'druid-wilds',
     name: 'Druid Wilds',
     tagline: 'Mossy oak bark, emerald vines & carved antlers',
