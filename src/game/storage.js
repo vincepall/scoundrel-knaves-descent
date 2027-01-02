@@ -57,6 +57,7 @@ export function getDefaultProfile() {
     puristMode: false,
     allowUndo: true,
     deckTrackerEnabled: true,
+    showCardSkillCues: true,
     bossCinematicsEnabled: true,
     visualMode: 'performance',
     ambientEmbers: false,

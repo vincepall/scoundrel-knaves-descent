@@ -146,7 +146,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v315';
+const APP_VERSION = 'v316';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -944,7 +944,7 @@ function renderGameTable() {
         cardSkillCues.push('Bulwark');
       }
       const monsterSkillCueHtml =
-        cardSkillCues.length > 0
+        appState.profile.showCardSkillCues !== false && cardSkillCues.length > 0
           ? `<span class="card-skill-cue" title="Active skill modifiers on this target">✦ ${esc(cardSkillCues.slice(0, 2).join(' · '))}</span>`
           : '';
 
@@ -2852,6 +2852,11 @@ function renderPopupMenu() {
             : 'Off'
         }</span>
       </button>
+      <button type="button" class="popup-item popup-toggle" data-menu="card-skill-cues">
+        ${iconSvg('sparkle', 'menu-ico')}
+        <span>Card Skill Cues</span>
+        <span class="menu-pill ${appState.profile.showCardSkillCues !== false ? 'is-on' : ''}">${appState.profile.showCardSkillCues !== false ? 'On' : 'Off'}</span>
+      </button>
       <button type="button" class="popup-item popup-toggle" data-menu="boss-cinematics">
         ${iconSvg('crown', 'menu-ico')}
         <span>Boss Cinematics</span>
@@ -3148,6 +3153,14 @@ function renderPopupMenu() {
             ? '1-Step Undo enabled'
             : 'Hardcore Mode: Undo disabled'
         );
+        return;
+      }
+      if (action === 'card-skill-cues') {
+        appState.profile.showCardSkillCues = appState.profile.showCardSkillCues === false;
+        saveProfile(appState.profile);
+        renderPopupMenu();
+        renderCurrentView();
+        showToast(appState.profile.showCardSkillCues ? 'Card Skill Cues: On' : 'Card Skill Cues: Off');
         return;
       }
       if (action === 'show-defeated') {
