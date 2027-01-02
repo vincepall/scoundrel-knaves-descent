@@ -80,6 +80,7 @@ import {
   normalizeEnabledWeaponStyles,
 } from './data/weaponStyles.js';
 import {
+  ROLEPLAY_GEAR,
   getRoleplayGearById,
   normalizeEquippedGear,
   rollDungeonGearDrop,
@@ -143,7 +144,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v306';
+const APP_VERSION = 'v307';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -2634,6 +2635,21 @@ function renderPopupMenu() {
         </span>
         <span class="menu-pill is-gold">Change</span>
       </button>
+      ${(() => {
+        const ownedGearIds = Array.isArray(appState.profile.ownedGear) ? appState.profile.ownedGear : [];
+        const eqGear = normalizeEquippedGear(appState.profile.equippedGear, ownedGearIds);
+        const wornCount = Object.values(eqGear).filter(Boolean).length;
+        return `
+          <button type="button" class="popup-item popup-customize-card" data-menu="customize-gear">
+            <div class="popup-customize-thumb is-music">${iconSvg('sparkle', 'btn-ico')}</div>
+            <span class="menu-rich-text">
+              <strong>Roleplay Gear (${ownedGearIds.length}/${ROLEPLAY_GEAR.length})</strong>
+              <small>${wornCount > 0 ? `${wornCount}/4 Curios Worn · Zero Stats` : '4 Slots · Footwear, Amulet, Gloves & Attire'}</small>
+            </span>
+            <span class="menu-pill is-gold">Equip</span>
+          </button>
+        `;
+      })()}
       <div class="popup-divider"></div>
       <button type="button" class="popup-item" data-menu="vesper-identity">
         ${iconSvg('book', 'menu-ico')}
@@ -3031,7 +3047,8 @@ function renderPopupMenu() {
         action === 'customize-decks' ||
         action === 'customize-backgrounds' ||
         action === 'customize-huds' ||
-        action === 'customize-music'
+        action === 'customize-music' ||
+        action === 'customize-gear'
       ) {
         appState.customizeTab = action.replace('customize-', '');
         setMenuOpen(false);
