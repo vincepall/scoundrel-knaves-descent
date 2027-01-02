@@ -31,15 +31,32 @@ function clearIdleSuspend() {
 
 function scheduleIdleSuspend(delayMs = 4200) {
   clearIdleSuspend();
-  // Do not suspend the shared AudioContext while Web Audio background music is playing
-  if (musicState.playing && bgSourceNode) return;
+  // Never suspend the shared AudioContext while background music is enabled/playing (even while decoding)
+  if (musicState.playing) return;
   idleSuspendTimer = setTimeout(() => {
     idleSuspendTimer = null;
-    if (musicState.playing && bgSourceNode) return;
+    if (musicState.playing) return;
     if (audioCtx && audioCtx.state === 'running') {
       audioCtx.suspend().catch(() => {});
     }
   }, delayMs);
+}
+
+let autoResumeWired = false;
+function wireAudioAutoResume() {
+  if (autoResumeWired || typeof window === 'undefined') return;
+  autoResumeWired = true;
+  const kick = () => {
+    if (!musicState.playing || document.hidden) return;
+    if (audioCtx && audioCtx.state !== 'running') {
+      audioCtx.resume().catch(() => {});
+    }
+    if (bgAudioEl && bgAudioEl.paused && !bgSourceNode) {
+      bgAudioEl.play().catch(() => {});
+    }
+  };
+  window.addEventListener('pointerdown', kick, { passive: true, capture: true });
+  window.addEventListener('keydown', kick, { passive: true, capture: true });
 }
 
 function getCtx() {
@@ -1393,7 +1410,6 @@ export function setMusicBiome(biome = 'crypt') {
   if (musicState.biome === target) return;
   musicState.biome = target;
   if (musicState.playing) {
-    stopBackgroundMusic();
     startBackgroundMusic(target);
   }
 }
@@ -1422,6 +1438,8 @@ function startHtmlAudioFallback(activeBiome, url) {
 }
 
 export function startBackgroundMusic(biome = null) {
+  wireAudioAutoResume();
+  clearIdleSuspend();
   if (biome) {
     const mapped = biome === 'eclipse' ? 'citadel' : biome;
     if (SOUNDTRACKS.some((s) => s.id === mapped)) {
