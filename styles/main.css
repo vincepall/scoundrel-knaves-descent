@@ -13760,20 +13760,38 @@ body.graphics-mode[data-bg="starry-night"]::after {
 .tp-journal-item.is-info .tp-journal-txt,
 .tp-journal-item.is-flee .tp-journal-txt {
   font-style: italic;
-  color: #cfc0a6;
+  color: #bfb096;
 }
 
-.j-enemy {
+.journal-entry.is-combat-weapon,
+.journal-entry.is-combat-bare {
+  border-left: 2px solid rgba(235, 118, 134, 0.42);
+  padding-left: 7px;
+}
+
+.journal-entry.is-potion {
+  border-left: 2px solid rgba(110, 224, 186, 0.42);
+  padding-left: 7px;
+}
+
+.journal-entry.is-weapon {
+  border-left: 2px solid rgba(138, 190, 248, 0.42);
+  padding-left: 7px;
+}
+
+.journal-entry.is-shrine,
+.journal-entry.is-shrine-reforge,
+.journal-entry.is-shrine-boon {
+  border-left: 2px solid rgba(244, 210, 130, 0.48);
+  padding-left: 7px;
+}
+
+.j-dmg-num {
   color: #f6a2ae;
   font-weight: 700;
 }
 
-.j-weapon {
-  color: #9acbff;
-  font-weight: 700;
-}
-
-.j-heal {
+.j-heal-num {
   color: #7ee8c8;
   font-weight: 700;
 }

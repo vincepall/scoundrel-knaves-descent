@@ -1664,9 +1664,9 @@ export function resolveCard(state, cardId, options = {}) {
       ldR === 3 ? (multi ? 0.22 : 0.32) : ldR === 2 ? (multi ? 0.2 : 0.28) : ldR === 1 ? (multi ? 0.18 : 0.25) : 0;
     const bossCritBonus =
       card.isBoss && sgR > 0
-        ? sgR === 3 ? (multi ? 0.18 : 0.35) : sgR === 2 ? (multi ? 0.12 : 0.28) : (multi ? 0 : 0.2)
+        ? sgR === 3 ? (multi ? 0.12 : 0.22) : sgR === 2 ? (multi ? 0.08 : 0.18) : (multi ? 0 : 0.12)
         : 0;
-    const critChance = Math.min(0.65, baseCritChance + bossCritBonus);
+    const critChance = Math.min(0.4, baseCritChance + bossCritBonus);
     const oeR = getSkillRank(next, 'overflow-elixir');
     const btR = getSkillRank(next, 'bitter-tonic');
     const overflowPen = (oeR === 3 && effPower >= 11) || (oeR >= 1 && effPower >= 12) ? 1 : 0;

@@ -1162,13 +1162,8 @@ test('3-Rank Skill Tree gates, dial-your-rank, -3 Max HP cap, Rank II/III mechan
   assert.equal(afterDodge.shadowGambitUsed, true);
   assert.equal(afterDodge.hp, 8); // 5 HP + 3 HP dodge heal!
 
-  // 7. Hybrid Masterwork Weapon filtering
+  // 7. All regular weapons are unlocked by default (no shop lock on regular weapons)
   assert.equal(VESPER_MASTERWORK_WEAPONS.length, 14);
-  for (let v = 0; v < 24; v++) {
-    const picked = pickStyledWeaponForRank(10, ['bows'], v, []);
-    assert.ok(!MASTERWORK_WEAPON_ID_SET.has(picked.file), `Unowned masterwork ${picked.file} should not spawn`);
-  }
-  const unlockedBow = 'wpn-bow-11.webp';
-  const pickedList = Array.from({ length: 24 }, (_, v) => pickStyledWeaponForRank(10, ['bows'], v, [unlockedBow]).file);
-  assert.ok(pickedList.includes(unlockedBow));
+  const pickedBow = pickStyledWeaponForRank(10, ['bows'], 0);
+  assert.ok(pickedBow && pickedBow.style === 'bows');
 });

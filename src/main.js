@@ -144,7 +144,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v310';
+const APP_VERSION = 'v311';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -5348,11 +5348,8 @@ function renderTabletCodexPanel(run) {
     };
     const fmtTabletInk = (txt) => {
       let s = esc(txt || '');
-      s = s.replace(/([A-Z][A-Za-z’'\- ]+\([^)]*[♠♣]\)|[A-Z][A-Za-z’'\- ]+\(Boss \d+\))/g, '<span class="j-enemy">$1</span>');
-      s = s.replace(/(\(-\d+\s*HP\))/g, '<span class="j-enemy">$1</span>');
-      s = s.replace(/([A-Z][A-Za-z’'\- ]+\([^)]*♦\))/g, '<span class="j-weapon">$1</span>');
-      s = s.replace(/([A-Z][A-Za-z’'\- ]+\([^)]*♥\))/g, '<span class="j-heal">$1</span>');
-      s = s.replace(/(\(\+\d+\s*HP[^)]*\))/g, '<span class="j-heal">$1</span>');
+      s = s.replace(/(\(-\d+\s*HP\))/g, '<span class="j-dmg-num">$1</span>');
+      s = s.replace(/(\(\+\d+\s*HP[^)]*\))/g, '<span class="j-heal-num">$1</span>');
       return s;
     };
     bodyHtml = entries.length

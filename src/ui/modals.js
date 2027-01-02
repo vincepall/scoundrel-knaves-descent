@@ -1484,12 +1484,9 @@ export function renderDungeonJournalModal({
 
   const formatJournalInkHtml = (rawText) => {
     let s = esc(rawText || '');
-    // Colorblind-safe, high-contrast semantic ink spans (warm rose, cool teal-mint, ice-blue, antique gold)
-    s = s.replace(/([A-Z][A-Za-z’'\- ]+\([^)]*[♠♣]\)|[A-Z][A-Za-z’'\- ]+\(Boss \d+\))/g, '<span class="j-enemy">$1</span>');
-    s = s.replace(/(\(-\d+\s*HP\))/g, '<span class="j-enemy">$1</span>');
-    s = s.replace(/([A-Z][A-Za-z’'\- ]+\([^)]*♦\))/g, '<span class="j-weapon">$1</span>');
-    s = s.replace(/([A-Z][A-Za-z’'\- ]+\([^)]*♥\))/g, '<span class="j-heal">$1</span>');
-    s = s.replace(/(\(\+\d+\s*HP[^)]*\))/g, '<span class="j-heal">$1</span>');
+    // Tasteful, clean parchment readability: only subtly accent damage/heal numbers & chain tags (zero rainbow clutter!)
+    s = s.replace(/(\(-\d+\s*HP\))/g, '<span class="j-dmg-num">$1</span>');
+    s = s.replace(/(\(\+\d+\s*HP[^)]*\))/g, '<span class="j-heal-num">$1</span>');
     s = s.replace(/(\[\d+×\s*Blade Chain[^\]]*\])/g, '<span class="j-gold">$1</span>');
     return s;
   };
@@ -2548,11 +2545,9 @@ export function renderBoonVaultModal({
   const purchasedUpgrades = VAULT_UPGRADES.filter((u) => upgradeSet.has(u.id));
   const availableBoons = SHRINE_BOONS.filter((b) => !b.starter && !unlockedSet.has(b.id));
   const purchasedBoons = SHRINE_BOONS.filter((b) => b.starter || unlockedSet.has(b.id));
-  const availableWeapons = VESPER_MASTERWORK_WEAPONS.filter((w) => !weaponSet.has(w.id));
-  const purchasedWeapons = VESPER_MASTERWORK_WEAPONS.filter((w) => weaponSet.has(w.id));
   const rotatingGearStock = getVesperRotatingGearStock(knaveLevel, gearOwnedIds);
   const purchasedGear = ROLEPLAY_GEAR.filter((g) => gearOwnedSet.has(g.id));
-  const purchasedTotal = purchasedUpgrades.length + purchasedBoons.length + purchasedWeapons.length + purchasedGear.length;
+  const purchasedTotal = purchasedUpgrades.length + purchasedBoons.length + purchasedGear.length;
 
   const shopPaneHtml = `
     <div class="vault-section-title">Traveler’s Satchel Provisions (Hold up to ${MAX_PROVISION_STACK}× each · Pack before Descent)</div>
@@ -2562,13 +2557,6 @@ export function renderBoonVaultModal({
         ? `<div class="vault-section-title" style="margin-top:8px;">Roleplay Curios · Lv. ${knaveLevel} Rotating Stock</div>
            <p class="vault-intro-note">Zero-stat roleplay gear (Footwear, Amulet, Gloves, Attire) that adds custom lines to your Field Journal. Stock rotates as you level up!</p>
            <div class="shrine-boon-list">${rotatingGearStock.map((g) => renderGearCard(g, false)).join('')}</div>`
-        : ''
-    }
-    ${
-      availableWeapons.length > 0
-        ? `<div class="vault-section-title" style="margin-top:8px;">Masterwork Armory (${availableWeapons.length} left)</div>
-           <p class="vault-intro-note">Purchase rare high-tier Masterwork weapons to add them into your dungeon decks.</p>
-           <div class="shrine-boon-list">${availableWeapons.map((w) => renderWeaponCard(w, false)).join('')}</div>`
         : ''
     }
     ${
@@ -2619,12 +2607,6 @@ export function renderBoonVaultModal({
       purchasedGear.length > 0
         ? `<div class="vault-section-title">Owned Roleplay Curios (${purchasedGear.length}/${ROLEPLAY_GEAR.length})</div>
            <div class="shrine-boon-list">${purchasedGear.map((g) => renderGearCard(g, true)).join('')}</div>`
-        : ''
-    }
-    ${
-      purchasedWeapons.length > 0
-        ? `<div class="vault-section-title" style="margin-top:8px;">Owned Masterwork Weapons (${purchasedWeapons.length}/${VESPER_MASTERWORK_WEAPONS.length})</div>
-           <div class="shrine-boon-list">${purchasedWeapons.map((w) => renderWeaponCard(w, true)).join('')}</div>`
         : ''
     }
     ${

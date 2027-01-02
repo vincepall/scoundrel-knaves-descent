@@ -270,10 +270,11 @@ export function pickGearCombatLine(equippedGear, playerName, monsterName, seedNu
     .filter((g) => g && Array.isArray(g.combatLines) && g.combatLines.length > 0);
   if (items.length === 0) return null;
   const n = Math.abs(Math.floor(Number(seedNum) || 0));
-  // Trigger on ~28% of kills so it stays charming and never repetitive
-  if (n % 7 !== 0 && n % 7 !== 3) return null;
-  const item = items[n % items.length];
-  const tpl = item.combatLines[Math.floor(n / 7) % item.combatLines.length];
+  // Trigger on ~18% of kills so it stays charming and never repetitive
+  if (n % 11 !== 2 && n % 11 !== 7) return null;
+  const step = Math.floor(n / 5);
+  const item = items[step % items.length];
+  const tpl = item.combatLines[Math.floor(step / items.length) % item.combatLines.length];
   const who = (playerName || '').trim() || 'Knave';
   return tpl.replace(/\{name\}/g, who).replace(/\{monster\}/g, monsterName || 'the foe');
 }
@@ -285,10 +286,11 @@ export function pickGearInterludeLine(equippedGear, playerName, seedNum = 0) {
     .filter((g) => g && Array.isArray(g.interludeLines) && g.interludeLines.length > 0);
   if (items.length === 0) return null;
   const n = Math.abs(Math.floor(Number(seedNum) || 0));
-  // Trigger roughly every 3rd encounter transition
-  if (n % 3 !== 1) return null;
-  const item = items[n % items.length];
-  const tpl = item.interludeLines[Math.floor(n / 3) % item.interludeLines.length];
+  // Trigger roughly every 4th encounter, cycling cleanly across all equipped pieces!
+  if (n % 4 !== 1) return null;
+  const occurrence = Math.floor(n / 4);
+  const item = items[occurrence % items.length];
+  const tpl = item.interludeLines[Math.floor(occurrence / items.length) % item.interludeLines.length];
   const who = (playerName || '').trim() || 'Knave';
   return tpl.replace(/\{name\}/g, who);
 }
