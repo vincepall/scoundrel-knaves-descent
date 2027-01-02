@@ -13263,38 +13263,28 @@ body.graphics-mode[data-bg="starry-night"]::after {
     text-align: center;
   }
 
-  /* Dock World Map modals & Knave Portrait Menu cleanly onto the right 50% half so the map stays visible & crisp! */
+  /* Dock World Map modals & Knave Portrait Menu flush across the ENTIRE right 50% half! */
   .modal-backdrop.is-map-docked,
   .popup-backdrop.is-map-docked {
     left: 50%;
     width: 50%;
-    padding: 14px;
-    align-items: center;
-    background: rgba(7, 5, 12, 0.72);
+    padding: 0;
+    align-items: stretch;
+    justify-content: stretch;
+    background: #0c0912;
     backdrop-filter: none;
   }
 
-  .popup-backdrop.is-map-docked .popup-menu {
-    width: min(460px, 94%);
-    max-height: 94dvh;
-  }
-
-  .modal-backdrop.is-map-docked.is-fullbleed {
-    padding: 0;
-  }
-
-  .modal-backdrop.is-map-docked .modal-sheet {
-    max-width: 100%;
-    width: 100%;
-    max-height: 96dvh;
-    height: auto;
-  }
-
+  .popup-backdrop.is-map-docked .popup-menu,
+  .modal-backdrop.is-map-docked .modal-sheet,
   .modal-backdrop.is-map-docked.is-fullbleed .modal-sheet {
+    width: 100%;
+    max-width: 100%;
     height: 100dvh;
     max-height: 100dvh;
     border-radius: 0;
     border: none;
+    box-shadow: none;
   }
 
   /* Collapsible Outer 1/4 Side Panels in Tablet Landscape (independent left/right edge pull-tabs) */
