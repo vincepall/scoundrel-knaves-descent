@@ -132,7 +132,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v295';
+const APP_VERSION = 'v296';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -158,6 +158,7 @@ import {
   renderTutorialPromptModal,
   renderResultModal,
   renderDungeonJournalModal,
+  renderSovereignSealsModal,
   renderCodexModal,
   renderStoryModal,
   renderShortStoryModal,
@@ -346,6 +347,7 @@ function renderCurrentView() {
       endlessDifficulty: appState.endlessDifficulty,
       seedValue: appState.pendingSeed,
       activeRun: appState.activeRun,
+      selectedSovereignSeal: appState.selectedSovereignSeal || 0,
       onSelectDungeon: (id) => {
         appState.selectedDungeonId = id;
         appState.profile.lastMapDungeonId = id;
@@ -429,6 +431,7 @@ function renderCurrentView() {
       onOpenWeeklyBounties: () => openWeeklyBountiesModal(),
       onOpenArchetypes: () => openSkillTreeModal(),
       onOpenVesper: () => openVesperModal(false),
+      onOpenSovereignSeals: () => openSovereignSealsModal(),
     });
   } else if (appState.activeRun) {
     renderGameTable();
@@ -439,6 +442,7 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
   appState.selectedDungeonId = dungeonId;
   appState.barehandedMode = false;
   appState.undoSnapshot = null;
+  appState.tabletInspectCard = null;
   appState.musicOverride = null; // Every dungeon always starts with its default soundtrack!
   const chosenSeed = extraOptions.dailyDeal?.seed || seedInput || appState.pendingSeed || generateRandomSeed();
   const isRiftPurist = dungeonId === 'infinite-abyss' && appState.endlessDifficulty === 'legend';
@@ -3223,6 +3227,8 @@ function openModal(id, title, renderFn) {
     sheet.classList.toggle('is-hero-top', HERO_TOP_MODAL_IDS.has(id));
   }
   dom.modalBackdrop.classList.toggle('is-centered', id === 'card-inspect');
+  dom.modalBackdrop.classList.toggle('is-fullbleed', id === 'dungeon-entry');
+  dom.modalBackdrop.classList.toggle('is-map-docked', appState.view === 'map');
   dom.modalBody.classList.toggle('is-pinned-layout', id === 'customize');
   renderFn();
   dom.modalBackdrop.classList.add('open');
@@ -3235,6 +3241,8 @@ function closeModal() {
   if (dom.modalHeaderExtra) dom.modalHeaderExtra.innerHTML = '';
   dom.modalBackdrop.classList.remove('open');
   dom.modalBackdrop.classList.remove('is-centered');
+  dom.modalBackdrop.classList.remove('is-fullbleed');
+  dom.modalBackdrop.classList.remove('is-map-docked');
   dom.modalBody.classList.remove('is-pinned-layout');
   dom.modalBody.classList.remove('has-scroll-fade');
   syncFxPause();
@@ -4277,9 +4285,58 @@ function openDungeonEntryModal(dungeonId) {
           openDungeonEntryModal(dungeon.id);
         });
       },
+      onOpenSovereignSeals: () => {
+        appState.returnToDungeonEntryId = dungeon.id;
+        openSovereignSealsModal(() => {
+          appState.returnToDungeonEntryId = null;
+          openDungeonEntryModal(dungeon.id);
+        });
+      },
     });
   };
   openModal('dungeon-entry', dungeon.name, render);
+}
+
+function openSovereignSealsModal(onReturn = null) {
+  const render = () => {
+    renderSovereignSealsModal({
+      bodyEl: dom.modalBody,
+      profile: appState.profile,
+      activeSealLevel: appState.selectedSovereignSeal || 0,
+      onSelectSeal: (sealLv) => {
+        appState.selectedSovereignSeal = sealLv;
+        playSfx('card', appState.profile.soundEnabled);
+        if (appState.view === 'map') renderCurrentView();
+        render();
+      },
+      onJumpToDungeon: (targetId) => {
+        if (!targetId) return;
+        const target = getDungeonById(targetId);
+        if (target) {
+          appState.activeChapter = target.chapter || 1;
+          appState.selectedDungeonId = targetId;
+          appState.profile.lastMapChapter = appState.activeChapter;
+          appState.profile.lastMapDungeonId = targetId;
+          saveProfile(appState.profile);
+          if (appState.view === 'map') renderCurrentView();
+        }
+        playSfx('card', appState.profile.soundEnabled);
+        appState.returnToDungeonEntryId = null;
+        openDungeonEntryModal(targetId);
+      },
+    });
+    if (onReturn) {
+      const backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'metal-btn';
+      backBtn.style.marginTop = '10px';
+      backBtn.style.width = '100%';
+      backBtn.innerHTML = `${iconSvg('undo', 'btn-ico')} Back`;
+      backBtn.addEventListener('click', () => onReturn());
+      dom.modalBody.appendChild(backBtn);
+    }
+  };
+  openModal('sovereign-seals', 'Sovereign Seals Decree', render);
 }
 
 function openDungeonDetailsModal(dungeon) {
@@ -4483,6 +4540,9 @@ function openVesperModal(isFirstGreeting = false, startWithNameEditor = false) {
       onOpenStory: () => {
         closeModal();
         openStoryModal();
+      },
+      onOpenSovereignSeals: () => {
+        openSovereignSealsModal(() => openVesperModal(false, false));
       },
       onToggleNameEditor: (flag) => {
         showNameEditor = Boolean(flag);
@@ -5050,16 +5110,15 @@ function renderTabletCodexPanel(run) {
          </div>`
       : `<div class="tp-empty-note">Your Field Journal will record every strike, potion, and parley as you descend.</div>`;
   } else {
-    const activeCards = (run.room || []).filter(Boolean);
-    const card =
-      appState.tabletInspectCard ||
-      activeCards.find((c) => c.isBoss) ||
-      activeCards.find((c) => c.type === 'monster') ||
-      activeCards[0] ||
-      run.weapon?.card ||
-      null;
+    const card = appState.tabletInspectCard || null;
     if (!card) {
-      bodyHtml = `<div class="tp-empty-note">Hover or tap any card on the table to inspect its Compendium entry &amp; lore.</div>`;
+      bodyHtml = `
+        <div class="tp-inspect-prompt">
+          ${iconSvg('codex', 'btn-ico')}
+          <strong>Compendium Inspector</strong>
+          <p>Press &amp; hold (or hover) any card on the table to inspect its artwork, weapon style, and lore.</p>
+        </div>
+      `;
     } else {
       const artPath = getCardArtPath(card);
       const file = artPath ? artPath.split('/').pop() : '';
@@ -5111,6 +5170,45 @@ function renderTabletCodexPanel(run) {
                 : ''
             }
             <p class="tp-inspect-lore">${esc(lore)}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    // Bottom-half Equipped Weapon showcase card (replaces dead space with live blade art + DEF/ATK & MAX!)
+    const eqCard = run.weapon?.card || null;
+    if (eqCard) {
+      const eqArt = getCardArtPath(eqCard);
+      const eqName = getCardFlavorName(eqCard);
+      const eqStyleId = getWeaponCardStyle(eqCard);
+      const eqStyleName = eqStyleId ? WEAPON_STYLES.find((s) => s.id === eqStyleId)?.name || 'Weapon' : 'Weapon';
+      const eqMax = getWeaponMaxTarget(run.weapon, run.archetypeId, run);
+      const eqMaxLabel = eqMax === Infinity ? 'ANY' : eqMax >= 2 ? `≤${eqMax}` : '0';
+      const chainCount = run.weaponChain || 0;
+      bodyHtml += `
+        <div class="tp-equipped-weapon-card">
+          <div class="tp-ew-thumb">
+            ${eqArt ? `<img src="${esc(eqArt)}" alt="${esc(eqName)}" />` : iconSvg('sword', 'btn-ico')}
+          </div>
+          <div class="tp-ew-info">
+            <div class="tp-ew-kicker">Equipped · ${esc(eqStyleName)}</div>
+            <div class="tp-ew-name">${esc(eqName)}</div>
+            <div class="tp-ew-stats">
+              <span class="tp-ew-pill is-atk">DEF/ATK <strong>${eqCard.value}</strong></span>
+              <span class="tp-ew-pill is-max ${eqMax !== Infinity && eqMax <= 4 ? 'is-low' : ''}">MAX <strong>${esc(eqMaxLabel)}</strong></span>
+              ${chainCount >= 2 ? `<span class="tp-ew-pill is-chain">${chainCount}× Chain</span>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      bodyHtml += `
+        <div class="tp-equipped-weapon-card is-unarmed">
+          <div class="tp-ew-thumb">${iconSvg('fist', 'btn-ico')}</div>
+          <div class="tp-ew-info">
+            <div class="tp-ew-kicker">Equipped Weapon</div>
+            <div class="tp-ew-name">Unarmed</div>
+            <div class="tp-ew-stats"><span class="tp-ew-pill">Tap any ♦ Weapon to arm</span></div>
           </div>
         </div>
       `;

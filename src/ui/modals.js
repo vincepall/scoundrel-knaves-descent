@@ -1767,6 +1767,7 @@ export function renderVesperModal({
   onOpenPinnedJournals,
   onOpenCodex,
   onOpenStory,
+  onOpenSovereignSeals,
   onToggleNameEditor,
   onClose,
 }) {
@@ -1949,11 +1950,14 @@ export function renderVesperModal({
     ];
     const vIdx = Math.abs(Number(visitSeed || 0));
     const shopOpen = isShopUnlocked(profile);
+    const sealsOpen = isSovereignSealsUnlocked(profile) && !profile?.puristMode;
+    const highestSeal = getHighestClearedSeal(profile);
+    let cNum = 1;
     choicesHtml = `
       ${
         shopOpen
           ? `<button type="button" class="boss-dialogue-choice" data-vesper="boon-vault">
-               <span class="boss-choice-num">1.</span>
+               <span class="boss-choice-num">${cNum++}.</span>
                <span class="boss-choice-body">
                  <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
                  <span class="vesper-choice-tag">[Shop]</span>
@@ -1961,15 +1965,27 @@ export function renderVesperModal({
                </span>
              </button>`
           : `<button type="button" class="boss-dialogue-choice" disabled style="opacity:0.55;">
-               <span class="boss-choice-num">1.</span>
+               <span class="boss-choice-num">${cNum++}.</span>
                <span class="boss-choice-body">
                  <span class="vesper-choice-tag">[Shop]</span>
                  <span class="boss-choice-text">Unlocks at Level 2 (clear your first vault).</span>
                </span>
              </button>`
       }
+      ${
+        sealsOpen
+          ? `<button type="button" class="boss-dialogue-choice" data-vesper="sovereign-seals">
+               <span class="boss-choice-num">${cNum++}.</span>
+               <span class="boss-choice-body">
+                 <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
+                 <span class="vesper-choice-tag">[Sovereign Seals · ${highestSeal}/10]</span>
+                 <span class="boss-choice-text">“Show me the Sovereign Seals Decree — I’ll cleanse the realm’s cursed vaults.”</span>
+               </span>
+             </button>`
+          : ''
+      }
       <button type="button" class="boss-dialogue-choice" data-vesper="pinned-journals">
-        <span class="boss-choice-num">2.</span>
+        <span class="boss-choice-num">${cNum++}.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
           <span class="vesper-choice-tag">[Chronicles]</span>
@@ -1977,7 +1993,7 @@ export function renderVesperModal({
         </span>
       </button>
       <button type="button" class="boss-dialogue-choice" data-vesper="codex">
-        <span class="boss-choice-num">3.</span>
+        <span class="boss-choice-num">${cNum++}.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
           <span class="vesper-choice-tag">[Compendium]</span>
@@ -1985,7 +2001,7 @@ export function renderVesperModal({
         </span>
       </button>
       <button type="button" class="boss-dialogue-choice" data-vesper="story">
-        <span class="boss-choice-num">4.</span>
+        <span class="boss-choice-num">${cNum++}.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
           <span class="vesper-choice-tag">[Lore]</span>
@@ -1993,7 +2009,7 @@ export function renderVesperModal({
         </span>
       </button>
       <button type="button" class="boss-dialogue-choice" data-vesper="rename">
-        <span class="boss-choice-num">5.</span>
+        <span class="boss-choice-num">${cNum++}.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
           <span class="vesper-choice-tag">[Identity]</span>
@@ -2001,7 +2017,7 @@ export function renderVesperModal({
         </span>
       </button>
       <button type="button" class="boss-dialogue-choice" data-vesper="skip">
-        <span class="boss-choice-num">6.</span>
+        <span class="boss-choice-num">${cNum++}.</span>
         <span class="boss-choice-body">
           <span class="boss-choice-speaker">${esc(speakerLabel)}:</span>
           <span class="vesper-choice-tag">[Leave]</span>
@@ -2146,6 +2162,9 @@ export function renderVesperModal({
   });
   bodyEl.querySelector('[data-vesper="story"]')?.addEventListener('click', () => {
     if (onOpenStory) onOpenStory();
+  });
+  bodyEl.querySelector('[data-vesper="sovereign-seals"]')?.addEventListener('click', () => {
+    if (onOpenSovereignSeals) onOpenSovereignSeals();
   });
   bodyEl.querySelector('[data-vesper="rename"]')?.addEventListener('click', () => {
     if (onToggleNameEditor) onToggleNameEditor(true);
@@ -2490,6 +2509,7 @@ export function renderDungeonEntryModal({
   onOpenEndlessBoard,
   onOpenSkills,
   onOpenShop,
+  onOpenSovereignSeals,
 }) {
   if (!dungeon) return;
   const clearedSet = new Set(profile.clearedDungeonIds || []);
@@ -2678,45 +2698,37 @@ export function renderDungeonEntryModal({
     `;
   }
 
-  // Sovereign Seals I-X (strictly hidden until Chapter 3 / Grand Croupier is defeated!)
+  // Sovereign Seals I-X: Relocated to World Map Decree Scroll & Vesper Dialogue (never shown in Unbound Rift!)
   let sovereignSealHtml = '';
-  if (isSovereignSealsUnlocked(profile) && !isPurist && !dungeon.isTutorial) {
+  if (isSovereignSealsUnlocked(profile) && !isPurist && !dungeon.isTutorial && !dungeon.isEndless) {
     const maxPlayable = getMaxPlayableSeal(profile);
     const activeSealLv = Math.max(0, Math.min(maxPlayable, Math.floor(Number(sovereignSeal) || 0)));
     const activeSealObj = getSovereignSealByLevel(activeSealLv);
-    const trialSeal = activeSealObj || getActiveTrialSeal(profile);
-    const trialCleared = trialSeal ? new Set(getSealTrialClearedIds(profile, trialSeal.level)) : new Set();
-    const sealBtns = [
-      `<button type="button" class="seal-lvl-btn ${activeSealLv === 0 ? 'is-active' : ''}" data-entry-seal="0">Off</button>`,
-      ...SOVEREIGN_SEALS.filter((s) => s.level <= maxPlayable).map(
-        (s) =>
-          `<button type="button" class="seal-lvl-btn ${activeSealLv === s.level ? 'is-active' : ''}" data-entry-seal="${s.level}">${s.roman}</button>`
-      ),
-    ].join('');
-    const trialListHtml = trialSeal
-      ? `<div class="seal-trial-row">
-           <span class="seal-trial-lbl">Seal ${trialSeal.roman} Trial of Three:</span>
-           <div class="seal-trial-chips">
-             ${trialSeal.trialDungeons
-               .map((tid) => {
-                 const td = getDungeonById(tid);
-                 const done = trialCleared.has(tid);
-                 const isHere = tid === dungeon.id;
-                 return `<button type="button" class="seal-trial-chip ${done ? 'is-done' : ''} ${isHere ? 'is-here' : ''}" data-jump-dungeon="${esc(tid)}">${done ? '✓' : '○'} ${esc(td ? td.name : tid)}</button>`;
-               })
-               .join('')}
-           </div>
-         </div>`
+    const isTrialHere = activeSealObj && (activeSealObj.trialDungeons || []).includes(dungeon.id);
+    const trialCleared = activeSealObj
+      ? new Set(getSealTrialClearedIds(profile, activeSealObj.level))
+      : new Set();
+    const trialStatus = isTrialHere
+      ? trialCleared.has(dungeon.id)
+        ? ' · Trial Cleared ✓'
+        : ' · Seal Trial Vault'
       : '';
     sovereignSealHtml = `
-      <div class="entry-seal-box">
-        <div class="entry-seal-head">
-          <span>${iconSvg('crown', 'inline-ico')} Sovereign Seal</span>
-          <span class="entry-seal-tag">${activeSealObj ? `Seal ${activeSealObj.roman} · ${esc(activeSealObj.name)}` : 'Standard Descent'}</span>
+      <div class="entry-seal-compact ${activeSealObj ? 'is-active' : ''}">
+        <div class="entry-seal-compact-info">
+          <div class="entry-seal-compact-title">
+            ${iconSvg('crown', 'inline-ico')}
+            <strong>${activeSealObj ? `Seal ${activeSealObj.roman} · ${esc(activeSealObj.name)}` : 'Sovereign Seal: Off'}</strong>
+          </div>
+          <small>${
+            activeSealObj
+              ? `${esc(activeSealObj.rule)}${esc(trialStatus)}`
+              : 'Standard descent · Activate a Seal in the Decree scroll for Trial of Three rewards.'
+          }</small>
         </div>
-        <div class="seal-lvl-row">${sealBtns}</div>
-        ${activeSealObj ? `<div class="entry-seal-rule">${esc(activeSealObj.rule)}</div>` : ''}
-        ${trialListHtml}
+        <button type="button" class="metal-btn entry-seal-change-btn" data-entry-action="open-seals">
+          ${activeSealObj ? 'Change' : 'Decree'}
+        </button>
       </div>
     `;
   }
@@ -2846,6 +2858,86 @@ export function renderDungeonEntryModal({
   });
   bodyEl.querySelector('[data-entry-action="shop"]')?.addEventListener('click', () => {
     onOpenShop && onOpenShop();
+  });
+  bodyEl.querySelector('[data-entry-action="open-seals"]')?.addEventListener('click', () => {
+    onOpenSovereignSeals && onOpenSovereignSeals();
+  });
+}
+
+export function renderSovereignSealsModal({
+  bodyEl,
+  profile,
+  activeSealLevel = 0,
+  onSelectSeal,
+  onJumpToDungeon,
+}) {
+  const maxPlayable = getMaxPlayableSeal(profile);
+  const highestCleared = getHighestClearedSeal(profile);
+  const activeLv = Math.max(0, Math.min(maxPlayable, Math.floor(Number(activeSealLevel) || 0)));
+  const activeObj = getSovereignSealByLevel(activeLv);
+  const displaySeal = activeObj || getActiveTrialSeal(profile) || SOVEREIGN_SEALS[0];
+  const trialCleared = displaySeal ? new Set(getSealTrialClearedIds(profile, displaySeal.level)) : new Set();
+
+  const sealBtns = [
+    `<button type="button" class="seal-lvl-btn ${activeLv === 0 ? 'is-active' : ''}" data-decree-seal="0">Off</button>`,
+    ...SOVEREIGN_SEALS.map((s) => {
+      const locked = s.level > maxPlayable;
+      const done = s.level <= highestCleared;
+      return `<button type="button" class="seal-lvl-btn ${activeLv === s.level ? 'is-active' : ''} ${done ? 'is-done' : ''}" data-decree-seal="${s.level}" ${locked ? 'disabled' : ''}>${s.roman}${done ? '✓' : ''}</button>`;
+    }),
+  ].join('');
+
+  bodyEl.innerHTML = `
+    <div class="seals-decree-modal">
+      <div class="rule-block">
+        <h3>${iconSvg('crown', 'inline-ico')} The Sovereign’s Cleanup Decree</h3>
+        <p>Even with the Grand Croupier fallen, lingering curses bind the realm’s vaults. Activate a <strong>Sovereign Seal</strong> and conquer its <strong>Trial of Three</strong> dungeons to cleanse the realm and unlock the next Seal (up to Seal X).</p>
+      </div>
+
+      <div class="entry-seal-box">
+        <div class="entry-seal-head">
+          <span>${iconSvg('crown', 'inline-ico')} Active Seal (${highestCleared}/10 Cleared)</span>
+          <span class="entry-seal-tag">${activeObj ? `Seal ${activeObj.roman} · ${esc(activeObj.name)}` : 'Standard Descent'}</span>
+        </div>
+        <div class="seal-lvl-row">${sealBtns}</div>
+        ${
+          activeObj
+            ? `<div class="entry-seal-rule">${esc(activeObj.rule)}</div>`
+            : `<div class="entry-seal-rule">No Seal active — select Seal I${maxPlayable > 1 ? `–${SOVEREIGN_SEALS[maxPlayable - 1]?.roman}` : ''} above to embark on a Trial of Three.</div>`
+        }
+      </div>
+
+      ${
+        displaySeal
+          ? `<div class="rule-block">
+               <h3>Seal ${displaySeal.roman} · ${esc(displaySeal.name)} — Trial of Three</h3>
+               <p style="margin-bottom:8px;">Clear all 3 listed vaults with <strong>Seal ${displaySeal.roman}</strong> active to master this Seal:</p>
+               <div class="seal-trial-chips">
+                 ${displaySeal.trialDungeons
+                   .map((tid) => {
+                     const td = getDungeonById(tid);
+                     const done = trialCleared.has(tid);
+                     return `<button type="button" class="seal-trial-chip ${done ? 'is-done' : ''}" data-decree-jump="${esc(tid)}">${done ? '✓' : '○'} ${esc(td ? td.name : tid)}</button>`;
+                   })
+                   .join('')}
+               </div>
+             </div>`
+          : ''
+      }
+    </div>
+  `;
+
+  bodyEl.querySelectorAll('[data-decree-seal]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      onSelectSeal && onSelectSeal(Number(btn.dataset.decreeSeal || 0));
+    });
+  });
+  bodyEl.querySelectorAll('[data-decree-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tid = btn.dataset.decreeJump;
+      if (tid && onJumpToDungeon) onJumpToDungeon(tid);
+    });
   });
 }
 

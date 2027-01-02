@@ -19,6 +19,11 @@ import {
   isDailyUnlocked,
 } from '../data/skills.js';
 import { hasVesperNews } from '../data/bossDialogues.js';
+import {
+  isSovereignSealsUnlocked,
+  getSovereignSealByLevel,
+  getHighestClearedSeal,
+} from '../data/sovereignSeals.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
 
@@ -295,6 +300,7 @@ export function renderMapView({
   endlessDifficulty = 'adventurer',
   seedValue,
   activeRun,
+  selectedSovereignSeal = 0,
   onSelectDungeon,
   onSwitchChapter,
   onSelectEndlessDiff,
@@ -310,6 +316,7 @@ export function renderMapView({
   onOpenWeeklyBounties,
   onOpenArchetypes,
   onOpenVesper,
+  onOpenSovereignSeals,
 }) {
   const clearedSet = new Set(profile.clearedDungeonIds || []);
   const defeatedBossSet = new Set(profile.bossesDefeated || []);
@@ -513,6 +520,16 @@ function showChapterTravelInterlude(fromCh, toCh, portraitSrc, onSwap) {
 }
 
   const vesperHasNews = hasVesperNews(profile);
+  const sealsUnlocked = isSovereignSealsUnlocked(profile) && !profile.puristMode;
+  const activeSealObj = selectedSovereignSeal > 0 ? getSovereignSealByLevel(selectedSovereignSeal) : null;
+  const highestSeal = getHighestClearedSeal(profile);
+  const sealScrollBtnHtml = sealsUnlocked
+    ? `<button type="button" class="map-seal-scroll-btn ${activeSealObj ? 'is-active' : ''}" data-action="open-seals" title="Sovereign Seals Decree" aria-label="Sovereign Seals Decree">
+         ${iconSvg('crown', 'inline-ico')}
+         <span>${activeSealObj ? `Seal ${activeSealObj.roman}` : 'Seals'}</span>
+       </button>`
+    : '';
+
   // Render ONLY the active chapter in the DOM (cuts mobile GPU VRAM & DOM weight by 66%!)
   const activeLayer = buildChapterLayer(currentChapter, {
     profile,
@@ -524,42 +541,93 @@ function showChapterTravelInterlude(fromCh, toCh, portraitSrc, onSwap) {
     vesperHasNews,
   });
 
-  container.innerHTML = `
-    <div class="map-canvas-wrap map-canvas-full">
-      <div class="map-single-pane">
-        ${activeLayer}
+  const selArt = MAP_NODE_ART[selected.id] || './assets/art/place-crypt.webp';
+  const selUnlocked = isUnlocked(selected.unlock, profile);
+  const selCleared = clearedSet.has(selected.id);
+  const chapterTitle =
+    currentChapter === 3
+      ? 'Chapter III · The Burned Court'
+      : currentChapter === 2
+      ? 'Chapter II · The Eclipse Road'
+      : 'Chapter I · The Shattered Deck';
+  const tabletCompanionHtml = `
+    <aside class="map-tablet-companion" aria-label="Realm Atlas Companion">
+      <div class="mtc-hero">
+        <img class="mtc-hero-img" src="${esc(selArt)}" alt="" />
+        <div class="mtc-hero-scrim"></div>
+        <div class="mtc-hero-copy">
+          <span class="mtc-kicker">${esc(chapterTitle)}</span>
+          <h2 class="mtc-title">${esc(selected.name)}</h2>
+          <span class="mtc-sub">${esc(selected.subtitle)} · ${esc(selected.difficultyLabel)}</span>
+        </div>
       </div>
-      ${resumeBtnHtml}
-    </div>
+      <div class="mtc-body">
+        <p class="mtc-desc">${esc(selected.description)}</p>
+        <div class="mtc-actions">
+          <button type="button" class="primary-btn" data-dungeon-id="${esc(selected.id)}">
+            ${selUnlocked ? (selCleared ? 'Inspect / Re-Enter Vault' : 'Inspect & Enter Vault') : 'Inspect Locked Vault'}
+          </button>
+          <div class="mtc-quick-grid">
+            <button type="button" class="metal-btn" data-action="open-vesper">
+              ${iconSvg('book', 'btn-ico')} Vesper’s Camp${vesperHasNews ? ' (!)' : ''}
+            </button>
+            <button type="button" class="metal-btn" data-action="open-menu">
+              ${iconSvg('sparkle', 'btn-ico')} Knave &amp; Skills${unspentSp > 0 ? ` (${unspentSp} SP)` : ''}
+            </button>
+            ${
+              sealsUnlocked
+                ? `<button type="button" class="metal-btn ${activeSealObj ? 'is-seal-on' : ''}" data-action="open-seals">
+                     ${iconSvg('crown', 'btn-ico')} ${activeSealObj ? `Seal ${activeSealObj.roman} Active` : `Sovereign Seals (${highestSeal}/10)`}
+                   </button>`
+                : ''
+            }
+          </div>
+        </div>
+        <div class="mtc-hint">Tap any vault on the World Map to inspect &amp; enter it on this half.</div>
+      </div>
+    </aside>
+  `;
 
-    <div class="map-banner map-banner-dock">
-      <button type="button" class="portrait-menu-btn map-menu-btn ${unspentSp > 0 ? 'has-sp' : ''}" data-action="open-menu" aria-label="Open Knave Menu (Level ${lvProg.level})" title="Knave Menu · Lv. ${lvProg.level}">
-        <img class="portrait-menu-img" src="${esc(portrait.src)}" alt="" />
-        <span class="portrait-lv-badge">${lvProg.level}</span>
-        ${
-          unspentSp > 0
-            ? `<span class="portrait-sp-pips" aria-hidden="true">${
-                unspentSp <= 5
-                  ? '<span class="portrait-sp-dot"></span>'.repeat(unspentSp)
-                  : `<span class="portrait-sp-count">${unspentSp}</span>`
-              }</span>`
-            : ''
-        }
-      </button>
-      <div class="map-stats">
-        <div><strong>${profile.dungeonsCleared || 0}</strong>Cleared</div>
-        ${
-          currentChapter === 2
-            ? `<div><strong>${relicsClaimed}/${CHAPTER2_RELICS.length}</strong>Relics</div>`
-            : `<div><strong>${sealsReclaimed}/${STORY_SEALS.length}</strong>Seals</div>`
-        }
-        <div><strong>${profile.bestScore !== null ? profile.bestScore : '—'}</strong>Best</div>
+  container.innerHTML = `
+    <div class="map-left-col">
+      <div class="map-canvas-wrap map-canvas-full">
+        <div class="map-single-pane">
+          ${activeLayer}
+        </div>
+        ${sealScrollBtnHtml}
+        ${resumeBtnHtml}
       </div>
-      <div class="map-banner-actions">
-        ${dailyBtnHtml}
-        ${weeklyBtnHtml}
+
+      <div class="map-banner map-banner-dock">
+        <button type="button" class="portrait-menu-btn map-menu-btn ${unspentSp > 0 ? 'has-sp' : ''}" data-action="open-menu" aria-label="Open Knave Menu (Level ${lvProg.level})" title="Knave Menu · Lv. ${lvProg.level}">
+          <img class="portrait-menu-img" src="${esc(portrait.src)}" alt="" />
+          <span class="portrait-lv-badge">${lvProg.level}</span>
+          ${
+            unspentSp > 0
+              ? `<span class="portrait-sp-pips" aria-hidden="true">${
+                  unspentSp <= 5
+                    ? '<span class="portrait-sp-dot"></span>'.repeat(unspentSp)
+                    : `<span class="portrait-sp-count">${unspentSp}</span>`
+                }</span>`
+              : ''
+          }
+        </button>
+        <div class="map-stats">
+          <div><strong>${profile.dungeonsCleared || 0}</strong>Cleared</div>
+          ${
+            currentChapter === 2
+              ? `<div><strong>${relicsClaimed}/${CHAPTER2_RELICS.length}</strong>Relics</div>`
+              : `<div><strong>${sealsReclaimed}/${STORY_SEALS.length}</strong>Seals</div>`
+          }
+          <div><strong>${profile.bestScore !== null ? profile.bestScore : '—'}</strong>Best</div>
+        </div>
+        <div class="map-banner-actions">
+          ${dailyBtnHtml}
+          ${weeklyBtnHtml}
+        </div>
       </div>
     </div>
+    ${tabletCompanionHtml}
   `;
 
   container.querySelectorAll('[data-dungeon-id]').forEach((btn) => {
@@ -601,6 +669,18 @@ function showChapterTravelInterlude(fromCh, toCh, portraitSrc, onSwap) {
       btn.addEventListener('click', () => onOpenVesper());
     });
   }
+
+  if (onOpenSovereignSeals) {
+    container.querySelectorAll('[data-action="open-seals"]').forEach((btn) => {
+      btn.addEventListener('click', () => onOpenSovereignSeals());
+    });
+  }
+
+  container.querySelectorAll('[data-action="open-menu"]').forEach((btn) => {
+    if (btn !== menuBtn && onOpenMenu) {
+      btn.addEventListener('click', () => onOpenMenu());
+    }
+  });
 
   // Press & Hold on empty map terrain to hide orbs/paths/UI and admire the painted world map
   const mapWrap = container.querySelector('.map-canvas-wrap');

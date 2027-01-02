@@ -4484,8 +4484,11 @@ body[data-deck^="glow-"] .play-card::before {
   }
 
   .map-canvas-wrap {
-    width: min(820px, 94vw);
-    margin: 0 auto;
+    width: 100%;
+    max-width: 100%;
+    flex: 1 1 0;
+    min-height: 0;
+    margin: 0;
   }
 
   .map-vesper-btn {
@@ -4618,26 +4621,28 @@ body[data-deck^="glow-"] .play-card::before {
     height: 16px;
   }
 
-  /* True 5:7 Tarot Card Proportions in 2x2 Grid (zero stretching/warping!) */
+  /* True 5:7 Tarot Card Proportions in 2x2 Grid (zero overlap even with Tutorial / Boss Aura banners!) */
   .room-stage {
     width: min(740px, 92vw);
-    flex: 1;
+    flex: 1 1 0;
     min-height: 0;
+    overflow: hidden;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto auto;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
     align-content: center;
+    align-items: center;
     justify-items: center;
-    gap: 18px;
-    padding: 6px 0;
+    gap: 14px;
+    padding: 4px 0;
   }
 
   .play-card,
   .empty-slot {
-    width: 100%;
-    max-width: 340px;
+    width: auto;
+    height: 100%;
+    max-width: min(340px, 100%);
+    max-height: 100%;
     aspect-ratio: 5 / 7;
-    height: auto;
-    max-height: calc((100dvh - 300px) / 2);
   }
 
   .card-power-num {
@@ -10892,11 +10897,21 @@ body.graphics-mode[data-bg="starry-night"]::after {
 }
 
 .modal-sheet.is-hero-top .entry-hero-banner {
-  margin: 0 -16px 2px;
+  margin: 0 -16px -6px;
   height: 245px;
   border-radius: 0;
   border: 0;
-  border-bottom: 1px solid rgba(201, 158, 72, 0.38);
+  border-bottom: none;
+}
+
+.modal-sheet.is-hero-top .entry-hero-scrim {
+  background: linear-gradient(
+    180deg,
+    rgba(12, 9, 18, 0.14) 0%,
+    rgba(14, 10, 20, 0.36) 52%,
+    rgba(16, 12, 23, 0.9) 84%,
+    #130e1c 100%
+  );
 }
 
 @media (min-width: 680px) {
@@ -12732,5 +12747,437 @@ body.graphics-mode[data-bg="starry-night"]::after {
   }
   50% {
     transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+
+/* =========================================================================
+   PASS 2: FULL-BLEED ENTRY, GRIMOIRE POLISH, SEALS SCROLL & TABLET 50/50 MAP
+   ========================================================================= */
+
+/* Map Left Column Wrapper (transparent full-size flex on phone/portrait) */
+.map-left-col {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.map-tablet-companion {
+  display: none;
+}
+
+/* #5: Full-Bleed Dungeon Entry Modal on Phone & Portrait (zero black frame!) */
+.modal-backdrop.is-fullbleed {
+  padding: 0;
+}
+
+.modal-backdrop.is-fullbleed .modal-sheet {
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  border: none;
+  background: linear-gradient(180deg, #130e1c 0%, #0b0811 100%);
+  box-shadow: none;
+}
+
+.modal-backdrop.is-fullbleed .modal-body {
+  padding-bottom: calc(18px + var(--safe-bottom));
+}
+
+/* #9: Upgraded Grimoire Modal & Window Aesthetics (Android Vulkan-safe) */
+.modal-sheet {
+  background:
+    linear-gradient(180deg, #1b1424 0%, #110c19 52%, #0b0811 100%);
+  border: 1.5px solid rgba(218, 174, 96, 0.58);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 192, 0.24),
+    0 20px 50px rgba(0, 0, 0, 0.85);
+}
+
+.modal-header {
+  background: linear-gradient(180deg, rgba(36, 26, 48, 0.92), rgba(20, 14, 28, 0.88));
+  border-bottom: 1px solid rgba(218, 174, 96, 0.32);
+}
+
+.modal-sheet .rule-block {
+  background: linear-gradient(180deg, rgba(24, 18, 34, 0.9), rgba(14, 10, 20, 0.92));
+  border-color: rgba(214, 170, 92, 0.28);
+  border-radius: 9px;
+}
+
+.modal-sheet .seg-tabs {
+  background: rgba(10, 7, 15, 0.78);
+  border: 1px solid rgba(214, 170, 92, 0.24);
+  border-radius: 8px;
+  padding: 3px;
+}
+
+.modal-sheet .seg-tab.active {
+  background: linear-gradient(180deg, rgba(164, 118, 42, 0.42), rgba(74, 50, 20, 0.92));
+  border-color: rgba(234, 194, 110, 0.68);
+  color: #fff4da;
+}
+
+/* #12: Sovereign Seals World Map Decree Scroll Button & Compact Entry Strip */
+.map-seal-scroll-btn {
+  position: absolute;
+  top: calc(12px + var(--safe-top));
+  left: 12px;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(226, 178, 92, 0.62);
+  background: linear-gradient(180deg, rgba(34, 22, 32, 0.92), rgba(18, 11, 20, 0.95));
+  color: #f6dcb0;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.72);
+  cursor: pointer;
+}
+
+.map-seal-scroll-btn.is-active {
+  border-color: rgba(244, 114, 134, 0.82);
+  background: linear-gradient(180deg, rgba(108, 24, 42, 0.94), rgba(52, 12, 22, 0.96));
+  color: #ffe4e8;
+}
+
+.entry-seal-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(214, 170, 92, 0.34);
+  background: rgba(18, 13, 25, 0.9);
+}
+
+.entry-seal-compact.is-active {
+  border-color: rgba(244, 114, 134, 0.62);
+  background: linear-gradient(180deg, rgba(72, 18, 32, 0.52), rgba(20, 12, 22, 0.94));
+}
+
+.entry-seal-compact-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.entry-seal-compact-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #ffe8b0;
+}
+
+.entry-seal-compact-info small {
+  font-size: 10.5px;
+  color: #c4b59e;
+  line-height: 1.3;
+}
+
+.entry-seal-change-btn {
+  flex-shrink: 0;
+  padding: 6px 11px;
+  font-size: 11px;
+}
+
+/* #32, #33, #34: Tablet Landscape Refinements */
+@media (min-width: 1024px) and (orientation: landscape) {
+  /* #33: Center 2/4 hero focus + HUD-themed vertical dividers flanking the table */
+  #game-view .tablet-panel {
+    background: linear-gradient(180deg, rgba(14, 10, 20, 0.94), rgba(8, 6, 13, 0.96));
+    border-color: var(--hud-border, rgba(234, 185, 92, 0.34));
+  }
+
+  #game-view .tablet-deck-panel {
+    border-right: 2px solid var(--hud-border, rgba(234, 185, 92, 0.55));
+  }
+
+  #game-view .tablet-codex-panel {
+    border-left: 2px solid var(--hud-border, rgba(234, 185, 92, 0.55));
+  }
+
+  body.tablet-controls-right #game-view .tablet-deck-panel {
+    border-right: 1px solid var(--hud-border, rgba(234, 185, 92, 0.34));
+    border-left: 2px solid var(--hud-border, rgba(234, 185, 92, 0.55));
+  }
+
+  body.tablet-controls-right #game-view .tablet-codex-panel {
+    border-left: 1px solid var(--hud-border, rgba(234, 185, 92, 0.34));
+    border-right: 2px solid var(--hud-border, rgba(234, 185, 92, 0.55));
+  }
+
+  /* #32: Inspect Prompt & Bottom-Half Equipped Weapon Card */
+  .tp-inspect-prompt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    padding: 20px 14px;
+    border-radius: 10px;
+    border: 1px dashed rgba(214, 170, 92, 0.34);
+    background: rgba(14, 10, 20, 0.65);
+    color: #d6c8b0;
+  }
+
+  .tp-inspect-prompt strong {
+    font-family: var(--font-display);
+    font-size: 13px;
+    color: #f4d796;
+    letter-spacing: 0.04em;
+  }
+
+  .tp-inspect-prompt p {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: #a99b86;
+  }
+
+  .tp-equipped-weapon-card {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(226, 182, 96, 0.42);
+    background: linear-gradient(135deg, rgba(36, 26, 48, 0.9), rgba(14, 10, 20, 0.95));
+  }
+
+  .tp-equipped-weapon-card.is-unarmed {
+    border-style: dashed;
+    border-color: rgba(214, 170, 92, 0.24);
+    opacity: 0.82;
+  }
+
+  .tp-ew-thumb {
+    width: 48px;
+    height: 64px;
+    border-radius: 6px;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 1px solid rgba(234, 185, 92, 0.42);
+    background: rgba(10, 7, 15, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #c8b698;
+  }
+
+  .tp-ew-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .tp-ew-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .tp-ew-kicker {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #cfa963;
+  }
+
+  .tp-ew-name {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 800;
+    color: #fff3da;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tp-ew-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .tp-ew-pill {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(12, 9, 18, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #d9cbb3;
+  }
+
+  .tp-ew-pill.is-atk { border-color: rgba(147, 197, 253, 0.45); color: #bfdbfe; }
+  .tp-ew-pill.is-max { border-color: rgba(234, 185, 92, 0.45); color: #fde68a; }
+  .tp-ew-pill.is-max.is-low { border-color: rgba(244, 114, 134, 0.6); color: #fda4af; }
+  .tp-ew-pill.is-chain { border-color: rgba(110, 231, 183, 0.55); color: #a7f3d0; }
+
+  /* #34: Tablet Landscape 50/50 World Map Split (zero map warping!) */
+  #map-view.view.active {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr;
+    gap: 0;
+    padding: 0;
+    max-width: none;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  #map-view .map-left-col {
+    border-right: 2px solid var(--hud-border, rgba(234, 185, 92, 0.48));
+    background: #0a070f;
+    overflow: hidden;
+  }
+
+  #map-view .map-tablet-companion {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow-y: auto;
+    background: linear-gradient(180deg, #161020 0%, #0b0811 100%);
+  }
+
+  .mtc-hero {
+    position: relative;
+    height: 44%;
+    min-height: 240px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .mtc-hero-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mtc-hero-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(12, 9, 18, 0.14) 0%, rgba(16, 11, 24, 0.5) 58%, #161020 100%);
+  }
+
+  .mtc-hero-copy {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    bottom: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .mtc-kicker {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #eab95c;
+  }
+
+  .mtc-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 28px;
+    color: #fff4df;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+  }
+
+  .mtc-sub {
+    font-size: 13px;
+    color: #d6c8b0;
+  }
+
+  .mtc-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px 24px 24px;
+  }
+
+  .mtc-desc {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #d4c6ae;
+  }
+
+  .mtc-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mtc-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 8px;
+  }
+
+  .mtc-quick-grid .metal-btn.is-seal-on {
+    border-color: rgba(244, 114, 134, 0.65);
+    color: #fecdd3;
+  }
+
+  .mtc-hint {
+    margin-top: auto;
+    font-size: 12px;
+    color: #9e907a;
+    font-style: italic;
+    text-align: center;
+  }
+
+  /* Dock World Map modals cleanly onto the right 50% half so the map stays visible & crisp! */
+  .modal-backdrop.is-map-docked {
+    left: 50%;
+    width: 50%;
+    padding: 14px;
+    align-items: center;
+    background: rgba(7, 5, 12, 0.72);
+    backdrop-filter: none;
+  }
+
+  .modal-backdrop.is-map-docked.is-fullbleed {
+    padding: 0;
+  }
+
+  .modal-backdrop.is-map-docked .modal-sheet {
+    max-width: 100%;
+    width: 100%;
+    max-height: 96dvh;
+    height: auto;
+  }
+
+  .modal-backdrop.is-map-docked.is-fullbleed .modal-sheet {
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: none;
   }
 }
