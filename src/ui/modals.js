@@ -3363,7 +3363,6 @@ export { renderCodexModal } from './codexModal.js';
 export {
   renderDailyDealModal,
   renderWeeklyBountiesModal,
-  renderArchetypesModal,
   renderContractsModal,
   renderCareerStatsModal,
 } from './endgameModals.js';
