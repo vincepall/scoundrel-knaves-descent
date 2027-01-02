@@ -234,15 +234,16 @@ export function renderCodexModal({
           ${slotItems
             .map((g) => {
               const owned = ownedGearSet.has(g.id);
+              const isComedy = g.tone === 'comedy';
               return `
                 <div class="vault-item-card ${owned ? 'is-owned' : ''}" style="${owned ? '' : 'opacity:0.58;'}">
                   <span class="shrine-boon-ico">${iconSvg(owned ? g.icon : 'lock', 'btn-ico')}</span>
                   <div class="shrine-boon-body">
-                    <strong>${owned ? esc(g.name) : 'Undiscovered Curio'}</strong>
+                    <strong>${owned ? esc(g.name) : 'Undiscovered Equipment'} <span class="gear-tone-tag ${isComedy ? 'is-comedy' : 'is-fantasy'}">${isComedy ? 'Comedy' : 'Fantasy'}</span></strong>
                     <small>${
                       owned
                         ? esc(g.lore)
-                        : 'Rare dungeon victory drop or rotating item in Vesper’s Shop. (Zero stats · Pure roleplay!)'
+                        : 'Dungeon victory drop or rotating item in Vesper’s Shop. (Zero stats · Pure roleplay!)'
                     }</small>
                   </div>
                   <span class="cosmetic-status ${owned ? 'status-equipped' : 'status-locked'}">${owned ? 'Owned' : 'Locked'}</span>

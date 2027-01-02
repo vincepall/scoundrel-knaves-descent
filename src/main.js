@@ -146,7 +146,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v313';
+const APP_VERSION = 'v314';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -3531,11 +3531,19 @@ function openCustomizeModal() {
         if (!appState.profile.equippedGear || typeof appState.profile.equippedGear !== 'object') {
           appState.profile.equippedGear = { footwear: null, amulet: null, gloves: null, attire: null };
         }
+        if (slotId === '__all__') {
+          appState.profile.equippedGear = { footwear: null, amulet: null, gloves: null, attire: null };
+          saveProfile(appState.profile);
+          playSfx('card', appState.profile.soundEnabled);
+          showToast('Unequipped all roleplay equipment.');
+          render();
+          return;
+        }
         appState.profile.equippedGear[slotId] = gearId || null;
         saveProfile(appState.profile);
         playSfx('card', appState.profile.soundEnabled);
         const item = gearId ? getRoleplayGearById(gearId) : null;
-        showToast(item ? `Equipped ${item.name}!` : `Cleared ${slotId} slot.`);
+        showToast(item ? `Equipped ${item.name}!` : `Unequipped ${slotId}.`);
         render(true);
       },
       onSelectMapMusic: (trackId) => {

@@ -13879,3 +13879,199 @@ body.graphics-mode[data-bg="starry-night"]::after {
   pointer-events: none;
 }
 
+/* Roleplay Equipment Wardrobe UI & Fantasy/Comedy Tone Badges */
+.gear-wardrobe-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gear-unequip-all-btn {
+  padding: 4px 10px !important;
+  font-size: 11px !important;
+  min-height: 28px !important;
+}
+
+.gear-loadout-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.gear-loadout-pill {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 26px 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(14, 11, 18, 0.65);
+}
+
+.gear-loadout-pill.is-filled {
+  border-color: rgba(232, 194, 116, 0.42);
+  background: rgba(34, 26, 22, 0.72);
+}
+
+.gear-loadout-slot {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #a89984;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.gear-loadout-val {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.gear-loadout-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #f4e6cc;
+}
+
+.gear-loadout-empty {
+  font-size: 11px;
+  color: #796d5e;
+  font-style: italic;
+}
+
+.gear-quick-clear {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 116, 130, 0.45);
+  background: rgba(42, 16, 22, 0.85);
+  color: #f3a6b0;
+  font-size: 13px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.gear-tone-filters {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.gear-filter-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 191, 118, 0.25);
+  background: rgba(18, 14, 22, 0.72);
+  color: #cbbba3;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gear-filter-pill.active {
+  border-color: rgba(242, 206, 126, 0.7);
+  background: rgba(68, 50, 26, 0.72);
+  color: #fae6b8;
+}
+
+.gear-tone-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.gear-tone-tag.is-fantasy {
+  border: 1px solid rgba(142, 192, 244, 0.45);
+  background: rgba(28, 44, 66, 0.65);
+  color: #a9d1fa;
+}
+
+.gear-tone-tag.is-comedy {
+  border: 1px solid rgba(244, 184, 96, 0.55);
+  background: rgba(68, 44, 18, 0.7);
+  color: #fbd08b;
+}
+
+.gear-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gear-item-card {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(18, 15, 24, 0.78);
+  color: #efe3cf;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.gear-item-card.is-equipped {
+  border-color: rgba(240, 202, 118, 0.72);
+  background: linear-gradient(180deg, rgba(54, 40, 22, 0.72), rgba(26, 20, 18, 0.85));
+}
+
+.gear-item-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gear-item-name {
+  font-size: 12.5px;
+  color: #f7ebd4;
+}
+
+.gear-eq-pill {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 191, 118, 0.35);
+  color: #d8c7ab;
+}
+
+.gear-eq-pill.is-on {
+  border-color: rgba(126, 232, 190, 0.55);
+  background: rgba(22, 58, 44, 0.72);
+  color: #8df0c8;
+}
+
+.gear-item-lore {
+  font-size: 11px;
+  color: #b5a691;
+  line-height: 1.38;
+}
+
+

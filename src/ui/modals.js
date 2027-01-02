@@ -131,48 +131,132 @@ export function renderCustomizeModal({
     const ownedSet = new Set(ownedIds);
     const equipped = normalizeEquippedGear(profile?.equippedGear, ownedIds);
     const wornCount = Object.values(equipped).filter(Boolean).length;
-    const slotsHtml = GEAR_SLOTS.map((slot) => {
-      const activeId = equipped[slot.id];
-      const activeObj = activeId ? getRoleplayGearById(activeId) : null;
-      const ownedForSlot = ROLEPLAY_GEAR.filter((g) => g.slot === slot.id && ownedSet.has(g.id));
-      return `
-        <div class="gear-slot-block">
-          <div class="gear-slot-head">
-            <span>${iconSvg(slot.icon, 'inline-ico')} ${esc(slot.name)}</span>
-            <span class="gear-slot-cur">${activeObj ? esc(activeObj.name) : 'Empty'}</span>
+    let toneFilter = bodyEl.dataset.gearToneFilter || 'all';
+
+    const renderGearPane = () => {
+      bodyEl.dataset.gearToneFilter = toneFilter;
+      const ownedItems = ROLEPLAY_GEAR.filter((g) => ownedSet.has(g.id));
+      const fantasyOwnedCount = ownedItems.filter((g) => g.tone !== 'comedy').length;
+      const comedyOwnedCount = ownedItems.filter((g) => g.tone === 'comedy').length;
+
+      const loadoutSummaryHtml = GEAR_SLOTS.map((slot) => {
+        const activeId = equipped[slot.id];
+        const activeObj = activeId ? getRoleplayGearById(activeId) : null;
+        const isComedy = activeObj?.tone === 'comedy';
+        return `
+          <div class="gear-loadout-pill ${activeObj ? 'is-filled' : ''}">
+            <div class="gear-loadout-slot">${iconSvg(slot.icon, 'inline-ico')} ${esc(slot.name)}</div>
+            <div class="gear-loadout-val">
+              ${
+                activeObj
+                  ? `<span class="gear-loadout-name">${esc(activeObj.name)}</span>
+                     <span class="gear-tone-tag ${isComedy ? 'is-comedy' : 'is-fantasy'}">${isComedy ? 'Comedy' : 'Fantasy'}</span>`
+                  : `<span class="gear-loadout-empty">Empty</span>`
+              }
+            </div>
+            ${
+              activeObj
+                ? `<button type="button" class="gear-quick-clear" data-gear-slot="${slot.id}" data-gear-id="" title="Unequip ${esc(activeObj.name)}" aria-label="Unequip ${esc(activeObj.name)}">×</button>`
+                : ''
+            }
           </div>
-          ${
-            ownedForSlot.length > 0
-              ? `<div class="gear-slot-items">
-                   <button type="button" class="gear-pick-chip ${!activeId ? 'is-equipped' : ''}" data-gear-slot="${slot.id}" data-gear-id="">None</button>
-                   ${ownedForSlot
-                     .map(
-                       (g) => `<button type="button" class="gear-pick-chip ${activeId === g.id ? 'is-equipped' : ''}" data-gear-slot="${slot.id}" data-gear-id="${esc(g.id)}">${esc(g.name)}</button>`
-                     )
-                     .join('')}
-                 </div>
-                 ${activeObj ? `<div class="gear-active-lore">${esc(activeObj.lore)}</div>` : ''}`
-              : `<div class="gear-empty-note">None owned yet — find as a rare dungeon drop or buy from Vesper’s rotating stock.</div>`
-          }
+        `;
+      }).join('');
+
+      const filterPillsHtml = `
+        <div class="gear-tone-filters" role="group" aria-label="Filter equipment tone">
+          <button type="button" class="gear-filter-pill ${toneFilter === 'all' ? 'active' : ''}" data-gear-filter="all">All (${ownedItems.length})</button>
+          <button type="button" class="gear-filter-pill ${toneFilter === 'fantasy' ? 'active' : ''}" data-gear-filter="fantasy">Fantasy RPG (${fantasyOwnedCount})</button>
+          <button type="button" class="gear-filter-pill ${toneFilter === 'comedy' ? 'active' : ''}" data-gear-filter="comedy">Comedy (${comedyOwnedCount})</button>
         </div>
       `;
-    }).join('');
-    bodyEl.innerHTML = `
-      <div class="seg-tabs">${tabsHtml}</div>
-      <div class="rule-block" style="margin-bottom:8px;">
-        <h3>${iconSvg('sparkle', 'inline-ico')} Roleplay Curios (${wornCount}/4 Worn · ${ownedSet.size}/${ROLEPLAY_GEAR.length} Owned)</h3>
-        <p style="margin:0; font-size:11.5px;">Optional whimsical curios (zero stats — unequip anytime for a pure dark-fantasy Chronicle). Equip up to 1 Footwear, 1 Amulet, 1 Gloves &amp; 1 Attire to add custom vignettes to your Field Journal.</p>
-      </div>
-      <div class="gear-slots-wrap">${slotsHtml}</div>
-    `;
-    bodyEl.querySelectorAll('[data-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => onSwitchTab(btn.dataset.tab));
-    });
-    bodyEl.querySelectorAll('[data-gear-slot]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (onEquipGear) onEquipGear(btn.dataset.gearSlot, btn.dataset.gearId || null);
+
+      const slotsHtml = GEAR_SLOTS.map((slot) => {
+        const activeId = equipped[slot.id];
+        const ownedForSlot = ROLEPLAY_GEAR.filter((g) => {
+          if (g.slot !== slot.id || !ownedSet.has(g.id)) return false;
+          if (toneFilter === 'fantasy') return g.tone !== 'comedy';
+          if (toneFilter === 'comedy') return g.tone === 'comedy';
+          return true;
+        });
+        const totalOwnedInSlot = ROLEPLAY_GEAR.filter((g) => g.slot === slot.id && ownedSet.has(g.id)).length;
+        return `
+          <div class="gear-slot-block">
+            <div class="gear-slot-head">
+              <span>${iconSvg(slot.icon, 'inline-ico')} ${esc(slot.name)}</span>
+              <span class="gear-slot-cur">${totalOwnedInSlot} owned</span>
+            </div>
+            ${
+              ownedForSlot.length > 0
+                ? `<div class="gear-card-list">
+                     ${ownedForSlot
+                       .map((g) => {
+                         const isEq = activeId === g.id;
+                         const isComedy = g.tone === 'comedy';
+                         return `
+                           <button
+                             type="button"
+                             class="gear-item-card ${isEq ? 'is-equipped' : ''}"
+                             data-gear-slot="${slot.id}"
+                             data-gear-id="${isEq ? '' : esc(g.id)}"
+                             title="${isEq ? 'Tap to unequip' : 'Tap to equip'}"
+                           >
+                             <div class="gear-item-top">
+                               <strong class="gear-item-name">${esc(g.name)}</strong>
+                               <span class="gear-tone-tag ${isComedy ? 'is-comedy' : 'is-fantasy'}">${isComedy ? 'Comedy' : 'Fantasy'}</span>
+                               <span class="gear-eq-pill ${isEq ? 'is-on' : ''}">${isEq ? 'Equipped · Tap to Remove' : 'Equip'}</span>
+                             </div>
+                             <div class="gear-item-lore">${esc(g.lore)}</div>
+                           </button>
+                         `;
+                       })
+                       .join('')}
+                   </div>`
+                : `<div class="gear-empty-note">${
+                    totalOwnedInSlot > 0
+                      ? 'No owned items match this tone filter.'
+                      : 'None owned yet — find as a dungeon victory drop or buy from Vesper’s rotating stock.'
+                  }</div>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      bodyEl.innerHTML = `
+        <div class="seg-tabs">${tabsHtml}</div>
+        <div class="rule-block gear-wardrobe-head" style="margin-bottom:8px;">
+          <div class="gear-wardrobe-title-row">
+            <h3 style="margin:0;">${iconSvg('sparkle', 'inline-ico')} Roleplay Equipment (${wornCount}/4 Worn · ${ownedSet.size}/${ROLEPLAY_GEAR.length} Owned)</h3>
+            ${
+              wornCount > 0
+                ? `<button type="button" class="metal-btn gear-unequip-all-btn" data-gear-slot="__all__" data-gear-id="">Unequip All</button>`
+                : ''
+            }
+          </div>
+          <p style="margin:4px 0 0; font-size:11.5px;">Zero-stat flavor gear that weaves custom combat &amp; travel vignettes into your Field Journal. Filter by <strong>Fantasy RPG</strong> or <strong>Comedy</strong> — tap any equipped piece to unequip.</p>
+          <div class="gear-loadout-grid">${loadoutSummaryHtml}</div>
+        </div>
+        ${filterPillsHtml}
+        <div class="gear-slots-wrap">${slotsHtml}</div>
+      `;
+
+      bodyEl.querySelectorAll('[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => onSwitchTab(btn.dataset.tab));
       });
-    });
+      bodyEl.querySelectorAll('[data-gear-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          toneFilter = btn.dataset.gearFilter || 'all';
+          renderGearPane();
+        });
+      });
+      bodyEl.querySelectorAll('[data-gear-slot]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (onEquipGear) onEquipGear(btn.dataset.gearSlot, btn.dataset.gearId || null);
+        });
+      });
+    };
+
+    renderGearPane();
     return;
   }
 
@@ -2539,12 +2623,13 @@ export function renderBoonVaultModal({
   const renderGearCard = (g, owned) => {
     const canAfford = gold >= g.cost;
     const slotObj = GEAR_SLOTS.find((s) => s.id === g.slot);
+    const isComedy = g.tone === 'comedy';
     return `
       <div class="vault-item-card ${owned ? 'is-owned' : ''}">
         <span class="shrine-boon-ico">${iconSvg(g.icon || 'sparkle', 'btn-ico')}</span>
         <div class="shrine-boon-body">
-          <strong>${esc(g.name)}</strong>
-          <small>${esc(slotObj ? slotObj.name : g.slot)} · Roleplay Curio (Zero Stats) — ${esc(g.lore)}</small>
+          <strong>${esc(g.name)} <span class="gear-tone-tag ${isComedy ? 'is-comedy' : 'is-fantasy'}">${isComedy ? 'Comedy' : 'Fantasy'}</span></strong>
+          <small>${esc(slotObj ? slotObj.name : g.slot)} · Zero-Stat Roleplay — ${esc(g.lore)}</small>
         </div>
         ${
           owned
@@ -2588,10 +2673,10 @@ export function renderBoonVaultModal({
 
   const curiosPaneHtml =
     rotatingGearStock.length > 0
-      ? `<div class="vault-section-title">Roleplay Curios · Lv. ${knaveLevel} Rotating Stock</div>
-         <p class="vault-intro-note">Zero-stat roleplay gear (Footwear, Amulet, Gloves, Attire) that adds custom comedy &amp; adventure lines to your Field Journal. Stock rotates as you level up!</p>
+      ? `<div class="vault-section-title">Roleplay Equipment · Lv. ${knaveLevel} Rotating Stock</div>
+         <p class="vault-intro-note">Zero-stat Fantasy RPG &amp; Comedy gear (Footwear, Amulet, Gloves, Attire) that weaves custom combat &amp; travel lines into your Field Journal. Stock rotates as you level up!</p>
          <div class="shrine-boon-list">${rotatingGearStock.map((g) => renderGearCard(g, false)).join('')}</div>`
-      : `<p class="vault-intro-note">You’ve collected all ${ROLEPLAY_GEAR.length} Roleplay Curios! Equip them in Customize → Gear.</p>`;
+      : `<p class="vault-intro-note">You’ve collected all ${ROLEPLAY_GEAR.length} Roleplay Equipment pieces! Equip them in Customize → Gear.</p>`;
 
   const ledgerPaneHtml = `
     <div class="vault-section-title">Ledger Respec (Skill Tree)</div>
