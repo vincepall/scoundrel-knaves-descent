@@ -159,7 +159,7 @@ import {
 } from './ui/runOverlays.js';
 import { createMenuController } from './ui/menuController.js';
 
-const APP_VERSION = 'v324';
+const APP_VERSION = 'v325';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -4039,6 +4039,14 @@ function syncViewportHeight() {
   const h = Math.round(window.visualViewport?.height || window.innerHeight || 0);
   if (h > 200) {
     document.documentElement.style.setProperty('--app-height', `${h}px`);
+  }
+  if (
+    appState.view === 'game' &&
+    appState.activeRun &&
+    window.innerWidth >= 1024 &&
+    window.innerWidth > window.innerHeight
+  ) {
+    renderTabletSidebars(appState.activeRun);
   }
 }
 

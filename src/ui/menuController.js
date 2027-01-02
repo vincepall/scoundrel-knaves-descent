@@ -98,6 +98,7 @@ export function createMenuController(deps) {
 
   // ---------------- Pop-Up Game Menu ----------------
   function renderPopupMenu() {
+    const lvProg = getLevelProgress(appState.profile.xp || 0);
     const soundOn = appState.profile.soundEnabled;
     const musicOn = appState.profile.musicEnabled;
     const undoOn = appState.profile.allowUndo !== false;
