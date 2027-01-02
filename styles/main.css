@@ -13357,73 +13357,17 @@ body.graphics-mode[data-bg="starry-night"]::after {
     border-radius: 0 8px 8px 0;
   }
 
-  /* Deck / Buffs Column Collapsed (Action Bar docks cleanly under center 2x2 stage) */
+  /* Simple Clean Hide on Collapse (keeps exact 1/4 · 2/4 · 1/4 center geometry, zero HUD stretching!) */
   body.tablet-deck-collapsed #game-view .tablet-deck-panel,
   body.tablet-deck-collapsed #game-view .event-strip {
-    display: none !important;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
   }
 
-  body.tablet-deck-collapsed #game-view .action-bar .dock-pips {
-    display: flex;
-  }
-
-  body.tablet-deck-collapsed #game-view .action-bar .table-controls {
-    flex-wrap: nowrap;
-    justify-content: center;
-  }
-
-  body.tablet-deck-collapsed #game-view .action-bar .slide-flee {
-    flex: 0 1 260px;
-  }
-
-  /* Default (Deck left, Codex right): Deck collapsed only */
-  body.tablet-deck-collapsed:not(.tablet-codex-collapsed):not(.tablet-controls-right) #game-view.view.active {
-    grid-template-columns: minmax(520px, 2.5fr) minmax(270px, 1fr);
-    grid-template-areas:
-      "hud    codex"
-      "stage  codex"
-      "action codex";
-  }
-
-  /* Controls-right (Codex left, Deck right): Deck collapsed only */
-  body.tablet-deck-collapsed:not(.tablet-codex-collapsed).tablet-controls-right #game-view.view.active {
-    grid-template-columns: minmax(270px, 1fr) minmax(520px, 2.5fr);
-    grid-template-areas:
-      "codex hud"
-      "codex stage"
-      "codex action";
-  }
-
-  /* Codex / Inspect Column Collapsed */
   body.tablet-codex-collapsed #game-view .tablet-codex-panel {
-    display: none !important;
-  }
-
-  /* Default (Deck left, Codex right): Codex collapsed only */
-  body.tablet-codex-collapsed:not(.tablet-deck-collapsed):not(.tablet-controls-right) #game-view.view.active {
-    grid-template-columns: minmax(270px, 1fr) minmax(520px, 2.5fr);
-    grid-template-areas:
-      "event  hud"
-      "deck   stage"
-      "action stage";
-  }
-
-  /* Controls-right (Codex left, Deck right): Codex collapsed only */
-  body.tablet-codex-collapsed:not(.tablet-deck-collapsed).tablet-controls-right #game-view.view.active {
-    grid-template-columns: minmax(520px, 2.5fr) minmax(270px, 1fr);
-    grid-template-areas:
-      "hud   event"
-      "stage deck"
-      "stage action";
-  }
-
-  /* Both Outer Columns Collapsed: Minimalist Centered Tabletop */
-  body.tablet-deck-collapsed.tablet-codex-collapsed #game-view.view.active {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "hud"
-      "stage"
-      "action";
-    max-width: 720px;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
   }
 }
