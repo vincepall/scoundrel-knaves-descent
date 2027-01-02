@@ -95,16 +95,16 @@ export const WORLD_LORE_CHAPTERS = [
 export const INTRO_CINEMATIC_SCENES = [
   {
     img: './assets/art/story-scene-0.webp',
-    kicker: 'PROLOGUE · THE SOVEREIGN DECK',
+    kicker: 'PROLOGUE · BEFORE THE FALL',
     caption:
-      'For centuries, the Sovereign Deck bound the horrors of the deep vaults behind Five Gilded Seals.',
+      'For a thousand years, the five vaults of the Realm knew peace beneath the Sovereign’s gilded law—until the night the Sovereign Deck was snapped in two, and its loose magic spilled across the stone to forge monsters out of ink and shadow.',
     pan: 'pan-zoom-in',
   },
   {
     img: './assets/art/story-scene-1.webp',
     kicker: 'ACT I · THE SHATTERING',
     caption:
-      'Atop the Obsidian Throne, the Crimson Scoundrel cheated Death—and snapped the Deck in two, cursing every vault into a shifting hand of 44 cards.',
+      'Atop the Obsidian Throne, the Crimson Scoundrel cheated Death—turning every dungeon in the kingdom into a shifting hand of 44 cursed cards.',
     pan: 'pan-zoom-out',
   },
   {

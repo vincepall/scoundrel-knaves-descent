@@ -569,3 +569,233 @@ body[data-hud="css-eclipse-gold"],
   --hud-accent: #ffe294;
   --hud-radius: 10px;
 }
+
+/* =========================================================================
+   6 CLASS-THEMED TYPE-DIFFERENTIATED DECKS (Monster / Weapon / Potion / Shrine!)
+   ========================================================================= */
+
+/* 1. Fighter · Iron Warplate */
+body[data-deck="class-fighter"],
+[data-glow-deck="class-fighter"] {
+  --deck-frame-img: none;
+  --glow-bevel: linear-gradient(145deg, #f4c88c 0%, #7a3e22 32%, #1e1512 52%, #b86234 80%, #ffd89e 100%);
+  --glow-rim: rgba(244, 194, 128, 0.56);
+  --glow-inner: rgba(201, 122, 64, 0.36);
+  --glow-outer: rgba(214, 118, 54, 0.42);
+  --card-border: #d88a4a;
+  --card-inner-border: rgba(255, 214, 152, 0.48);
+  --card-text: #fdf4e8;
+  --card-suit-monster: #f5e6d8;
+  --card-suit-weapon: #ffd484;
+  --card-suit-potion: #ff6b7a;
+}
+
+/* 2. Healer · Apothecary Glass */
+body[data-deck="class-healer"],
+[data-glow-deck="class-healer"] {
+  --deck-frame-img: none;
+  --glow-bevel: linear-gradient(145deg, #d4f5dc 0%, #2a7856 32%, #101c17 52%, #48b888 80%, #e4ffea 100%);
+  --glow-rim: rgba(164, 240, 196, 0.54);
+  --glow-inner: rgba(72, 184, 136, 0.34);
+  --glow-outer: rgba(82, 200, 148, 0.38);
+  --card-border: #5cc898;
+  --card-inner-border: rgba(196, 248, 218, 0.46);
+  --card-text: #effaf3;
+  --card-suit-monster: #e6f4ec;
+  --card-suit-weapon: #e4d48c;
+  --card-suit-potion: #ff7c94;
+}
+
+/* 3. Rogue · Nightshade Velvet */
+body[data-deck="class-rogue"],
+[data-glow-deck="class-rogue"] {
+  --deck-frame-img: none;
+  --glow-bevel: linear-gradient(145deg, #f0c26b 0%, #66348f 32%, #191022 52%, #9a52d4 80%, #f5d48c 100%);
+  --glow-rim: rgba(214, 162, 248, 0.52);
+  --glow-inner: rgba(168, 92, 232, 0.34);
+  --glow-outer: rgba(176, 110, 232, 0.4);
+  --card-border: #b87ee8;
+  --card-inner-border: rgba(240, 204, 132, 0.46);
+  --card-text: #f7f0fc;
+  --card-suit-monster: #ede4f5;
+  --card-suit-weapon: #f6d07a;
+  --card-suit-potion: #ff6e8c;
+}
+
+/* 4. Mage · Astral Grimoire */
+body[data-deck="class-mage"],
+[data-glow-deck="class-mage"] {
+  --deck-frame-img: none;
+  --glow-bevel: linear-gradient(145deg, #c8e0ff 0%, #2a54a8 32%, #0f162c 52%, #5b8ef0 80%, #dcebff 100%);
+  --glow-rim: rgba(172, 208, 255, 0.56);
+  --glow-inner: rgba(91, 142, 240, 0.36);
+  --glow-outer: rgba(102, 156, 255, 0.42);
+  --card-border: #6ea2f8;
+  --card-inner-border: rgba(204, 226, 255, 0.48);
+  --card-text: #eff5ff;
+  --card-suit-monster: #e4ecfa;
+  --card-suit-weapon: #a8d4ff;
+  --card-suit-potion: #ff7698;
+}
+
+/* 5. Archer · Moonlit Ranger */
+body[data-deck="class-archer"],
+[data-glow-deck="class-archer"] {
+  --deck-frame-img: none;
+  --glow-bevel: linear-gradient(145deg, #e6d8a8 0%, #3a6b48 32%, #111c16 52%, #68a478 80%, #f0e4be 100%);
+  --glow-rim: rgba(214, 228, 186, 0.52);
+  --glow-inner: rgba(114, 184, 134, 0.32);
+  --glow-outer: rgba(120, 188, 138, 0.38);
+  --card-border: #7eb88c;
+  --card-inner-border: rgba(230, 216, 168, 0.46);
+  --card-text: #f3f7ee;
+  --card-suit-monster: #e8efe4;
+  --card-suit-weapon: #ebd694;
+  --card-suit-potion: #ff7486;
+}
+
+/* 6. Artificer · Clockwork Brass */
+body[data-deck="class-artificer"],
+[data-glow-deck="class-artificer"] {
+  --deck-frame-img: none;
+  --glow-bevel: linear-gradient(145deg, #ffe49e 0%, #8c521c 32%, #1c1510 52%, #c98028 80%, #ffebb8 100%);
+  --glow-rim: rgba(255, 224, 148, 0.56);
+  --glow-inner: rgba(216, 146, 56, 0.36);
+  --glow-outer: rgba(226, 158, 66, 0.42);
+  --card-border: #e09c42;
+  --card-inner-border: rgba(255, 228, 158, 0.48);
+  --card-text: #fcf5e6;
+  --card-suit-monster: #f5ebd8;
+  --card-suit-weapon: #ffd678;
+  --card-suit-potion: #ff6c7c;
+}
+
+/* Type-Differentiated Card Frames for ALL 6 Class Decks (Monsters vs Weapons vs Potions vs Shrines!) */
+body[data-deck^="class-"] .play-card.type-monster {
+  --glow-bevel: linear-gradient(145deg, #ff9aa8 0%, #7d1e2e 34%, #1a0c12 54%, #a6283c 82%, #ffb6be 100%);
+  --glow-rim: rgba(255, 148, 164, 0.52);
+  --card-border: #d9566c;
+}
+
+body[data-deck^="class-"] .play-card.type-weapon {
+  --glow-bevel: linear-gradient(145deg, #dbeafe 0%, #3b6ca8 34%, #101928 54%, #6496d8 82%, #eff6ff 100%);
+  --glow-rim: rgba(168, 210, 255, 0.56);
+  --card-border: #78aef4;
+}
+
+body[data-deck^="class-"] .play-card.type-potion {
+  --glow-bevel: linear-gradient(145deg, #bbf7d0 0%, #1e7a50 34%, #0d1c15 54%, #38b278 82%, #dcfce7 100%);
+  --glow-rim: rgba(134, 239, 172, 0.54);
+  --card-border: #52c98e;
+}
+
+body[data-deck^="class-"] .play-card.type-shrine {
+  --glow-bevel: linear-gradient(145deg, #fef08a 0%, #a8741e 34%, #22180c 54%, #eab95c 82%, #fffbeb 100%);
+  --glow-rim: rgba(255, 234, 152, 0.68);
+  --card-border: #f5cd70;
+}
+
+/* =========================================================================
+   6 CLASS-THEMED PURE-CSS HUDs
+   ========================================================================= */
+body[data-hud="css-class-fighter"],
+[data-css-hud="css-class-fighter"] {
+  --hud-bg-img: none;
+  --css-hud-fill: linear-gradient(180deg, rgba(32, 20, 16, 0.96), rgba(16, 10, 8, 0.98));
+  --css-hud-bevel: linear-gradient(135deg, #ffbe73 0%, #8c401e 34%, #221410 52%, #c96834 82%, #ffd8a0 100%);
+  --css-hud-rim: rgba(255, 198, 128, 0.46);
+  --css-hud-glow: rgba(216, 112, 48, 0.28);
+  --hud-border: rgba(226, 134, 68, 0.56);
+  --hud-text: #fdf4e8;
+  --hud-subtext: #cfa98e;
+  --hud-hp-bg: rgba(16, 8, 6, 0.78);
+  --hud-hp-fill: linear-gradient(90deg, #9c2418, #e05226 60%, #ffb44c);
+  --hud-weapon-bg: rgba(20, 12, 9, 0.76);
+  --hud-accent: #ffbe73;
+  --hud-radius: 10px;
+}
+
+body[data-hud="css-class-healer"],
+[data-css-hud="css-class-healer"] {
+  --hud-bg-img: none;
+  --css-hud-fill: linear-gradient(180deg, rgba(14, 28, 22, 0.96), rgba(8, 16, 13, 0.98));
+  --css-hud-bevel: linear-gradient(135deg, #b8f4d4 0%, #2a7856 34%, #101c17 52%, #48b888 82%, #d8fce8 100%);
+  --css-hud-rim: rgba(168, 240, 202, 0.44);
+  --css-hud-glow: rgba(72, 184, 136, 0.26);
+  --hud-border: rgba(92, 200, 152, 0.54);
+  --hud-text: #effaf3;
+  --hud-subtext: #9bc4ae;
+  --hud-hp-bg: rgba(8, 18, 14, 0.78);
+  --hud-hp-fill: linear-gradient(90deg, #1b8054, #3cc484 60%, #a2f5ca);
+  --hud-weapon-bg: rgba(10, 20, 16, 0.76);
+  --hud-accent: #9cf2c6;
+  --hud-radius: 10px;
+}
+
+body[data-hud="css-class-rogue"],
+[data-css-hud="css-class-rogue"] {
+  --hud-bg-img: none;
+  --css-hud-fill: linear-gradient(180deg, rgba(26, 15, 36, 0.96), rgba(12, 8, 18, 0.98));
+  --css-hud-bevel: linear-gradient(135deg, #f0c26b 0%, #66348f 34%, #191022 52%, #9a52d4 82%, #f5d48c 100%);
+  --css-hud-rim: rgba(214, 162, 248, 0.44);
+  --css-hud-glow: rgba(168, 92, 232, 0.28);
+  --hud-border: rgba(184, 126, 232, 0.54);
+  --hud-text: #f7f0fc;
+  --hud-subtext: #bfa8d4;
+  --hud-hp-bg: rgba(16, 8, 24, 0.78);
+  --hud-hp-fill: linear-gradient(90deg, #7c1c5a, #c83e88 60%, #f0c26b);
+  --hud-weapon-bg: rgba(18, 10, 26, 0.76);
+  --hud-accent: #f0c26b;
+  --hud-radius: 10px;
+}
+
+body[data-hud="css-class-mage"],
+[data-css-hud="css-class-mage"] {
+  --hud-bg-img: none;
+  --css-hud-fill: linear-gradient(180deg, rgba(14, 22, 44, 0.96), rgba(8, 12, 26, 0.98));
+  --css-hud-bevel: linear-gradient(135deg, #c8e0ff 0%, #2a54a8 34%, #0f162c 52%, #5b8ef0 82%, #dcebff 100%);
+  --css-hud-rim: rgba(172, 208, 255, 0.46);
+  --css-hud-glow: rgba(91, 142, 240, 0.28);
+  --hud-border: rgba(110, 162, 248, 0.56);
+  --hud-text: #eff5ff;
+  --hud-subtext: #9db6dc;
+  --hud-hp-bg: rgba(8, 12, 26, 0.78);
+  --hud-hp-fill: linear-gradient(90deg, #244ea8, #588ef0 60%, #a8e4ff);
+  --hud-weapon-bg: rgba(10, 15, 30, 0.76);
+  --hud-accent: #b8d8ff;
+  --hud-radius: 10px;
+}
+
+body[data-hud="css-class-archer"],
+[data-css-hud="css-class-archer"] {
+  --hud-bg-img: none;
+  --css-hud-fill: linear-gradient(180deg, rgba(16, 26, 20, 0.96), rgba(9, 15, 12, 0.98));
+  --css-hud-bevel: linear-gradient(135deg, #e6d8a8 0%, #3a6b48 34%, #111c16 52%, #68a478 82%, #f0e4be 100%);
+  --css-hud-rim: rgba(214, 228, 186, 0.44);
+  --css-hud-glow: rgba(114, 184, 134, 0.24);
+  --hud-border: rgba(126, 184, 140, 0.54);
+  --hud-text: #f3f7ee;
+  --hud-subtext: #a4bfa8;
+  --hud-hp-bg: rgba(9, 16, 12, 0.78);
+  --hud-hp-fill: linear-gradient(90deg, #2a6e42, #58b474 60%, #e6d8a8);
+  --hud-weapon-bg: rgba(10, 18, 14, 0.76);
+  --hud-accent: #e6d8a8;
+  --hud-radius: 10px;
+}
+
+body[data-hud="css-class-artificer"],
+[data-css-hud="css-class-artificer"] {
+  --hud-bg-img: none;
+  --css-hud-fill: linear-gradient(180deg, rgba(28, 20, 14, 0.96), rgba(14, 10, 8, 0.98));
+  --css-hud-bevel: linear-gradient(135deg, #ffe49e 0%, #8c521c 34%, #1c1510 52%, #c98028 82%, #ffebb8 100%);
+  --css-hud-rim: rgba(255, 224, 148, 0.46);
+  --css-hud-glow: rgba(216, 146, 56, 0.28);
+  --hud-border: rgba(224, 156, 66, 0.56);
+  --hud-text: #fcf5e6;
+  --hud-subtext: #cbb696;
+  --hud-hp-bg: rgba(16, 11, 8, 0.78);
+  --hud-hp-fill: linear-gradient(90deg, #9c4a12, #d88424 60%, #ffe49e);
+  --hud-weapon-bg: rgba(18, 13, 9, 0.76);
+  --hud-accent: #ffe49e;
+  --hud-radius: 10px;
+}

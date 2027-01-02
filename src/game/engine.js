@@ -3,6 +3,7 @@ import { getDungeonById, getEndlessDifficulty } from '../data/catalog.js';
 import { getBossPassive, getWeaponChainBonus } from '../data/endgame.js';
 import { getBoonById, getStarterBoonIds, MAX_ACTIVE_BOONS } from '../data/boons.js';
 import { getSovereignSealByLevel } from '../data/sovereignSeals.js';
+import { pickGearCombatLine, pickGearInterludeLine } from '../data/roleplayGear.js';
 import { isMulticlassSkills } from '../data/skills.js';
 import {
   normalizeEnabledWeaponStyles,
@@ -791,6 +792,8 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     sealMods,
     enabledWeaponStyles,
     unlockedWeapons,
+    equippedGear: options.equippedGear && typeof options.equippedGear === 'object' ? { ...options.equippedGear } : null,
+    playerName: (options.playerName || '').trim() || 'Knave',
     dailyFeaturedSkill: options.dailyDeal?.featuredSkillId || null,
     overhealShield: 0,
     salveNextStrikeBonus: 0,
@@ -1086,6 +1089,14 @@ export function dealRoom(state) {
   next.potionsUsedThisRoom = 0;
   if (!next.roomHands || typeof next.roomHands !== 'object') next.roomHands = {};
   next.roomHands[next.roomNumber] = formatRoomHand(next.room);
+  const gearInterlude = pickGearInterludeLine(
+    next.equippedGear,
+    next.playerName,
+    next.roomNumber + (next.turnsTaken || 0)
+  );
+  if (gearInterlude) {
+    appendJournal(next, 'info', gearInterlude, next.roomNumber);
+  }
   next.updatedAt = Date.now();
   return checkEndCondition(next);
 }
@@ -1931,6 +1942,21 @@ export function resolveCard(state, cardId, options = {}) {
 
   if (next.lastEvent?.text) {
     appendJournal(next, next.lastEvent.type, next.lastEvent.text);
+    if (
+      (next.lastEvent.type === 'combat-weapon' || next.lastEvent.type === 'combat-bare') &&
+      next.hp > 0 &&
+      !next.lastEvent.croupierPhaseShift
+    ) {
+      const gearQuip = pickGearCombatLine(
+        next.equippedGear,
+        next.playerName,
+        card.isBoss ? card.bossName : getCardFlavorName(card),
+        (next.monstersSlain || 0) + (next.roomNumber || 1) * 3
+      );
+      if (gearQuip) {
+        appendJournal(next, 'info', gearQuip);
+      }
+    }
   }
 
   // Check defeat immediately

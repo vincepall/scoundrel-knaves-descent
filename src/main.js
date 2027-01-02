@@ -79,6 +79,11 @@ import {
   ALL_WEAPON_STYLE_IDS,
   normalizeEnabledWeaponStyles,
 } from './data/weaponStyles.js';
+import {
+  getRoleplayGearById,
+  normalizeEquippedGear,
+  rollDungeonGearDrop,
+} from './data/roleplayGear.js';
 import { buildKnaveSkillTreeHtml, wireKnaveSkillTreeEvents } from './ui/skillsModal.js';
 import {
   createNewRun,
@@ -138,7 +143,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v303';
+const APP_VERSION = 'v304';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -520,6 +525,8 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
         : 0,
     enabledWeaponStyles: appState.profile.enabledWeaponStyles,
     unlockedWeapons: Array.isArray(appState.profile.unlockedWeapons) ? appState.profile.unlockedWeapons : [],
+    equippedGear: normalizeEquippedGear(appState.profile.equippedGear, appState.profile.ownedGear),
+    playerName: appState.profile.playerName || 'Knave',
     hardcoreRun: appState.profile.allowUndo === false,
     dailyDeal: extraOptions.dailyDeal || null,
     boonPool: getUnlockedBoonIds(appState.profile),
@@ -2224,6 +2231,18 @@ function handleRunFinished(runState) {
 
   const justUnlockedCh2 = !wasCh2UnlockedBefore && isChapter2Unlocked(appState.profile);
 
+  let gearDrop = null;
+  if (runState.status === 'won' && !runState.isTutorial && !runState.isDailyDeal) {
+    const rolled = rollDungeonGearDrop(appState.profile, runState.seed || '');
+    if (rolled) {
+      if (!Array.isArray(appState.profile.ownedGear)) appState.profile.ownedGear = [];
+      if (!appState.profile.ownedGear.includes(rolled.id)) {
+        appState.profile.ownedGear.push(rolled.id);
+        gearDrop = rolled;
+      }
+    }
+  }
+
   let newlyGildedDungeon = false;
   if (
     runState.status === 'won' &&
@@ -2289,6 +2308,7 @@ function handleRunFinished(runState) {
           bankedMastery,
           sealTrialInfo,
           newlyGildedDungeon,
+          gearDrop,
           defeatProgressLines,
           endlessBoard: endlessMeta?.board || null,
           endlessEntryId: endlessMeta?.entryId || null,
@@ -3432,6 +3452,17 @@ function openCustomizeModal() {
         startBackgroundMusic(track);
         showToast('Background Music On');
         render();
+      },
+      onEquipGear: (slotId, gearId) => {
+        if (!appState.profile.equippedGear || typeof appState.profile.equippedGear !== 'object') {
+          appState.profile.equippedGear = { footwear: null, amulet: null, gloves: null, attire: null };
+        }
+        appState.profile.equippedGear[slotId] = gearId || null;
+        saveProfile(appState.profile);
+        playSfx('card', appState.profile.soundEnabled);
+        const item = gearId ? getRoleplayGearById(gearId) : null;
+        showToast(item ? `Equipped ${item.name}!` : `Cleared ${slotId} slot.`);
+        render(true);
       },
       onSelectMapMusic: (trackId) => {
         appState.profile.mapMusicTrack = trackId || 'default';
@@ -4736,6 +4767,26 @@ function openBoonVaultModal(onBackToVesper = null) {
         saveProfile(appState.profile);
         playSfx('unlock', appState.profile.soundEnabled);
         showToast(`Masterwork Unlocked: ${w.name}!`);
+        render();
+      },
+      onBuyGear: (gearId) => {
+        const g = getRoleplayGearById(gearId);
+        if (!g) return;
+        const gold = Math.max(0, Number(appState.profile.gold || 0));
+        if (gold < g.cost) return;
+        if (!Array.isArray(appState.profile.ownedGear)) appState.profile.ownedGear = [];
+        if (appState.profile.ownedGear.includes(g.id)) return;
+        appState.profile.gold = gold - g.cost;
+        appState.profile.ownedGear.push(g.id);
+        if (!appState.profile.equippedGear || typeof appState.profile.equippedGear !== 'object') {
+          appState.profile.equippedGear = { footwear: null, amulet: null, gloves: null, attire: null };
+        }
+        if (!appState.profile.equippedGear[g.slot]) {
+          appState.profile.equippedGear[g.slot] = g.id;
+        }
+        saveProfile(appState.profile);
+        playSfx('unlock', appState.profile.soundEnabled);
+        showToast(`Curio Acquired: ${g.name}!`);
         render();
       },
       onBuyProvision: (provId) => {

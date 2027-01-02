@@ -4,6 +4,7 @@ import { WEAPON_STYLES, classifyWeaponStyle } from '../data/weaponStyles.js';
 import { getDungeonById, isUnlocked } from '../data/catalog.js';
 import { getBossPassive, getMasteryTarget } from '../data/endgame.js';
 import { getBossDialogue, resolveDialogue } from '../data/bossDialogues.js';
+import { ROLEPLAY_GEAR, GEAR_SLOTS } from '../data/roleplayGear.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
 
@@ -24,6 +25,7 @@ export function renderCodexModal({
     { id: 'weapons', label: 'Weapons' },
     { id: 'relics', label: 'Relics' },
     { id: 'places', label: 'Places' },
+    { id: 'curios', label: 'Curios' },
   ];
 
   const discoveredSet = new Set(profile.discoveredArt || []);
@@ -207,14 +209,63 @@ export function renderCodexModal({
     return;
   }
 
+  const ownedGearSet = new Set(Array.isArray(profile?.ownedGear) ? profile.ownedGear : []);
   const tabsHtml = tabs
     .map((t) => {
+      if (t.id === 'curios') {
+        return `<button type="button" class="seg-tab ${t.id === activeTab ? 'active' : ''}" data-codex-tab="curios">Curios <span class="codex-tab-count">${ownedGearSet.size}/${ROLEPLAY_GEAR.length}</span></button>`;
+      }
       const catItems = CODEX_ENTRIES.filter((e) => e.category === t.id);
       const catSeen = catItems.filter(isSeen).length;
       const shortLabel = t.id === 'relics' ? 'Relics' : t.label;
       return `<button type="button" class="seg-tab ${t.id === activeTab ? 'active' : ''}" data-codex-tab="${t.id}">${shortLabel} <span class="codex-tab-count">${catSeen}/${catItems.length}</span></button>`;
     })
     .join('');
+
+  if (activeTab === 'curios') {
+    const curiosHtml = GEAR_SLOTS.map((slot) => {
+      const slotItems = ROLEPLAY_GEAR.filter((g) => g.slot === slot.id);
+      return `
+        <div class="contracts-group-head">
+          <span>${iconSvg(slot.icon, 'inline-ico')} ${esc(slot.name)}</span>
+          <small>${slotItems.filter((g) => ownedGearSet.has(g.id)).length}/${slotItems.length}</small>
+        </div>
+        <div class="curios-list">
+          ${slotItems
+            .map((g) => {
+              const owned = ownedGearSet.has(g.id);
+              return `
+                <div class="vault-item-card ${owned ? 'is-owned' : ''}" style="${owned ? '' : 'opacity:0.58;'}">
+                  <span class="shrine-boon-ico">${iconSvg(owned ? g.icon : 'lock', 'btn-ico')}</span>
+                  <div class="shrine-boon-body">
+                    <strong>${owned ? esc(g.name) : 'Undiscovered Curio'}</strong>
+                    <small>${
+                      owned
+                        ? esc(g.lore)
+                        : 'Rare dungeon victory drop or rotating item in Vesper’s Shop. (Zero stats · Pure roleplay!)'
+                    }</small>
+                  </div>
+                  <span class="cosmetic-status ${owned ? 'status-equipped' : 'status-locked'}">${owned ? 'Owned' : 'Locked'}</span>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      `;
+    }).join('');
+    bodyEl.innerHTML = `
+      <div class="codex-summary">
+        <span>Roleplay Curios: <strong>${ownedGearSet.size} / ${ROLEPLAY_GEAR.length}</strong></span>
+        <span style="font-size:11px; color:#b8aa93;">Equip in Customize → Gear</span>
+      </div>
+      <div class="seg-tabs">${tabsHtml}</div>
+      <div class="curios-wrap">${curiosHtml}</div>
+    `;
+    bodyEl.querySelectorAll('[data-codex-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => onSwitchTab(btn.dataset.codexTab));
+    });
+    return;
+  }
 
   const rarityFiltersHtml =
     activeTab === 'monsters'

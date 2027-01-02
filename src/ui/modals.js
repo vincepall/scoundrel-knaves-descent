@@ -16,6 +16,13 @@ import { getCardsRemainingCount, getWeaponMaxTarget } from '../game/engine.js';
 import { getSkillById, getSkillRankRoman } from '../data/skills.js';
 import { WEAPON_STYLES } from '../data/weaponStyles.js';
 import {
+  GEAR_SLOTS,
+  ROLEPLAY_GEAR,
+  getRoleplayGearById,
+  normalizeEquippedGear,
+  getVesperRotatingGearStock,
+} from '../data/roleplayGear.js';
+import {
   SOVEREIGN_SEALS,
   isSovereignSealsUnlocked,
   getHighestClearedSeal,
@@ -100,6 +107,7 @@ export function renderCustomizeModal({
   onSwitchTab,
   onSelectCosmetic,
   onSelectMapMusic,
+  onEquipGear,
   onInspectLocked,
   onEnableMusic,
 }) {
@@ -108,6 +116,7 @@ export function renderCustomizeModal({
     { id: 'backgrounds', label: 'Table' },
     { id: 'huds', label: 'HUDs' },
     { id: 'music', label: 'Music' },
+    { id: 'gear', label: 'Gear' },
   ];
 
   const tabsHtml = tabs
@@ -116,6 +125,56 @@ export function renderCustomizeModal({
         `<button type="button" class="seg-tab ${t.id === activeTab ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`
     )
     .join('');
+
+  if (activeTab === 'gear') {
+    const ownedIds = Array.isArray(profile?.ownedGear) ? profile.ownedGear : [];
+    const ownedSet = new Set(ownedIds);
+    const equipped = normalizeEquippedGear(profile?.equippedGear, ownedIds);
+    const wornCount = Object.values(equipped).filter(Boolean).length;
+    const slotsHtml = GEAR_SLOTS.map((slot) => {
+      const activeId = equipped[slot.id];
+      const activeObj = activeId ? getRoleplayGearById(activeId) : null;
+      const ownedForSlot = ROLEPLAY_GEAR.filter((g) => g.slot === slot.id && ownedSet.has(g.id));
+      return `
+        <div class="gear-slot-block">
+          <div class="gear-slot-head">
+            <span>${iconSvg(slot.icon, 'inline-ico')} ${esc(slot.name)}</span>
+            <span class="gear-slot-cur">${activeObj ? esc(activeObj.name) : 'Empty'}</span>
+          </div>
+          ${
+            ownedForSlot.length > 0
+              ? `<div class="gear-slot-items">
+                   <button type="button" class="gear-pick-chip ${!activeId ? 'is-equipped' : ''}" data-gear-slot="${slot.id}" data-gear-id="">None</button>
+                   ${ownedForSlot
+                     .map(
+                       (g) => `<button type="button" class="gear-pick-chip ${activeId === g.id ? 'is-equipped' : ''}" data-gear-slot="${slot.id}" data-gear-id="${esc(g.id)}">${esc(g.name)}</button>`
+                     )
+                     .join('')}
+                 </div>
+                 ${activeObj ? `<div class="gear-active-lore">${esc(activeObj.lore)}</div>` : ''}`
+              : `<div class="gear-empty-note">None owned yet — find as a rare dungeon drop or buy from Vesper’s rotating stock.</div>`
+          }
+        </div>
+      `;
+    }).join('');
+    bodyEl.innerHTML = `
+      <div class="seg-tabs">${tabsHtml}</div>
+      <div class="rule-block" style="margin-bottom:8px;">
+        <h3>${iconSvg('sparkle', 'inline-ico')} Roleplay Equipment (${wornCount}/4 Worn · ${ownedSet.size}/${ROLEPLAY_GEAR.length} Owned)</h3>
+        <p style="margin:0; font-size:11.5px;">Pure roleplay curios (zero stats). Equip up to 1 Footwear, 1 Amulet, 1 Gloves &amp; 1 Attire to add custom comedy &amp; adventure lines to your Field Journal!</p>
+      </div>
+      <div class="gear-slots-wrap">${slotsHtml}</div>
+    `;
+    bodyEl.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => onSwitchTab(btn.dataset.tab));
+    });
+    bodyEl.querySelectorAll('[data-gear-slot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (onEquipGear) onEquipGear(btn.dataset.gearSlot, btn.dataset.gearId || null);
+      });
+    });
+    return;
+  }
 
   if (activeTab === 'music') {
     const defTrack = getSoundtrackById(defaultMusicTrack);
@@ -951,6 +1010,7 @@ export function renderResultModal({
   bankedMastery = null,
   sealTrialInfo = null,
   newlyGildedDungeon = false,
+  gearDrop = null,
   defeatProgressLines = [],
   endlessBoard = null,
   endlessEntryId = null,
@@ -1160,6 +1220,14 @@ export function renderResultModal({
       `
       : '';
 
+  const gearDropBannerHtml =
+    won && gearDrop
+      ? `<div class="defeat-progress-box" style="border-color:rgba(196,148,255,0.7); background:linear-gradient(135deg, rgba(64,34,98,0.45), rgba(18,12,28,0.95));">
+           <div class="defeat-progress-head" style="color:#e9d5ff;">✦ Roleplay Curio Found: ${esc(gearDrop.name)}!</div>
+           <div class="defeat-progress-line">${esc(gearDrop.lore)} (Equip in Customize → Gear)</div>
+         </div>`
+      : '';
+
   const gildedDungeonBannerHtml =
     won && newlyGildedDungeon
       ? `<div class="defeat-progress-box" style="border-color:rgba(244,206,114,0.75); background:linear-gradient(135deg, rgba(124,84,22,0.42), rgba(20,14,28,0.94));">
@@ -1219,6 +1287,7 @@ export function renderResultModal({
       </div>
 
       ${statsGridHtml}
+      ${gearDropBannerHtml}
       ${gildedDungeonBannerHtml}
       ${sealTrialHtml}
       ${bountiesHtml}
@@ -1292,6 +1361,7 @@ export function renderResultModal({
       </div>
       ${storyEpilogueHtml}
       ${statsGridHtml}
+      ${gearDropBannerHtml}
       ${gildedDungeonBannerHtml}
       ${sealTrialHtml}
       ${masteryBankHtml}
@@ -2296,6 +2366,7 @@ export function renderBoonVaultModal({
   onBuyUpgrade,
   onBuyProvision,
   onBuyWeapon,
+  onBuyGear,
   onBuyTithe,
   onRespecSkills,
   onBack,
@@ -2307,6 +2378,8 @@ export function renderBoonVaultModal({
   const unlockedSet = new Set(Array.isArray(profile?.unlockedBoons) ? profile.unlockedBoons : []);
   const upgradeSet = new Set(Array.isArray(profile?.vaultUpgrades) ? profile.vaultUpgrades : []);
   const weaponSet = new Set(Array.isArray(profile?.unlockedWeapons) ? profile.unlockedWeapons : []);
+  const gearOwnedIds = Array.isArray(profile?.ownedGear) ? profile.ownedGear : [];
+  const gearOwnedSet = new Set(gearOwnedIds);
   const bag =
     profile?.provisionBag && typeof profile.provisionBag === 'object' ? profile.provisionBag : {};
   const patron = getPatronRank(profile?.patronTithes || 0);
@@ -2422,17 +2495,47 @@ export function renderBoonVaultModal({
     `;
   };
 
+  const renderGearCard = (g, owned) => {
+    const canAfford = gold >= g.cost;
+    const slotObj = GEAR_SLOTS.find((s) => s.id === g.slot);
+    return `
+      <div class="vault-item-card ${owned ? 'is-owned' : ''}">
+        <span class="shrine-boon-ico">${iconSvg(g.icon || 'sparkle', 'btn-ico')}</span>
+        <div class="shrine-boon-body">
+          <strong>${esc(g.name)}</strong>
+          <small>${esc(slotObj ? slotObj.name : g.slot)} · Roleplay Curio (Zero Stats) — ${esc(g.lore)}</small>
+        </div>
+        ${
+          owned
+            ? `<span class="cosmetic-status status-equipped">Owned</span>`
+            : `<button type="button" class="metal-btn vault-buy-btn" data-buy-gear="${esc(g.id)}" ${canAfford ? '' : 'disabled'}>
+                 ${g.cost} G
+               </button>`
+        }
+      </div>
+    `;
+  };
+
   const availableUpgrades = VAULT_UPGRADES.filter((u) => !upgradeSet.has(u.id));
   const purchasedUpgrades = VAULT_UPGRADES.filter((u) => upgradeSet.has(u.id));
   const availableBoons = SHRINE_BOONS.filter((b) => !b.starter && !unlockedSet.has(b.id));
   const purchasedBoons = SHRINE_BOONS.filter((b) => b.starter || unlockedSet.has(b.id));
   const availableWeapons = VESPER_MASTERWORK_WEAPONS.filter((w) => !weaponSet.has(w.id));
   const purchasedWeapons = VESPER_MASTERWORK_WEAPONS.filter((w) => weaponSet.has(w.id));
-  const purchasedTotal = purchasedUpgrades.length + purchasedBoons.length + purchasedWeapons.length;
+  const rotatingGearStock = getVesperRotatingGearStock(knaveLevel, gearOwnedIds);
+  const purchasedGear = ROLEPLAY_GEAR.filter((g) => gearOwnedSet.has(g.id));
+  const purchasedTotal = purchasedUpgrades.length + purchasedBoons.length + purchasedWeapons.length + purchasedGear.length;
 
   const shopPaneHtml = `
     <div class="vault-section-title">Traveler’s Satchel Provisions (Hold up to ${MAX_PROVISION_STACK}× each · Pack before Descent)</div>
     <div class="shrine-boon-list">${provisionRowsHtml}</div>
+    ${
+      rotatingGearStock.length > 0
+        ? `<div class="vault-section-title" style="margin-top:8px;">Roleplay Curios · Lv. ${knaveLevel} Rotating Stock</div>
+           <p class="vault-intro-note">Zero-stat roleplay gear (Footwear, Amulet, Gloves, Attire) that adds custom lines to your Field Journal. Stock rotates as you level up!</p>
+           <div class="shrine-boon-list">${rotatingGearStock.map((g) => renderGearCard(g, false)).join('')}</div>`
+        : ''
+    }
     ${
       availableWeapons.length > 0
         ? `<div class="vault-section-title" style="margin-top:8px;">Masterwork Armory (${availableWeapons.length} left)</div>
@@ -2485,8 +2588,14 @@ export function renderBoonVaultModal({
 
   const purchasedPaneHtml = `
     ${
+      purchasedGear.length > 0
+        ? `<div class="vault-section-title">Owned Roleplay Curios (${purchasedGear.length}/${ROLEPLAY_GEAR.length})</div>
+           <div class="shrine-boon-list">${purchasedGear.map((g) => renderGearCard(g, true)).join('')}</div>`
+        : ''
+    }
+    ${
       purchasedWeapons.length > 0
-        ? `<div class="vault-section-title">Owned Masterwork Weapons (${purchasedWeapons.length}/${VESPER_MASTERWORK_WEAPONS.length})</div>
+        ? `<div class="vault-section-title" style="margin-top:8px;">Owned Masterwork Weapons (${purchasedWeapons.length}/${VESPER_MASTERWORK_WEAPONS.length})</div>
            <div class="shrine-boon-list">${purchasedWeapons.map((w) => renderWeaponCard(w, true)).join('')}</div>`
         : ''
     }
@@ -2539,6 +2648,9 @@ export function renderBoonVaultModal({
   });
   bodyEl.querySelectorAll('[data-buy-weapon]').forEach((btn) => {
     btn.addEventListener('click', () => !btn.disabled && onBuyWeapon && onBuyWeapon(btn.dataset.buyWeapon));
+  });
+  bodyEl.querySelectorAll('[data-buy-gear]').forEach((btn) => {
+    btn.addEventListener('click', () => !btn.disabled && onBuyGear && onBuyGear(btn.dataset.buyGear));
   });
   bodyEl.querySelector('[data-buy-tithe]')?.addEventListener('click', (e) => {
     if (!e.currentTarget.disabled && onBuyTithe) onBuyTithe();

@@ -29,6 +29,8 @@ export function getDefaultProfile() {
     equippedSkillRanks: {},
     enabledWeaponStyles: [...ALL_WEAPON_STYLE_IDS],
     unlockedWeapons: [],
+    ownedGear: [],
+    equippedGear: { footwear: null, amulet: null, gloves: null, attire: null },
     gildedDungeonIds: [],
     mapMusicTrack: 'default',
     selectedPortrait: 'crimson-knave',
