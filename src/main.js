@@ -50,6 +50,7 @@ import {
   RUN_PROVISIONS,
   MAX_PROVISION_STACK,
   PATRON_TITHE_COST,
+  VESPER_MASTERWORK_WEAPONS,
   getPatronRank,
   getProvisionCost,
   getBoonById,
@@ -61,7 +62,12 @@ import {
   getLevelProgress,
   getUnspentSkillPoints,
   canUnlockSkill,
+  canUpgradeSkillRank,
   getSkillById,
+  getSkillUnlockedRank,
+  getSkillActiveRank,
+  getSkillRankSpec,
+  getSkillRankRoman,
   isMulticlassSkills,
   calculateRunXp,
   isShopUnlocked,
@@ -132,7 +138,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v300';
+const APP_VERSION = 'v301';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -329,12 +335,21 @@ function getUnlockedSnapshot(profile) {
   return names;
 }
 
+function getMapMusicTrack() {
+  const ch3Cleared =
+    Array.isArray(appState.profile?.bossesDefeated) &&
+    appState.profile.bossesDefeated.includes('grand-croupier');
+  const chosen = appState.profile?.mapMusicTrack;
+  if (ch3Cleared && chosen && chosen !== 'default') return chosen;
+  return 'crypt';
+}
+
 function getCurrentDefaultMusicTrack() {
   if (appState.view === 'game' && appState.activeRun) {
     const d = getDungeonById(appState.activeRun.dungeonId);
     return d?.musicTrack || d?.biome || 'crypt';
   }
-  return 'crypt';
+  return getMapMusicTrack();
 }
 
 function setView(viewName) {
@@ -348,7 +363,7 @@ function setView(viewName) {
   } else {
     appState.musicOverride = null;
     setBossMusicTension(false);
-    setMusicBiome('crypt');
+    setMusicBiome(getMapMusicTrack());
   }
   renderCurrentView();
 }
@@ -488,17 +503,23 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
   const queuedProvs = packedCandidates.filter(
     (id) => (Number(bag[id]) || 0) > 0 && !(id === 'prov-whetstone' && activeSkills.includes('iron-knuckles'))
   );
+  const activeSkillRanks = {};
+  for (const sid of activeSkills) {
+    activeSkillRanks[sid] = getSkillActiveRank(appState.profile, sid);
+  }
   appState.activeRun = createNewRun(dungeonId, chosenSeed, {
     puristMode: !extraOptions.dailyDeal && Boolean(appState.profile.puristMode),
     endlessDifficulty: appState.endlessDifficulty,
     relics: getActiveLoreRelics(appState.profile),
     archetypeId: 'scoundrel',
     activeSkills,
+    skillRanks: activeSkillRanks,
     sovereignSeal:
       !isPureOrDaily && isSovereignSealsUnlocked(appState.profile)
         ? Math.max(0, Number(appState.selectedSovereignSeal || 0))
         : 0,
     enabledWeaponStyles: appState.profile.enabledWeaponStyles,
+    unlockedWeapons: Array.isArray(appState.profile.unlockedWeapons) ? appState.profile.unlockedWeapons : [],
     hardcoreRun: appState.profile.allowUndo === false,
     dailyDeal: extraOptions.dailyDeal || null,
     boonPool: getUnlockedBoonIds(appState.profile),
@@ -2203,6 +2224,31 @@ function handleRunFinished(runState) {
 
   const justUnlockedCh2 = !wasCh2UnlockedBefore && isChapter2Unlocked(appState.profile);
 
+  let newlyGildedDungeon = false;
+  if (
+    runState.status === 'won' &&
+    !runState.isTutorial &&
+    !runState.isEndless &&
+    !runState.isDailyDeal &&
+    !runState.puristMode &&
+    (runState.shrinesUsed || 0) === 0
+  ) {
+    const dObj = getDungeonById(runState.dungeonId);
+    const ch = dObj?.chapter || 1;
+    const bosses = Array.isArray(appState.profile.bossesDefeated) ? appState.profile.bossesDefeated : [];
+    const chGildedUnlocked =
+      (ch === 1 && bosses.includes('crimson-scoundrel')) ||
+      (ch === 2 && bosses.includes('dealer-of-fates')) ||
+      (ch === 3 && bosses.includes('grand-croupier'));
+    if (chGildedUnlocked) {
+      if (!Array.isArray(appState.profile.gildedDungeonIds)) appState.profile.gildedDungeonIds = [];
+      if (!appState.profile.gildedDungeonIds.includes(runState.dungeonId)) {
+        appState.profile.gildedDungeonIds.push(runState.dungeonId);
+        newlyGildedDungeon = true;
+      }
+    }
+  }
+
   const sealTrialInfo =
     runState.sovereignSeal > 0 && !runState.isEndless
       ? (() => {
@@ -2242,6 +2288,7 @@ function handleRunFinished(runState) {
           weeklyResult,
           bankedMastery,
           sealTrialInfo,
+          newlyGildedDungeon,
           defeatProgressLines,
           endlessBoard: endlessMeta?.board || null,
           endlessEntryId: endlessMeta?.entryId || null,
@@ -2399,9 +2446,11 @@ function renderPopupMenu() {
     bodyHtml = buildKnaveSkillTreeHtml({
       profile: appState.profile,
       selectedSkillId: appState.selectedSkillId || 'heavy-hand',
+      inspectedRank: appState.inspectedSkillRank || null,
       skillPopoverOpen: Boolean(appState.skillPopoverOpen),
       inActiveDungeon,
       activeRunSkills: inActiveDungeon ? appState.activeRun.activeSkills || [] : null,
+      activeRunSkillRanks: inActiveDungeon ? appState.activeRun.skillRanks || null : null,
     });
   } else if (tab === 'play') {
     bodyHtml = `
@@ -2769,6 +2818,7 @@ function renderPopupMenu() {
           appState.skillPopoverOpen = false;
         } else {
           appState.selectedSkillId = skillId;
+          appState.inspectedSkillRank = getSkillActiveRank(appState.profile, skillId) || 1;
           appState.skillPopoverOpen = true;
         }
         playSfx('card', appState.profile.soundEnabled);
@@ -2778,6 +2828,50 @@ function renderPopupMenu() {
             dom.popupMenu.querySelector('.st-orb-popover')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
           });
         }
+      },
+      onSelectSkillRank: (rankNum) => {
+        const sid = appState.selectedSkillId || 'heavy-hand';
+        const r = Math.max(1, Math.min(3, Math.floor(Number(rankNum) || 1)));
+        appState.inspectedSkillRank = r;
+        const unlockedRank = getSkillUnlockedRank(appState.profile, sid);
+        if (unlockedRank > 0 && r <= unlockedRank) {
+          if (inActiveDungeon) {
+            showToast('Vault-Bound Oath: Return to the Crossroads to switch active skill rank.');
+          } else {
+            if (!appState.profile.equippedSkillRanks || typeof appState.profile.equippedSkillRanks !== 'object') {
+              appState.profile.equippedSkillRanks = {};
+            }
+            appState.profile.equippedSkillRanks[sid] = r;
+            saveProfile(appState.profile);
+            const sk = getSkillById(sid);
+            showToast(`${sk?.name || 'Skill'} set to Rank ${getSkillRankRoman(r)}`);
+          }
+        }
+        playSfx('card', appState.profile.soundEnabled);
+        renderPopupMenu();
+      },
+      onUpgradeSkillRank: (skillId) => {
+        const check = canUpgradeSkillRank(skillId, appState.profile);
+        if (!check.ok) {
+          showToast(check.reason);
+          return;
+        }
+        const sk = getSkillById(skillId);
+        if (!appState.profile.skillRanks || typeof appState.profile.skillRanks !== 'object') {
+          appState.profile.skillRanks = {};
+        }
+        if (!appState.profile.equippedSkillRanks || typeof appState.profile.equippedSkillRanks !== 'object') {
+          appState.profile.equippedSkillRanks = {};
+        }
+        appState.profile.skillRanks[skillId] = check.nextRank;
+        appState.profile.equippedSkillRanks[skillId] = check.nextRank;
+        appState.inspectedSkillRank = check.nextRank;
+        saveProfile(appState.profile);
+        updateDockPortraitButton();
+        renderCurrentView();
+        playSfx('unlock', appState.profile.soundEnabled);
+        showToast(`${sk?.name || 'Skill'} upgraded to Rank ${getSkillRankRoman(check.nextRank)}!`);
+        renderPopupMenu();
       },
       onSwitchBranch: (skillId) => {
         appState.selectedSkillId = skillId;
@@ -3338,6 +3432,18 @@ function openCustomizeModal() {
         startBackgroundMusic(track);
         showToast('Background Music On');
         render();
+      },
+      onSelectMapMusic: (trackId) => {
+        appState.profile.mapMusicTrack = trackId || 'default';
+        saveProfile(appState.profile);
+        if (appState.view === 'map' && appState.profile.musicEnabled) {
+          const nextTrack = getMapMusicTrack();
+          setMusicBiome(nextTrack);
+          startBackgroundMusic(nextTrack);
+        }
+        const label = trackId === 'default' ? 'Default (Whispering Crypt)' : getSoundtrackById(trackId).name;
+        showToast(`World Map Theme: ${label}`);
+        render(true);
       },
       onSelectCosmetic: (kind, id) => {
         if (kind === 'music') {
@@ -4609,11 +4715,27 @@ function openBoonVaultModal(onBackToVesper = null) {
         appState.profile.gold = gold - RESPEC_COST;
         appState.profile.unlockedSkills = [];
         appState.profile.equippedSkills = [];
+        appState.profile.skillRanks = {};
+        appState.profile.equippedSkillRanks = {};
         saveProfile(appState.profile);
         updateDockPortraitButton();
         playSfx('unlock', appState.profile.soundEnabled);
         const refunded = getUnspentSkillPoints(appState.profile);
         showToast(`Ledger wiped clean — ${refunded} Skill Point${refunded === 1 ? '' : 's'} refunded!`);
+        render();
+      },
+      onBuyWeapon: (weaponId) => {
+        const w = VESPER_MASTERWORK_WEAPONS.find((x) => x.id === weaponId);
+        if (!w) return;
+        const gold = Math.max(0, Number(appState.profile.gold || 0));
+        if (gold < w.cost) return;
+        if (!Array.isArray(appState.profile.unlockedWeapons)) appState.profile.unlockedWeapons = [];
+        if (appState.profile.unlockedWeapons.includes(w.id)) return;
+        appState.profile.gold = gold - w.cost;
+        appState.profile.unlockedWeapons.push(w.id);
+        saveProfile(appState.profile);
+        playSfx('unlock', appState.profile.soundEnabled);
+        showToast(`Masterwork Unlocked: ${w.name}!`);
         render();
       },
       onBuyProvision: (provId) => {
@@ -5032,8 +5154,11 @@ function renderTabletSidebars(run) {
     .map((id) => {
       const sk = getSkillById(id);
       if (!sk) return '';
-      const pro = multi && sk.multiPro ? sk.multiPro : sk.pro;
-      return `<div class="tp-buff-row"><strong>${esc(sk.name)}</strong><small>${esc(pro)}</small></div>`;
+      const rk = Math.max(1, Math.min(3, Number(run.skillRanks?.[id] || 1)));
+      const spec = getSkillRankSpec(id, rk) || sk;
+      const pro = multi && spec.multiPro ? spec.multiPro : spec.pro;
+      const rkTag = rk >= 2 ? ` ${getSkillRankRoman(rk)}` : '';
+      return `<div class="tp-buff-row"><strong>${esc(sk.name)}${rkTag}</strong><small>${esc(pro)}</small></div>`;
     })
     .join('');
   const boonChips = activeBoons

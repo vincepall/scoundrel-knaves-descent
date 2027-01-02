@@ -4,6 +4,7 @@ import {
   classifyWeaponStyle,
   normalizeEnabledWeaponStyles,
 } from '../data/weaponStyles.js';
+import { MASTERWORK_WEAPON_ID_SET } from '../data/boons.js';
 
 export function getSuitSvg(suit, className = 'suit-svg') {
   switch (suit) {
@@ -366,18 +367,22 @@ function getAllWeaponCatalog() {
 
 const ALL_WEAPONS_CATALOG = getAllWeaponCatalog();
 
-export function pickStyledWeaponForRank(rankValue = 5, enabledStyles = null, variantIdx = 0) {
+export function pickStyledWeaponForRank(rankValue = 5, enabledStyles = null, variantIdx = 0, unlockedWeapons = null) {
   const allowed = new Set(normalizeEnabledWeaponStyles(enabledStyles));
-  const matching = ALL_WEAPONS_CATALOG.filter((w) => allowed.has(w.style));
-  const pool = matching.length > 0 ? matching : ALL_WEAPONS_CATALOG;
-  const tierMatched = pool.filter((w) => {
+  const unlockedSet = Array.isArray(unlockedWeapons) ? new Set(unlockedWeapons) : null;
+  const matching = ALL_WEAPONS_CATALOG.filter(
+    (w) => allowed.has(w.style) && (!unlockedSet || !MASTERWORK_WEAPON_ID_SET.has(w.file) || unlockedSet.has(w.file))
+  );
+  const pool = matching.length > 0 ? matching : ALL_WEAPONS_CATALOG.filter((w) => allowed.has(w.style));
+  const safePool = pool.length > 0 ? pool : ALL_WEAPONS_CATALOG;
+  const tierMatched = safePool.filter((w) => {
     if (typeof w.minRank === 'number' && typeof w.maxRank === 'number') {
       return rankValue >= w.minRank && rankValue <= w.maxRank;
     }
     if (rankValue <= 5) return w.tierHint !== 'high';
     return w.tierHint !== 'low';
   });
-  const finalPool = tierMatched.length > 0 ? tierMatched : pool;
+  const finalPool = tierMatched.length > 0 ? tierMatched : safePool;
   const idx = Math.abs(Math.floor(Number(variantIdx) || 0)) % finalPool.length;
   return finalPool[idx];
 }

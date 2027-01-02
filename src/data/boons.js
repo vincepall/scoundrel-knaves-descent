@@ -136,6 +136,26 @@ export const RUN_PROVISIONS = [
 
 export const PATRON_TITHE_COST = 150;
 
+// 14 Masterwork Weapons (2 per style) purchasable in Vesper's Shop (hybrid unlockable armory)
+export const VESPER_MASTERWORK_WEAPONS = [
+  { id: 'weapon-9-0.webp', name: 'Hellforged Blade', style: '1h-melee', cost: 140, rankLabel: 'ATK 9' },
+  { id: 'weapon-10-1.webp', name: 'Dragonbone Blade', style: '1h-melee', cost: 180, rankLabel: 'ATK 10' },
+  { id: 'weapon-9-1.webp', name: 'Moonlight Glaive', style: '2h-melee', cost: 140, rankLabel: 'ATK 9' },
+  { id: 'weapon-10-0.webp', name: 'Sunforged Halberd', style: '2h-melee', cost: 180, rankLabel: 'ATK 10' },
+  { id: 'wpn-dagger-2.webp', name: 'Obsidian Kris', style: 'daggers', cost: 130, rankLabel: 'ATK 6–9' },
+  { id: 'wpn-dagger-3.webp', name: 'Sovereign Misericorde', style: 'daggers', cost: 170, rankLabel: 'ATK 7–10' },
+  { id: 'wpn-bow-10.webp', name: 'Tempest Greatbow', style: 'bows', cost: 140, rankLabel: 'ATK 6–9' },
+  { id: 'wpn-bow-11.webp', name: 'Cinderphoenix Warbow', style: 'bows', cost: 180, rankLabel: 'ATK 8–10' },
+  { id: 'wpn-xbow-10.webp', name: 'Sunburst Heavy Arbalest', style: 'crossbows', cost: 140, rankLabel: 'ATK 7–10' },
+  { id: 'wpn-xbow-11.webp', name: 'Phantom Silver-Bolt', style: 'crossbows', cost: 180, rankLabel: 'ATK 8–10' },
+  { id: 'wpn-magic-10.webp', name: 'Astral Orrery Staff', style: 'magic', cost: 140, rankLabel: 'ATK 7–10' },
+  { id: 'wpn-magic-11.webp', name: 'Sovereign Velvet Grimoire', style: 'magic', cost: 180, rankLabel: 'ATK 8–10' },
+  { id: 'wpn-artificer-10.webp', name: 'Clockwork Harpoon Gun', style: 'artificer', cost: 140, rankLabel: 'ATK 7–10' },
+  { id: 'wpn-artificer-11.webp', name: 'Eclipse Tesla Coil-Staff', style: 'artificer', cost: 180, rankLabel: 'ATK 8–10' },
+];
+
+export const MASTERWORK_WEAPON_ID_SET = new Set(VESPER_MASTERWORK_WEAPONS.map((w) => w.id));
+
 export function getPatronRank(titheCount = 0) {
   const n = Math.max(0, Number(titheCount || 0));
   if (n >= 20) return { title: 'Sovereign Arch-Patron', level: n };
@@ -198,9 +218,21 @@ export function calculateGoldReward(runState) {
       : [];
   let mult = 1;
   const multi = isMulticlassSkills(skills);
-  if (skills.includes('cutpurse')) mult += multi ? 0.2 : 0.35;
-  if (skills.includes('high-roller') && runState.status === 'won') mult += multi ? 0.25 : 0.5;
-  if (skills.includes('warlord-bulwark')) mult -= 0.25;
+  const rk = (id) => (skills.includes(id) ? Math.max(1, Math.min(3, Number(runState.skillRanks?.[id] || 1))) : 0);
+  const cpR = rk('cutpurse');
+  if (cpR === 1) mult += multi ? 0.2 : 0.35;
+  else if (cpR === 2) mult += multi ? 0.3 : 0.55;
+  else if (cpR === 3) mult += multi ? 0.45 : 0.8;
+  const hrR = rk('high-roller');
+  if (hrR > 0 && runState.status === 'won') {
+    if (hrR === 1) mult += multi ? 0.25 : 0.5;
+    else if (hrR === 2) mult += multi ? 0.4 : 0.75;
+    else if (hrR === 3) mult += multi ? 0.55 : 1.0;
+  }
+  const wbR = rk('warlord-bulwark');
+  if (wbR === 1) mult -= 0.25;
+  else if (wbR === 2) mult -= 0.35;
+  else if (wbR === 3) mult -= 0.5;
   const diffMult = getDifficultyRewardBonus(runState).mult;
   const sealBonusPct =
     !runState.puristMode && !runState.isDailyDeal && runState.sovereignSeal > 0

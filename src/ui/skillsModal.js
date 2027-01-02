@@ -6,8 +6,15 @@ import {
   getLevelProgress,
   getUnspentSkillPoints,
   canUnlockSkill,
+  canUpgradeSkillRank,
   getSkillById,
   getSkillFocusInfo,
+  getSkillUnlockedRank,
+  getSkillActiveRank,
+  getSkillRankSpec,
+  getSkillRankRoman,
+  isRank2Unlocked,
+  isRank3Unlocked,
 } from '../data/skills.js';
 import { iconSvg } from './icons.js';
 import { esc } from './domUtils.js';
@@ -15,9 +22,11 @@ import { esc } from './domUtils.js';
 export function buildKnaveSkillTreeHtml({
   profile,
   selectedSkillId = 'heavy-hand',
+  inspectedRank = null,
   skillPopoverOpen = false,
   inActiveDungeon = false,
   activeRunSkills = null,
+  activeRunSkillRanks = null,
 }) {
   const prog = getLevelProgress(profile?.xp || 0);
   const unspentSp = getUnspentSkillPoints(profile);
@@ -72,14 +81,19 @@ export function buildKnaveSkillTreeHtml({
                const sk = sid ? getSkillById(sid) : null;
                if (!sk) return `<span class="skill-slot-chip is-empty">Empty Slot</span>`;
                const chipBranch = SKILL_BRANCHES.find((b) => b.id === sk.branch) || SKILL_BRANCHES[0];
+               const rk =
+                 inActiveDungeon && activeRunSkillRanks
+                   ? Math.max(1, Math.min(3, Number(activeRunSkillRanks[sk.id] || 1)))
+                   : getSkillActiveRank(profile, sk.id);
+               const rkTag = rk >= 2 ? ` ${getSkillRankRoman(rk)}` : '';
                return inActiveDungeon
                  ? `<span class="skill-slot-chip is-filled is-locked is-branch-tinted" style="--chip-accent:${chipBranch.accent};" title="Locked until this descent ends">
                       ${iconSvg(sk.icon || 'sparkle', 'inline-ico')}
-                      <span>${esc(sk.name)}</span>
+                      <span>${esc(sk.name)}${rkTag}</span>
                     </span>`
                  : `<button type="button" class="skill-slot-chip is-filled is-branch-tinted" style="--chip-accent:${chipBranch.accent};" data-unequip-skill="${esc(sk.id)}" title="Tap to unequip (${esc(chipBranch.name)})">
                       ${iconSvg(sk.icon || 'sparkle', 'inline-ico')}
-                      <span>${esc(sk.name)}</span>
+                      <span>${esc(sk.name)}${rkTag}</span>
                       <em aria-hidden="true">×</em>
                     </button>`;
              }).join('')}
@@ -87,13 +101,52 @@ export function buildKnaveSkillTreeHtml({
            ${focusPillHtml}
          </div>`;
 
-  // Build anchored compact popover for the tapped orb (never covers other orbs!)
+  // Build anchored compact popover for the tapped orb (with 3-Rank selector & upgrade button!)
   const buildOrbPopover = (sk) => {
     if (!skillPopoverOpen || !sk || sk.id !== selectedSkill.id) return '';
     const isUnlocked = unlockedSet.has(sk.id);
     const isEquipped = equippedSet.has(sk.id);
+    const unlockedRank = getSkillUnlockedRank(profile, sk.id);
+    const activeRank = isUnlocked ? getSkillActiveRank(profile, sk.id) : 1;
+    const viewRank = Math.max(1, Math.min(3, Number(inspectedRank) || activeRank || 1));
+    const rankSpec = getSkillRankSpec(sk.id, viewRank) || sk;
     const check = canUnlockSkill(sk.id, profile);
+    const upgCheck = isUnlocked ? canUpgradeSkillRank(sk.id, profile) : null;
     const ptrPos = sk.slot === 'left' ? 'is-left' : sk.slot === 'right' ? 'is-right' : 'is-center';
+
+    const rankTabsHtml = `
+      <div class="st-rank-seg" role="tablist" aria-label="Skill Rank">
+        ${[1, 2, 3]
+          .map((r) => {
+            const owned = isUnlocked && r <= unlockedRank;
+            const isActiveChoice = isUnlocked && r === activeRank;
+            const isViewing = r === viewRank;
+            const gated = (r === 2 && !isRank2Unlocked(profile)) || (r === 3 && !isRank3Unlocked(profile));
+            return `<button
+              type="button"
+              class="st-rank-btn ${isViewing ? 'is-viewing' : ''} ${isActiveChoice ? 'is-active-rank' : ''} ${owned ? 'is-owned' : 'is-locked'}"
+              data-select-skill-rank="${r}"
+              title="${owned ? `Use Rank ${getSkillRankRoman(r)}` : gated ? `Clear Ch. ${r} to unlock` : `Rank ${getSkillRankRoman(r)}`}"
+            >${owned ? '★' : '☆'} ${getSkillRankRoman(r)}</button>`;
+          })
+          .join('')}
+      </div>
+    `;
+
+    let upgradeRowHtml = '';
+    if (isUnlocked && unlockedRank < 3) {
+      const nextR = unlockedRank + 1;
+      const nextRoman = getSkillRankRoman(nextR);
+      if (upgCheck?.ok) {
+        upgradeRowHtml = `<button type="button" class="metal-btn st-rank-upg-btn" data-upgrade-skill-rank="${esc(sk.id)}">
+          ★ Upgrade to Rank ${nextRoman} · ${upgCheck.cost} SP
+        </button>`;
+      } else {
+        upgradeRowHtml = `<div class="st-rank-gate-note">${esc(upgCheck?.reason || `Rank ${nextRoman} locked`)}</div>`;
+      }
+    } else if (isUnlocked && unlockedRank === 3) {
+      upgradeRowHtml = `<div class="st-rank-gate-note is-max">★★★ Mastered (Dial any Rank I–III above)</div>`;
+    }
 
     let actionBtnHtml = '';
     if (isUnlocked) {
@@ -119,20 +172,22 @@ export function buildKnaveSkillTreeHtml({
         <div class="st-popover-head">
           <div class="st-popover-title-wrap">
             <span class="skill-tier-pill">${esc(activeBranch.name)} · T${sk.tier}</span>
-            <strong class="st-popover-name">${esc(sk.name)}</strong>
+            <strong class="st-popover-name">${esc(sk.name)} ${getSkillRankRoman(viewRank)}</strong>
           </div>
           <button type="button" class="st-popover-close" data-close-popover aria-label="Close skill info">×</button>
         </div>
+        ${rankTabsHtml}
         <div class="skill-tradeoff-lines">
           ${
-            focusInfo.isMulticlass && sk.multiPro
-              ? `<div class="skill-pro is-split"><span>+</span> ${esc(sk.multiPro)} <em>(Split Focus)</em></div>
-                 <div class="skill-multi-note">Pure Path: ${esc(sk.pro)}</div>`
-              : `<div class="skill-pro"><span>+</span> ${esc(sk.pro)}</div>
-                 ${sk.multiPro ? `<div class="skill-multi-note">Multiclass: ${esc(sk.multiPro)}</div>` : ''}`
+            focusInfo.isMulticlass && rankSpec.multiPro
+              ? `<div class="skill-pro is-split"><span>+</span> ${esc(rankSpec.multiPro)} <em>(Split Focus)</em></div>
+                 <div class="skill-multi-note">Pure Path: ${esc(rankSpec.pro)}</div>`
+              : `<div class="skill-pro"><span>+</span> ${esc(rankSpec.pro)}</div>
+                 ${rankSpec.multiPro ? `<div class="skill-multi-note">Multiclass: ${esc(rankSpec.multiPro)}</div>` : ''}`
           }
-          <div class="skill-con"><span>−</span> ${esc(sk.con)}</div>
+          <div class="skill-con"><span>−</span> ${esc(rankSpec.con)}</div>
         </div>
+        ${upgradeRowHtml}
         <div class="st-popover-foot">
           ${actionBtnHtml}
         </div>
@@ -200,6 +255,20 @@ export function buildKnaveSkillTreeHtml({
               : ''
           }
         </span>
+        ${
+          isUnlocked
+            ? (() => {
+                const uRk = getSkillUnlockedRank(profile, sk.id);
+                const aRk = getSkillActiveRank(profile, sk.id);
+                return `<span class="st-rank-pips" aria-label="Rank ${aRk} of ${uRk} unlocked">${[1, 2, 3]
+                  .map(
+                    (r) =>
+                      `<span class="st-rank-pip ${r <= aRk ? 'is-active' : r <= uRk ? 'is-owned' : 'is-locked'}">★</span>`
+                  )
+                  .join('')}</span>`;
+              })()
+            : ''
+        }
         <span class="st-node-lbl">${esc(sk.name)}</span>
       </button>
     `;
@@ -399,44 +468,65 @@ export function buildKnaveSkillTreeHtml({
   const buildLoadoutEffectsHtml = () => {
     if (!activeEquippedIds.length) return '';
     const has = (id) => activeEquippedIds.includes(id);
+    const rk = (id) => (has(id) ? getSkillActiveRank(profile, id) : 0);
     const multi = focusInfo.isMulticlass;
 
-    // Exact stacked numeric totals matching src/game/engine.js & boons.js
+    // Exact stacked numeric totals matching src/game/engine.js & boons.js across Ranks I/II/III
     const rawHpPen =
-      (has('double-draught') ? -2 : 0) +
-      (has('bitter-tonic') ? -2 : 0) +
-      (has('crimson-alchemist') ? -3 : 0) +
-      (has('runesmith-reforge') ? -2 : 0) +
-      (has('cutpurse') ? -2 : 0);
+      (rk('iron-knuckles') === 2 ? -1 : rk('iron-knuckles') === 3 ? -2 : 0) +
+      (rk('double-draught') === 1 || rk('double-draught') === 2 ? -2 : rk('double-draught') === 3 ? -3 : 0) +
+      (rk('bitter-tonic') === 1 ? -2 : rk('bitter-tonic') >= 2 ? -3 : 0) +
+      (rk('crimson-alchemist') === 1 || rk('crimson-alchemist') === 2 ? -3 : rk('crimson-alchemist') === 3 ? -4 : 0) +
+      (rk('runesmith-reforge') === 1 ? -2 : rk('runesmith-reforge') >= 2 ? -3 : 0) +
+      (rk('bloodforged-edge') === 2 ? -1 : 0) +
+      (rk('soothing-salve') === 3 ? -1 : 0) +
+      (rk('overflow-elixir') >= 2 ? -1 : 0) +
+      (rk('cutpurse') === 1 ? -2 : rk('cutpurse') >= 2 ? -3 : 0) +
+      (rk('shadow-gambit') === 3 ? -1 : 0);
     const cappedHpPen = Math.max(-3, rawHpPen);
+    const wbR = rk('warlord-bulwark');
+    const pvR = rk('panacea-vessel');
     const hpGain =
-      (has('warlord-bulwark') ? (multi ? 2 : 3) : 0) +
-      (has('panacea-vessel') ? (multi ? 2 : 4) : 0);
+      (wbR === 3 ? (multi ? 3 : 6) : wbR === 2 ? (multi ? 2 : 4) : wbR === 1 ? (multi ? 2 : 3) : 0) +
+      (pvR === 3 ? (multi ? 3 : 6) : pvR === 2 ? (multi ? 3 : 5) : pvR === 1 ? (multi ? 2 : 4) : 0);
     const netMaxHp = cappedHpPen + hpGain;
 
+    const bfR = rk('bloodforged-edge');
+    const tsR = rk('tempered-steel');
     const netWpnPower =
-      (has('bloodforged-edge') ? (multi ? 1 : 2) : 0) +
-      (has('tempered-steel') && !multi ? 1 : 0) +
+      (bfR === 3 ? (multi ? 2 : 3) : bfR >= 1 ? (multi ? 1 : 2) : 0) +
+      (tsR === 3 ? (multi ? 1 : 2) : tsR === 2 ? 1 : tsR === 1 && !multi ? 1 : 0) +
       (has('soothing-salve') ? -1 : 0);
 
+    const btR = rk('bitter-tonic');
+    const abR = rk('ambush-blade');
     const netPotionHeal =
-      (has('bitter-tonic') ? (multi ? 2 : 3) : 0) +
-      (has('bloodforged-edge') ? -2 : 0) +
-      (has('ambush-blade') ? -1 : 0);
+      (btR === 3 ? (multi ? 3 : 5) : btR === 2 ? (multi ? 3 : 4) : btR === 1 ? (multi ? 2 : 3) : 0) +
+      (bfR === 3 ? -3 : bfR >= 1 ? -2 : 0) +
+      (abR >= 2 ? -2 : abR === 1 ? -1 : 0) +
+      (rk('runesmith-reforge') === 3 ? -1 : 0) +
+      (rk('crimson-alchemist') >= 2 ? -1 : 0);
 
     const netBareDmg =
       (has('iron-knuckles') ? (multi ? -2 : -3) : 0) +
-      (has('tempered-steel') ? 2 : 0);
+      (tsR === 3 ? 4 : tsR === 2 ? 3 : tsR === 1 ? 2 : 0) +
+      (rk('heavy-hand') >= 2 ? 1 : 0);
 
+    const sgR = rk('shadow-gambit');
     const netFleeCost =
-      (has('panacea-vessel') ? 2 : 0) +
-      (has('shadow-gambit') ? 1 : 0);
+      (pvR >= 2 ? 3 : pvR === 1 ? 2 : 0) +
+      (sgR === 3 ? 2 : sgR >= 1 ? 1 : 0) +
+      (wbR >= 2 ? 1 : 0);
 
+    const cpR = rk('cutpurse');
+    const hrR = rk('high-roller');
     const netGoldPct =
-      (has('cutpurse') ? (multi ? 20 : 35) : 0) +
-      (has('warlord-bulwark') ? -25 : 0);
-    const winGoldPct = has('high-roller') ? (multi ? 25 : 50) : 0;
-    const netXpPct = has('cutpurse') ? (multi ? 15 : 25) : 0;
+      (cpR === 3 ? (multi ? 45 : 80) : cpR === 2 ? (multi ? 30 : 55) : cpR === 1 ? (multi ? 20 : 35) : 0) +
+      (wbR === 3 ? -50 : wbR === 2 ? -35 : wbR === 1 ? -25 : 0);
+    const winGoldPct =
+      hrR === 3 ? (multi ? 55 : 100) : hrR === 2 ? (multi ? 40 : 75) : hrR === 1 ? (multi ? 25 : 50) : 0;
+    const netXpPct =
+      cpR === 3 ? (multi ? 35 : 60) : cpR === 2 ? (multi ? 25 : 40) : cpR === 1 ? (multi ? 15 : 25) : 0;
 
     const totals = [];
     const fmt = (n) => (n > 0 ? `+${n}` : String(n));
@@ -494,12 +584,14 @@ export function buildKnaveSkillTreeHtml({
       .map((id) => {
         const sk = getSkillById(id);
         if (!sk) return '';
-        const proText = multi && sk.multiPro ? sk.multiPro : sk.pro;
+        const aRk = getSkillActiveRank(profile, id);
+        const spec = getSkillRankSpec(id, aRk) || sk;
+        const proText = multi && spec.multiPro ? spec.multiPro : spec.pro;
         return `
           <div class="st-fx-skill-item">
-            <div class="st-fx-skill-name">${esc(sk.name)}</div>
+            <div class="st-fx-skill-name">${esc(sk.name)} <span class="st-fx-rank-tag">${getSkillRankRoman(aRk)}</span></div>
             <div class="st-fx-line is-pro"><span>+</span> ${esc(proText)}</div>
-            <div class="st-fx-line is-con"><span>−</span> ${esc(sk.con)}</div>
+            <div class="st-fx-line is-con"><span>−</span> ${esc(spec.con)}</div>
           </div>
         `;
       })
@@ -576,6 +668,8 @@ export function buildKnaveSkillTreeHtml({
 
 export function wireKnaveSkillTreeEvents(rootEl, {
   onSelectSkill,
+  onSelectSkillRank,
+  onUpgradeSkillRank,
   onSwitchBranch,
   onClosePopover,
   onUnlockSkill,
@@ -615,6 +709,12 @@ export function wireKnaveSkillTreeEvents(rootEl, {
   });
   rootEl.querySelectorAll('[data-unlock-skill]').forEach((btn) => {
     btn.addEventListener('click', () => onUnlockSkill && onUnlockSkill(btn.dataset.unlockSkill));
+  });
+  rootEl.querySelectorAll('[data-select-skill-rank]').forEach((btn) => {
+    btn.addEventListener('click', () => onSelectSkillRank && onSelectSkillRank(Number(btn.dataset.selectSkillRank || 1)));
+  });
+  rootEl.querySelectorAll('[data-upgrade-skill-rank]').forEach((btn) => {
+    btn.addEventListener('click', () => onUpgradeSkillRank && onUpgradeSkillRank(btn.dataset.upgradeSkillRank));
   });
   rootEl.querySelectorAll('[data-toggle-skill], [data-unequip-skill]').forEach((btn) => {
     const id = btn.dataset.toggleSkill || btn.dataset.unequipSkill;

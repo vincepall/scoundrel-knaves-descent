@@ -176,6 +176,7 @@ function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeated
     .map((d) => {
       const unlocked = isUnlocked(d.unlock, profile);
       const cleared = clearedSet.has(d.id);
+      const isGilded = Array.isArray(profile?.gildedDungeonIds) && profile.gildedDungeonIds.includes(d.id);
       const isSel = d.id === selected.id;
       const isCenter =
         d.id === 'whispering-crypt' ||
@@ -204,12 +205,15 @@ function buildChapterLayer(chapterNum, { profile, selected, clearedSet, defeated
       }
 
       const labelTop = d.id === 'hollowed-causeway';
+      const gildedBadgeHtml = isGilded
+        ? `<span class="map-gilded-crest" title="Gilded · Shrineless Clear">★</span>`
+        : '';
       const nodeArt = MAP_NODE_ART[d.id] || '';
       const nodeVisual = nodeArt
         ? `<img class="map-node-art-img" src="${nodeArt}" alt="" loading="lazy" />${
             !unlocked ? `<span class="map-node-lock-veil">${iconSvg('lock', 'map-node-svg')}</span>` : ''
-          }`
-        : iconSvg(iconName, 'map-node-svg');
+          }${gildedBadgeHtml}`
+        : `${iconSvg(iconName, 'map-node-svg')}${gildedBadgeHtml}`;
       return `
         <button
           type="button"

@@ -13,7 +13,7 @@ import {
   getSoundtrackUnlockText,
 } from '../data/catalog.js';
 import { getCardsRemainingCount, getWeaponMaxTarget } from '../game/engine.js';
-import { getSkillById } from '../data/skills.js';
+import { getSkillById, getSkillRankRoman } from '../data/skills.js';
 import { WEAPON_STYLES } from '../data/weaponStyles.js';
 import {
   SOVEREIGN_SEALS,
@@ -58,6 +58,7 @@ import {
   VAULT_UPGRADES,
   RUN_PROVISIONS,
   PATRON_TITHE_COST,
+  VESPER_MASTERWORK_WEAPONS,
   MAX_ACTIVE_BOONS,
   MAX_PROVISION_STACK,
   getBoonById,
@@ -98,6 +99,7 @@ export function renderCustomizeModal({
   musicOverride = null,
   onSwitchTab,
   onSelectCosmetic,
+  onSelectMapMusic,
   onInspectLocked,
   onEnableMusic,
 }) {
@@ -174,11 +176,41 @@ export function renderCustomizeModal({
         `
         : '';
 
+    const ch3Cleared = Array.isArray(profile?.bossesDefeated) && profile.bossesDefeated.includes('grand-croupier');
+    const curMapTrack = profile?.mapMusicTrack || 'default';
+    const unlockedTracks = SOUNDTRACKS.filter((t) => isSoundtrackUnlocked(t.id, profile));
+    const mapMusicPickerHtml = ch3Cleared
+      ? `
+        <div class="rule-block map-music-picker-box">
+          <h3>${iconSvg('crown', 'inline-ico')} World Map Theme (Victory Reward)</h3>
+          <p style="margin:0 0 6px; font-size:11.5px;">Choose any unlocked soundtrack to play on the World Map crossroads:</p>
+          <select class="vesper-title-select" data-map-music-select aria-label="World Map Music Theme">
+            <option value="default" ${curMapTrack === 'default' ? 'selected' : ''}>Default (Whispering Crypt)</option>
+            ${unlockedTracks
+              .map(
+                (t) => `<option value="${esc(t.id)}" ${curMapTrack === t.id ? 'selected' : ''}>${esc(t.name)}</option>`
+              )
+              .join('')}
+          </select>
+        </div>
+      `
+      : `
+        <div class="rule-block" style="opacity:0.78;">
+          <h3>${iconSvg('lock', 'inline-ico')} World Map Theme</h3>
+          <p style="margin:0; font-size:11.5px;">Defeat the Grand Croupier in Chapter III to set any dungeon soundtrack as your World Map theme.</p>
+        </div>
+      `;
+
     bodyEl.innerHTML = `
       <div class="seg-tabs">${tabsHtml}</div>
       ${mutedBannerHtml}
+      ${mapMusicPickerHtml}
       <div class="cosmetic-grid">${cardsHtml}</div>
     `;
+
+    bodyEl.querySelector('[data-map-music-select]')?.addEventListener('change', (e) => {
+      if (onSelectMapMusic) onSelectMapMusic(e.currentTarget.value || 'default');
+    });
 
     bodyEl.querySelectorAll('[data-tab]').forEach((btn) => {
       btn.addEventListener('click', () => onSwitchTab(btn.dataset.tab));
@@ -918,6 +950,7 @@ export function renderResultModal({
   weeklyResult = null,
   bankedMastery = null,
   sealTrialInfo = null,
+  newlyGildedDungeon = false,
   defeatProgressLines = [],
   endlessBoard = null,
   endlessEntryId = null,
@@ -1127,6 +1160,14 @@ export function renderResultModal({
       `
       : '';
 
+  const gildedDungeonBannerHtml =
+    won && newlyGildedDungeon
+      ? `<div class="defeat-progress-box" style="border-color:rgba(244,206,114,0.75); background:linear-gradient(135deg, rgba(124,84,22,0.42), rgba(20,14,28,0.94));">
+           <div class="defeat-progress-head" style="color:#ffe8a6;">★ Dungeon Gilded · Shrineless Victory!</div>
+           <div class="defeat-progress-line">Conquered ${esc(runState.dungeonName)} without touching a single Sanctuary Shrine!</div>
+         </div>`
+      : '';
+
   const sealTrialHtml =
     sealTrialInfo && sealTrialInfo.sealObj
       ? (() => {
@@ -1178,6 +1219,7 @@ export function renderResultModal({
       </div>
 
       ${statsGridHtml}
+      ${gildedDungeonBannerHtml}
       ${sealTrialHtml}
       ${bountiesHtml}
       ${contractsHtml}
@@ -1250,6 +1292,7 @@ export function renderResultModal({
       </div>
       ${storyEpilogueHtml}
       ${statsGridHtml}
+      ${gildedDungeonBannerHtml}
       ${sealTrialHtml}
       ${masteryBankHtml}
       ${bountiesHtml}
@@ -1424,7 +1467,12 @@ export function renderDungeonJournalModal({
     buildParts.push('Purist Mode');
   } else {
     const skillNames = (Array.isArray(runState?.activeSkills) ? runState.activeSkills : [])
-      .map((id) => getSkillById(id)?.name)
+      .map((id) => {
+        const sk = getSkillById(id);
+        if (!sk) return null;
+        const rk = Number(runState?.skillRanks?.[id] || 1);
+        return rk >= 2 ? `${sk.name} ${getSkillRankRoman(rk)}` : sk.name;
+      })
       .filter(Boolean);
     if (skillNames.length > 0) buildParts.push(`Skills: ${skillNames.join(' · ')}`);
     const relicNames = [];
@@ -2247,6 +2295,7 @@ export function renderBoonVaultModal({
   onBuyBoon,
   onBuyUpgrade,
   onBuyProvision,
+  onBuyWeapon,
   onBuyTithe,
   onRespecSkills,
   onBack,
@@ -2257,6 +2306,7 @@ export function renderBoonVaultModal({
   const knaveLevel = getLevelProgress(profile?.xp || 0).level;
   const unlockedSet = new Set(Array.isArray(profile?.unlockedBoons) ? profile.unlockedBoons : []);
   const upgradeSet = new Set(Array.isArray(profile?.vaultUpgrades) ? profile.vaultUpgrades : []);
+  const weaponSet = new Set(Array.isArray(profile?.unlockedWeapons) ? profile.unlockedWeapons : []);
   const bag =
     profile?.provisionBag && typeof profile.provisionBag === 'object' ? profile.provisionBag : {};
   const patron = getPatronRank(profile?.patronTithes || 0);
@@ -2350,15 +2400,46 @@ export function renderBoonVaultModal({
     `;
   };
 
+  const renderWeaponCard = (w, owned) => {
+    const canAfford = gold >= w.cost;
+    const styleObj = WEAPON_STYLES.find((s) => s.id === w.style);
+    const styleName = styleObj ? styleObj.name : w.style;
+    return `
+      <div class="vault-item-card ${owned ? 'is-owned' : ''}">
+        <span class="shrine-boon-ico has-art"><img class="shop-item-thumb" src="./assets/art/${esc(w.id)}" alt="" loading="lazy" /></span>
+        <div class="shrine-boon-body">
+          <strong>${esc(w.name)}</strong>
+          <small>${esc(styleName)} · ${esc(w.rankLabel)} Masterwork</small>
+        </div>
+        ${
+          owned
+            ? `<span class="cosmetic-status status-equipped">Owned</span>`
+            : `<button type="button" class="metal-btn vault-buy-btn" data-buy-weapon="${esc(w.id)}" ${canAfford ? '' : 'disabled'}>
+                 ${w.cost} G
+               </button>`
+        }
+      </div>
+    `;
+  };
+
   const availableUpgrades = VAULT_UPGRADES.filter((u) => !upgradeSet.has(u.id));
   const purchasedUpgrades = VAULT_UPGRADES.filter((u) => upgradeSet.has(u.id));
   const availableBoons = SHRINE_BOONS.filter((b) => !b.starter && !unlockedSet.has(b.id));
   const purchasedBoons = SHRINE_BOONS.filter((b) => b.starter || unlockedSet.has(b.id));
-  const purchasedTotal = purchasedUpgrades.length + purchasedBoons.length;
+  const availableWeapons = VESPER_MASTERWORK_WEAPONS.filter((w) => !weaponSet.has(w.id));
+  const purchasedWeapons = VESPER_MASTERWORK_WEAPONS.filter((w) => weaponSet.has(w.id));
+  const purchasedTotal = purchasedUpgrades.length + purchasedBoons.length + purchasedWeapons.length;
 
   const shopPaneHtml = `
     <div class="vault-section-title">Traveler’s Satchel Provisions (Hold up to ${MAX_PROVISION_STACK}× each · Pack before Descent)</div>
     <div class="shrine-boon-list">${provisionRowsHtml}</div>
+    ${
+      availableWeapons.length > 0
+        ? `<div class="vault-section-title" style="margin-top:8px;">Masterwork Armory (${availableWeapons.length} left)</div>
+           <p class="vault-intro-note">Purchase rare high-tier Masterwork weapons to add them into your dungeon decks.</p>
+           <div class="shrine-boon-list">${availableWeapons.map((w) => renderWeaponCard(w, false)).join('')}</div>`
+        : ''
+    }
     ${
       availableUpgrades.length > 0
         ? `<div class="vault-section-title" style="margin-top:8px;">Sanctuary Shrine Upgrades</div>
@@ -2377,7 +2458,7 @@ export function renderBoonVaultModal({
       ${renderShopThumb('vault-reroll', 'sparkle')}
       <div class="shrine-boon-body">
         <strong>Scroll of Unbinding</strong>
-        <small>Reset all unlocked &amp; equipped skills and refund 100% of your Skill Points to rebuild your tree.</small>
+        <small>Reset all unlocked skills &amp; rank upgrades and refund 100% of your Skill Points to rebuild your tree.</small>
       </div>
       ${
         inActiveDungeon
@@ -2404,8 +2485,14 @@ export function renderBoonVaultModal({
 
   const purchasedPaneHtml = `
     ${
+      purchasedWeapons.length > 0
+        ? `<div class="vault-section-title">Owned Masterwork Weapons (${purchasedWeapons.length}/${VESPER_MASTERWORK_WEAPONS.length})</div>
+           <div class="shrine-boon-list">${purchasedWeapons.map((w) => renderWeaponCard(w, true)).join('')}</div>`
+        : ''
+    }
+    ${
       purchasedUpgrades.length > 0
-        ? `<div class="vault-section-title">Owned Shrine Upgrades (${purchasedUpgrades.length})</div>
+        ? `<div class="vault-section-title" style="margin-top:8px;">Owned Shrine Upgrades (${purchasedUpgrades.length})</div>
            <div class="shrine-boon-list">${purchasedUpgrades.map((u) => renderUpgradeCard(u, true)).join('')}</div>`
         : ''
     }
@@ -2449,6 +2536,9 @@ export function renderBoonVaultModal({
   });
   bodyEl.querySelectorAll('[data-buy-upgrade]').forEach((btn) => {
     btn.addEventListener('click', () => !btn.disabled && onBuyUpgrade && onBuyUpgrade(btn.dataset.buyUpgrade));
+  });
+  bodyEl.querySelectorAll('[data-buy-weapon]').forEach((btn) => {
+    btn.addEventListener('click', () => !btn.disabled && onBuyWeapon && onBuyWeapon(btn.dataset.buyWeapon));
   });
   bodyEl.querySelector('[data-buy-tithe]')?.addEventListener('click', (e) => {
     if (!e.currentTarget.disabled && onBuyTithe) onBuyTithe();
@@ -2734,6 +2824,33 @@ export function renderDungeonEntryModal({
     `;
   }
 
+  // Gilded Shrineless Dungeon Challenge Badge (unlocks per chapter once that chapter's final boss is defeated!)
+  let gildedBadgeHtml = '';
+  if (!dungeon.isTutorial && !dungeon.isEndless && !isPurist) {
+    const ch = dungeon.chapter || 1;
+    const bosses = Array.isArray(profile?.bossesDefeated) ? profile.bossesDefeated : [];
+    const chGildedUnlocked =
+      (ch === 1 && bosses.includes('crimson-scoundrel')) ||
+      (ch === 2 && bosses.includes('dealer-of-fates')) ||
+      (ch === 3 && bosses.includes('grand-croupier'));
+    if (chGildedUnlocked) {
+      const isGilded = Array.isArray(profile?.gildedDungeonIds) && profile.gildedDungeonIds.includes(dungeon.id);
+      gildedBadgeHtml = `
+        <div class="entry-gilded-badge ${isGilded ? 'is-gilded' : 'is-pending'}">
+          <span class="egb-crest" aria-hidden="true">★</span>
+          <div class="egb-copy">
+            <strong>${isGilded ? 'Gilded Vault · Shrineless Mastered' : 'Gilded Challenge · Shrineless'}</strong>
+            <small>${
+              isGilded
+                ? 'Conquered without touching a single Sanctuary Shrine.'
+                : 'Clear this dungeon without using any Sanctuary Shrine to gild it.'
+            }</small>
+          </div>
+        </div>
+      `;
+    }
+  }
+
   const diffReward = getDifficultyRewardBonus(dungeon, endlessDifficulty);
   const baseRuleText = profile.puristMode
     ? 'Purist Mode: Classic 44-card deck · 20 HP · Unarmed · No Skills or Shrines'
@@ -2780,6 +2897,7 @@ export function renderDungeonEntryModal({
       }
 
       ${accordions.length > 0 ? `<div class="entry-accordions-list">${accordions.join('')}</div>` : ''}
+      ${gildedBadgeHtml}
       ${sovereignSealHtml}
       ${quickActions.length > 0 ? `<div class="entry-quick-row">${quickActions.join('')}</div>` : ''}
       ${satchelHtml}
@@ -2913,12 +3031,20 @@ export function renderSovereignSealsModal({
           ? `<div class="rule-block">
                <h3>Seal ${displaySeal.roman} · ${esc(displaySeal.name)} — Trial of Three</h3>
                <p style="margin-bottom:8px;">Clear all 3 listed vaults with <strong>Seal ${displaySeal.roman}</strong> active to master this Seal:</p>
-               <div class="seal-trial-chips">
+               <div class="seal-trial-list">
                  ${displaySeal.trialDungeons
                    .map((tid) => {
                      const td = getDungeonById(tid);
                      const done = trialCleared.has(tid);
-                     return `<button type="button" class="seal-trial-chip ${done ? 'is-done' : ''}" data-decree-jump="${esc(tid)}">${done ? '✓' : '○'} ${esc(td ? td.name : tid)}</button>`;
+                     const chLbl = td ? `Ch. ${td.chapter || 1}` : '';
+                     return `<button type="button" class="seal-trial-big-btn ${done ? 'is-done' : ''}" data-decree-jump="${esc(tid)}">
+                       <span class="stb-status">${done ? '✓' : '○'}</span>
+                       <span class="stb-info">
+                         <strong>${esc(td ? td.name : tid)}</strong>
+                         <small>${esc(chLbl)}${done ? ' · Completed' : ' · Trial Vault'}</small>
+                       </span>
+                       <span class="stb-go">${done ? 'Replay →' : 'Enter →'}</span>
+                     </button>`;
                    })
                    .join('')}
                </div>

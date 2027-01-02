@@ -13371,3 +13371,275 @@ body.graphics-mode[data-bg="starry-night"]::after {
     pointer-events: none;
   }
 }
+
+/* =========================================================================
+   PASS 3: SEALS BIG BUTTONS, GILDED SHRINELESS CRESTS & 3-RANK SKILL TREE
+   ========================================================================= */
+
+/* Seals Decree: 3 Full-Width Stacked Trial Dungeon Buttons */
+.seal-trial-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.seal-trial-big-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(218, 174, 96, 0.45);
+  background: linear-gradient(180deg, rgba(30, 22, 42, 0.94), rgba(15, 11, 23, 0.96));
+  color: #fff3da;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.12s ease;
+}
+
+.seal-trial-big-btn:active {
+  transform: scale(0.985);
+}
+
+.seal-trial-big-btn.is-done {
+  border-color: rgba(110, 231, 183, 0.55);
+  background: linear-gradient(180deg, rgba(20, 44, 38, 0.92), rgba(12, 24, 22, 0.96));
+}
+
+.stb-status {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 900;
+  flex-shrink: 0;
+  background: rgba(10, 7, 15, 0.85);
+  border: 1px solid rgba(218, 174, 96, 0.45);
+  color: #eab95c;
+}
+
+.seal-trial-big-btn.is-done .stb-status {
+  border-color: rgba(110, 231, 183, 0.65);
+  color: #86efac;
+}
+
+.stb-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.stb-info strong {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  color: #fff4df;
+}
+
+.stb-info small {
+  font-size: 11px;
+  color: #b8aa93;
+}
+
+.stb-go {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  color: #f4d282;
+  flex-shrink: 0;
+}
+
+/* #23: Gilded Shrineless Dungeon Badge (World Map + Dungeon Entry) */
+.map-gilded-crest {
+  position: absolute;
+  bottom: -3px;
+  left: -3px;
+  z-index: 6;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 900;
+  color: #fff7d6;
+  background: linear-gradient(135deg, #f6d365, #a96d14);
+  border: 1.5px solid #fff0b8;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+
+.entry-gilded-badge {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(180, 184, 194, 0.3);
+  background: rgba(18, 16, 22, 0.9);
+}
+
+.entry-gilded-badge.is-pending {
+  filter: grayscale(1);
+  opacity: 0.84;
+}
+
+.entry-gilded-badge.is-gilded {
+  border-color: rgba(244, 206, 114, 0.78);
+  background: linear-gradient(135deg, rgba(132, 92, 24, 0.42), rgba(28, 20, 14, 0.95));
+}
+
+.entry-gilded-badge.is-gilded::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 244, 196, 0.24) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: gildedCrestGlint 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes gildedCrestGlint {
+  0%, 72%, 100% { transform: translateX(-120%); }
+  88% { transform: translateX(120%); }
+}
+
+.egb-crest {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #f6d365, #9a6212);
+  color: #fff8de;
+  border: 1px solid #ffefb5;
+}
+
+.egb-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.egb-copy strong {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  color: #ffe9b0;
+}
+
+.egb-copy small {
+  font-size: 10.5px;
+  color: #cfc1aa;
+  line-height: 1.3;
+}
+
+/* #35: 3-Rank Skill Tree Stars, Segmented Selector & Upgrade Button */
+.st-rank-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: -2px;
+  font-size: 10px;
+  line-height: 1;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+
+.st-rank-pip.is-active {
+  color: #ffd872;
+}
+
+.st-rank-pip.is-owned {
+  color: rgba(234, 185, 92, 0.55);
+}
+
+.st-rank-pip.is-locked {
+  color: rgba(180, 184, 196, 0.28);
+}
+
+.st-rank-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin: 6px 0 8px;
+}
+
+.st-rank-btn {
+  padding: 5px 4px;
+  border-radius: 6px;
+  border: 1px solid rgba(214, 170, 92, 0.3);
+  background: rgba(14, 10, 20, 0.88);
+  color: #a89a84;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.st-rank-btn.is-owned {
+  color: #f4d68c;
+  border-color: rgba(234, 185, 92, 0.5);
+}
+
+.st-rank-btn.is-active-rank {
+  background: linear-gradient(180deg, rgba(164, 118, 42, 0.44), rgba(66, 44, 16, 0.94));
+  border-color: #ffe28a;
+  color: #fff6dc;
+}
+
+.st-rank-btn.is-viewing:not(.is-active-rank) {
+  border-color: rgba(147, 197, 253, 0.72);
+  color: #dbeafe;
+}
+
+.st-rank-upg-btn {
+  width: 100%;
+  margin: 6px 0 2px;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  border-color: rgba(244, 206, 114, 0.72);
+  color: #fff2c2;
+  background: linear-gradient(180deg, rgba(154, 108, 34, 0.46), rgba(60, 40, 14, 0.94));
+}
+
+.st-rank-gate-note {
+  margin: 5px 0 2px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(12, 9, 18, 0.78);
+  border: 1px solid rgba(214, 170, 92, 0.22);
+  font-size: 10.5px;
+  color: #b7a88e;
+  text-align: center;
+}
+
+.st-rank-gate-note.is-max {
+  color: #fde68a;
+  border-color: rgba(244, 206, 114, 0.42);
+}
+
+.st-fx-rank-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(234, 185, 92, 0.2);
+  border: 1px solid rgba(234, 185, 92, 0.45);
+  font-size: 10px;
+  color: #fde68a;
+}
+
+.map-music-picker-box {
+  margin-bottom: 8px;
+}

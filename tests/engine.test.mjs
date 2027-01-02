@@ -1045,3 +1045,130 @@ test('Sovereign Seals I-X Trial of Three, modifiers, Weapon Style Mastery Contra
   postCh3.selectedTitle = 'title-crossbows-3';
   assert.equal(getEquippedTitle(postCh3)?.name, 'Dread Arbalest');
 });
+
+test('3-Rank Skill Tree gates, dial-your-rank, -3 Max HP cap, Rank II/III mechanics, SP respec & Masterwork weapons work', async () => {
+  const {
+    isRank2Unlocked,
+    isRank3Unlocked,
+    canUpgradeSkillRank,
+    getSkillActiveRank,
+    getSpentSkillPoints,
+    getUnspentSkillPoints,
+  } = await import('../src/data/skills.js');
+  const { VESPER_MASTERWORK_WEAPONS, MASTERWORK_WEAPON_ID_SET } = await import('../src/data/boons.js');
+  const { pickStyledWeaponForRank } = await import('../src/ui/cardArt.js');
+
+  // 1. Chapter 2 & Chapter 3 gates for Rank II & Rank III
+  const prof = {
+    xp: 50000, // High level with plenty of SP
+    bossesDefeated: [],
+    unlockedSkills: ['heavy-hand', 'tempered-steel', 'runesmith-reforge'],
+    skillRanks: { 'tempered-steel': 1 },
+    equippedSkillRanks: {},
+  };
+  assert.equal(isRank2Unlocked(prof), false);
+  assert.equal(isRank3Unlocked(prof), false);
+  assert.equal(canUpgradeSkillRank('tempered-steel', prof).ok, false);
+
+  prof.bossesDefeated.push('dealer-of-fates');
+  assert.equal(isRank2Unlocked(prof), true);
+  assert.equal(isRank3Unlocked(prof), false);
+  const up2 = canUpgradeSkillRank('tempered-steel', prof);
+  assert.equal(up2.ok, true);
+  assert.equal(up2.nextRank, 2);
+  assert.equal(up2.cost, 1);
+
+  prof.skillRanks['tempered-steel'] = 2;
+  assert.equal(canUpgradeSkillRank('tempered-steel', prof).ok, false); // Needs Ch. 3
+
+  prof.bossesDefeated.push('grand-croupier');
+  assert.equal(isRank3Unlocked(prof), true);
+  const up3 = canUpgradeSkillRank('tempered-steel', prof);
+  assert.equal(up3.ok, true);
+  assert.equal(up3.nextRank, 3);
+  assert.equal(up3.cost, 2);
+
+  // 2. Dial-your-rank & SP respec accounting
+  prof.skillRanks['tempered-steel'] = 3;
+  assert.equal(getSkillActiveRank(prof, 'tempered-steel'), 3);
+  prof.equippedSkillRanks['tempered-steel'] = 2;
+  assert.equal(getSkillActiveRank(prof, 'tempered-steel'), 2);
+  // Base costs: heavy-hand(1) + tempered-steel(1) + runesmith-reforge(2) = 4, plus Rank II(+1) + Rank III(+2) = 7 SP
+  assert.equal(getSpentSkillPoints(prof), 7);
+  const spBeforeRespec = getUnspentSkillPoints(prof);
+  prof.unlockedSkills = [];
+  prof.skillRanks = {};
+  prof.equippedSkillRanks = {};
+  assert.equal(getSpentSkillPoints(prof), 0);
+  assert.equal(getUnspentSkillPoints(prof), spBeforeRespec + 7);
+
+  // 3. Cumulative -3 Max HP cap across Rank III skills (crimson-alchemist R3 = -4, bitter-tonic R3 = -3, double-draught R3 = -3 -> capped at -3!)
+  const baseRun = createNewRun('whispering-crypt', 'CAPTEST1');
+  const cappedRun = createNewRun('whispering-crypt', 'CAPTEST1', {
+    activeSkills: ['double-draught', 'bitter-tonic', 'crimson-alchemist'],
+    skillRanks: { 'double-draught': 3, 'bitter-tonic': 3, 'crimson-alchemist': 3 },
+  });
+  assert.equal(cappedRun.maxHp, baseRun.maxHp - 3);
+
+  // 4. Runesmith's Reforge Rank III: 2 charges + +1 ATK per Reforge
+  const rrRun = createNewRun('whispering-crypt', 'RRTEST1', {
+    activeSkills: ['runesmith-reforge'],
+    skillRanks: { 'runesmith-reforge': 3 },
+  });
+  assert.equal(rrRun.reforgeChargesLeft, 2);
+  const startAtk = rrRun.weapon.card.value;
+  rrRun.weapon.slain.push({ id: 'dummy-m', value: 8 });
+  const rf1 = useRunesmithReforge(rrRun);
+  assert.equal(rf1.ok, true);
+  assert.equal(rf1.state.reforgeChargesLeft, 1);
+  assert.equal(rf1.state.weapon.card.value, startAtk + 1);
+  assert.equal(rf1.state.reforgeUsed, false);
+  const rf2 = useRunesmithReforge(rf1.state);
+  assert.equal(rf2.ok, true);
+  assert.equal(rf2.state.reforgeChargesLeft, 0);
+  assert.equal(rf2.state.weapon.card.value, startAtk + 2);
+  assert.equal(rf2.state.reforgeUsed, true);
+
+  // 5. Soothing Salve Rank III: drinking a potion empowers next weapon strike (+2 ATK pure) & consumes on strike
+  const ssRun = createNewRun('whispering-crypt', 'SSTEST1', {
+    activeSkills: ['soothing-salve'],
+    skillRanks: { 'soothing-salve': 3 },
+  });
+  ssRun.room = [
+    { id: 'pot-test', suit: 'hearts', rank: '5', value: 5, type: 'potion' },
+    { id: 'mon-test', suit: 'spades', rank: '8', value: 8, type: 'monster', isBoss: false },
+    { id: 'wep-test', suit: 'diamonds', rank: '4', value: 4, type: 'weapon' },
+    { id: 'mon-test-2', suit: 'clubs', rank: '4', value: 4, type: 'monster', isBoss: false },
+  ];
+  const afterPot = resolveCard(ssRun, 'pot-test').state;
+  assert.equal(afterPot.salveNextStrikeBonus, 2);
+  assert.ok(afterPot.overhealShield >= 4);
+  const afterStrike = resolveCard(afterPot, 'mon-test', { mode: 'weapon' }).state;
+  assert.equal(afterStrike.salveNextStrikeBonus, 0);
+
+  // 6. Shadow Gambit Rank III: lethal dodge restores +3 HP
+  const sgRun = createNewRun('whispering-crypt', 'SGTEST1', {
+    activeSkills: ['shadow-gambit'],
+    skillRanks: { 'shadow-gambit': 3 },
+  });
+  sgRun.hp = 5;
+  sgRun.room = [
+    { id: 'big-mon', suit: 'spades', rank: 'K', value: 13, type: 'monster', isBoss: false },
+    { id: 'm2', suit: 'clubs', rank: '2', value: 2, type: 'monster', isBoss: false },
+    { id: 'm3', suit: 'clubs', rank: '3', value: 3, type: 'monster', isBoss: false },
+    { id: 'm4', suit: 'clubs', rank: '4', value: 4, type: 'monster', isBoss: false },
+  ];
+  const afterDodge = resolveCard(sgRun, 'big-mon', { mode: 'barehanded' }).state;
+  assert.equal(afterDodge.shadowGambitUsed, true);
+  assert.equal(afterDodge.hp, 8); // 5 HP + 3 HP dodge heal!
+
+  // 7. Hybrid Masterwork Weapon filtering
+  assert.equal(VESPER_MASTERWORK_WEAPONS.length, 14);
+  for (let v = 0; v < 24; v++) {
+    const picked = pickStyledWeaponForRank(10, ['bows'], v, []);
+    assert.ok(!MASTERWORK_WEAPON_ID_SET.has(picked.file), `Unowned masterwork ${picked.file} should not spawn`);
+  }
+  const unlockedBow = 'wpn-bow-11.webp';
+  const pickedList = Array.from({ length: 24 }, (_, v) => pickStyledWeaponForRank(10, ['bows'], v, [unlockedBow]).file);
+  assert.ok(pickedList.includes(unlockedBow));
+});

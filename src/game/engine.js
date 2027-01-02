@@ -583,21 +583,34 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
         : []
       : [];
   const hasInitSkill = (id) => activeSkills.includes(id);
+  const rawRanks = options.skillRanks && typeof options.skillRanks === 'object' ? options.skillRanks : {};
+  const skillRanks = {};
+  for (const sid of activeSkills) {
+    skillRanks[sid] = Math.max(1, Math.min(3, Math.floor(Number(rawRanks[sid]) || 1)));
+  }
+  const initRk = (id) => (hasInitSkill(id) ? skillRanks[id] || 1 : 0);
 
   const bonusHp = (relics?.bonusMaxHp || 0) + provHpBonus;
   const archHpDelta = archetypeId === 'alchemist' ? -2 : archetypeId === 'gambler' ? -4 : 0;
   const initMulti = isMulticlassSkills(activeSkills);
   const rawSkillHpPenalty =
-    (hasInitSkill('runesmith-reforge') ? -2 : 0) +
-    (hasInitSkill('double-draught') ? -2 : 0) +
-    (hasInitSkill('bitter-tonic') ? -2 : 0) +
-    (hasInitSkill('crimson-alchemist') ? -3 : 0) +
-    (hasInitSkill('cutpurse') ? -2 : 0);
-  // Cap cumulative -Max HP skill penalties at -3 so creative 2/3-skill & Multiclass builds stay viable
+    (initRk('iron-knuckles') === 2 ? -1 : initRk('iron-knuckles') === 3 ? -2 : 0) +
+    (initRk('runesmith-reforge') === 1 ? -2 : initRk('runesmith-reforge') >= 2 ? -3 : 0) +
+    (initRk('bloodforged-edge') === 2 ? -1 : 0) +
+    (initRk('double-draught') === 1 || initRk('double-draught') === 2 ? -2 : initRk('double-draught') === 3 ? -3 : 0) +
+    (initRk('bitter-tonic') === 1 ? -2 : initRk('bitter-tonic') >= 2 ? -3 : 0) +
+    (initRk('soothing-salve') === 3 ? -1 : 0) +
+    (initRk('overflow-elixir') >= 2 ? -1 : 0) +
+    (initRk('crimson-alchemist') === 1 || initRk('crimson-alchemist') === 2 ? -3 : initRk('crimson-alchemist') === 3 ? -4 : 0) +
+    (initRk('cutpurse') === 1 ? -2 : initRk('cutpurse') >= 2 ? -3 : 0) +
+    (initRk('shadow-gambit') === 3 ? -1 : 0);
+  // Cap cumulative -Max HP skill penalties at -3 across all ranks so creative 2/3-skill builds stay viable
   const skillHpPenalty = Math.max(-3, rawSkillHpPenalty);
+  const wbR = initRk('warlord-bulwark');
+  const pvR = initRk('panacea-vessel');
   const skillHpGain =
-    (hasInitSkill('warlord-bulwark') ? (initMulti ? 2 : 3) : 0) +
-    (hasInitSkill('panacea-vessel') ? (initMulti ? 2 : 4) : 0);
+    (wbR === 3 ? (initMulti ? 3 : 6) : wbR === 2 ? (initMulti ? 2 : 4) : wbR === 1 ? (initMulti ? 2 : 3) : 0) +
+    (pvR === 3 ? (initMulti ? 3 : 6) : pvR === 2 ? (initMulti ? 3 : 5) : pvR === 1 ? (initMulti ? 2 : 4) : 0);
   const skillHpDelta = skillHpPenalty + skillHpGain;
   const sovereignSeal =
     !puristMode && !dungeon.isTutorial && !options.dailyDeal
@@ -615,9 +628,14 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       ? endlessPreset.maxHp
       : dungeon.maxHp || MAX_HP;
   const runMaxHp = Math.max(10, baseMaxHp + bonusHp + archHpDelta + skillHpDelta + dailyHpDelta - (sealMods.maxHpPenalty || 0));
+  const hrR = initRk('high-roller');
+  const startSkillPen =
+    (hrR === 3 ? 6 : hrR === 2 ? 5 : hrR === 1 ? 4 : 0) +
+    (pvR === 3 ? 2 : 0) +
+    (initRk('cutpurse') === 3 ? 2 : 0);
   const startHp = Math.max(
     6,
-    (hasInitSkill('high-roller') ? runMaxHp - 4 : runMaxHp) - (sealMods.startHpPenalty || 0)
+    runMaxHp - startSkillPen - (sealMods.startHpPenalty || 0)
   );
 
   const endlessWave1 = dungeon.isEndless ? getEndlessWaveConfig(1) : null;
@@ -629,6 +647,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       ? dailyMod.overrideBossPower
       : baseBossVal + (dailyMod?.bossPowerBonus || 0) + (sealMods.bossPowerBonus || 0);
   const enabledWeaponStyles = normalizeEnabledWeaponStyles(options.enabledWeaponStyles);
+  const unlockedWeapons = Array.isArray(options.unlockedWeapons) ? options.unlockedWeapons : null;
   const sealFaceBonus = sealMods.faceCardBonus || 0;
   const sealAllMonsterBonus = sealMods.allMonsterBonus || 0;
   const dailyFaceBonus = (dailyMod?.faceCardBonus || 0) + sealFaceBonus;
@@ -641,7 +660,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       c.value += extra;
     }
     if (c && c.type === 'weapon') {
-      const pick = pickStyledWeaponForRank(c.value, enabledWeaponStyles, (c.artVariant || 0) + idx);
+      const pick = pickStyledWeaponForRank(c.value, enabledWeaponStyles, (c.artVariant || 0) + idx, unlockedWeapons);
       if (pick) {
         c.customWeaponFile = pick.file;
         c.customWeaponName = pick.name;
@@ -725,10 +744,13 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
       : 0;
   const baseStarterTotal =
     rawStarterTotal > 0 ? Math.max(1, rawStarterTotal - (sealMods.starterWeaponPenalty || 0)) : 0;
-  const initBloodBonus = hasInitSkill('bloodforged-edge') ? (initMulti ? 1 : 2) : 0;
-  const initTemperedBonus = hasInitSkill('tempered-steel') && !initMulti ? 1 : 0;
+  const bfR = initRk('bloodforged-edge');
+  const tsR = initRk('tempered-steel');
+  const initBloodBonus = bfR === 3 ? (initMulti ? 2 : 3) : bfR >= 1 ? (initMulti ? 1 : 2) : 0;
+  const initTemperedBonus =
+    tsR === 3 ? (initMulti ? 1 : 2) : tsR === 2 ? 1 : tsR === 1 && !initMulti ? 1 : 0;
   const starterAtk = baseStarterTotal > 0 ? baseStarterTotal + initBloodBonus + initTemperedBonus : 0;
-  const starterPick = starterAtk > 0 ? pickStyledWeaponForRank(starterAtk, enabledWeaponStyles, 0) : null;
+  const starterPick = starterAtk > 0 ? pickStyledWeaponForRank(starterAtk, enabledWeaponStyles, 0, unlockedWeapons) : null;
   const starterWeapon =
     starterAtk > 0
       ? {
@@ -764,11 +786,14 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     puristMode,
     archetypeId,
     activeSkills,
+    skillRanks,
     sovereignSeal,
     sealMods,
     enabledWeaponStyles,
+    unlockedWeapons,
     dailyFeaturedSkill: options.dailyDeal?.featuredSkillId || null,
     overhealShield: 0,
+    salveNextStrikeBonus: 0,
     barehandedThisRoom: 0,
     weaponStrikesThisRoom: 0,
     monsterHitsThisRoom: 0,
@@ -779,6 +804,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     isChapter2: Boolean(dungeon.chapter === 2),
     isChapter3: Boolean(dungeon.chapter === 3),
     reforgeUsed: false,
+    reforgeChargesLeft: initRk('runesmith-reforge') >= 2 ? 2 : initRk('runesmith-reforge') === 1 || archetypeId === 'runesmith' ? 1 : 0,
     shadowGambitUsed: false,
     activeBoons: [],
     boonPool: puristMode
@@ -976,6 +1002,12 @@ export function hasSkill(state, skillId) {
   return Boolean(Array.isArray(state.activeSkills) && state.activeSkills.includes(skillId));
 }
 
+export function getSkillRank(state, skillId) {
+  if (!hasSkill(state, skillId)) return 0;
+  const raw = state?.skillRanks?.[skillId];
+  return Math.max(1, Math.min(3, Math.floor(Number(raw) || 1)));
+}
+
 function skillRoll(state, cardId, salt) {
   const rng = createSeededRng(`${state.seed}:${state.roomNumber}:${cardId || 'x'}:${salt}`);
   return rng();
@@ -1063,8 +1095,10 @@ export function canFlee(state) {
   if (state.archetypeId === 'runesmith') return false;
   if (state.dailyModifier?.noFlee) return false;
   if (getActiveRoomBossPassive(state)?.noFlee) return false;
+  const hrRank = getSkillRank(state, 'high-roller');
+  const hrCooldown = hrRank === 3 ? 2 : hrRank === 2 ? 3 : 4;
   const canHighRollerFlee =
-    hasSkill(state, 'high-roller') && state.roomNumber - (state.lastDoubleFleeRoom ?? -99) >= 4;
+    hrRank > 0 && state.roomNumber - (state.lastDoubleFleeRoom ?? -99) >= hrCooldown;
   if (
     state.fledLastRoom &&
     !(hasBoon(state, 'boon-shadowstep') && !state.shadowstepUsed) &&
@@ -1103,17 +1137,24 @@ export function fleeRoom(state) {
   next.potionsUsedThisRoom = 0;
   next.turnsTaken += 1;
 
-  // Sleight of Hand restores +3 HP Pure (+2 HP Multiclass) on flee (capped at 3x per dungeon)
-  if (hasSkill(next, 'sleight-of-hand') && (next.sleightHealsUsed || 0) < 3) {
-    const fleeHeal = isMulticlassState(next) ? 2 : 3;
+  // Sleight of Hand restores HP on flee (Rank I: +3/+2 3x, Rank II: +4/+3 4x, Rank III: +5/+3 5x)
+  const sohRank = getSkillRank(next, 'sleight-of-hand');
+  const sohMax = sohRank === 3 ? 5 : sohRank === 2 ? 4 : 3;
+  if (sohRank > 0 && (next.sleightHealsUsed || 0) < sohMax) {
+    const multi = isMulticlassState(next);
+    const fleeHeal = sohRank === 3 ? (multi ? 3 : 5) : sohRank === 2 ? (multi ? 3 : 4) : (multi ? 2 : 3);
     next.hp = Math.min(next.maxHp, next.hp + fleeHeal);
     next.sleightHealsUsed = (next.sleightHealsUsed || 0) + 1;
   }
 
-  // Flee HP costs from Panacea Vessel (-2 HP), Shadow Gambit (-1 HP), and Sovereign Seal II+ (-1 HP), clamped to 1 HP min
+  // Flee HP costs from Panacea Vessel, Shadow Gambit, Warlord's Bulwark II/III, and Sovereign Seal II+, clamped to 1 HP min
+  const pvRank = getSkillRank(next, 'panacea-vessel');
+  const sgRank = getSkillRank(next, 'shadow-gambit');
+  const wbRank = getSkillRank(next, 'warlord-bulwark');
   const fleeCost =
-    (hasSkill(next, 'panacea-vessel') ? 2 : 0) +
-    (hasSkill(next, 'shadow-gambit') ? 1 : 0) +
+    (pvRank >= 2 ? 3 : pvRank === 1 ? 2 : 0) +
+    (sgRank === 3 ? 2 : sgRank >= 1 ? 1 : 0) +
+    (wbRank >= 2 ? 1 : 0) +
     (next.sealMods?.fleeHpCost || 0);
   if (fleeCost > 0 && next.hp > 1) {
     next.hp = Math.max(1, next.hp - fleeCost);
@@ -1154,10 +1195,15 @@ export function getWeaponMaxTarget(weapon, archetypeId = 'scoundrel', state = nu
   if (!weapon) return null;
   if (!weapon.slain || weapon.slain.length === 0) return Infinity;
   const lastSlain = weapon.slain[weapon.slain.length - 1];
-  const heavyDecay = hasSkill(state, 'heavy-hand') ? 1 : 0;
+  const hhRank = getSkillRank(state, 'heavy-hand');
+  const heavyDecay = hhRank === 3 ? 2 : hhRank >= 1 ? 1 : 0;
   const step = (archetypeId === 'brawler' ? 2 : 1) + heavyDecay + (lastSlain.maxPenalty || 0);
   const raw = Math.max(0, lastSlain.value - step);
-  const floor = hasBoon(state, 'boon-honed-floor') ? 4 : hasSkill(state, 'tempered-steel') ? 3 : 0;
+  const tsRank = getSkillRank(state, 'tempered-steel');
+  const multi = isMulticlassState(state);
+  const tsFloor =
+    tsRank === 3 ? 4 : tsRank === 2 ? (multi ? 3 : 4) : tsRank === 1 ? 3 : 0;
+  const floor = Math.max(hasBoon(state, 'boon-honed-floor') ? 4 : 0, tsFloor);
   return Math.max(floor, raw);
 }
 
@@ -1172,46 +1218,95 @@ export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
   if (!monsterCard || monsterCard.type !== 'monster') return 0;
   const effPower = getEffectiveMonsterPower(state, monsterCard);
   const multi = isMulticlassState(state);
-  const overflowPen = hasSkill(state, 'overflow-elixir') && effPower >= 12 ? 1 : 0;
-  const bulwarkBlock = hasSkill(state, 'warlord-bulwark') && (state.monsterHitsThisRoom || 0) === 0 ? (multi ? 1 : 2) : 0;
+  const oeR = getSkillRank(state, 'overflow-elixir');
+  const btR = getSkillRank(state, 'bitter-tonic');
+  const overflowPen = (oeR === 3 && effPower >= 11) || (oeR >= 1 && effPower >= 12) ? 1 : 0;
+  const bitterPen = btR === 3 && effPower >= 13 ? 1 : 0;
+  const wbR = getSkillRank(state, 'warlord-bulwark');
+  const bulwarkBlock =
+    wbR > 0 && (state.monsterHitsThisRoom || 0) === 0
+      ? wbR >= 2
+        ? multi ? 2 : 3
+        : multi ? 1 : 2
+      : 0;
   if (useWeapon && canUseWeaponOnMonster(state.weapon, monsterCard, state.archetypeId, state)) {
     const isFresh = !state.weapon.slain || state.weapon.slain.length === 0;
     const oilBonus = isFresh && hasBoon(state, 'boon-first-strike') ? 2 : 0;
-    const heavyBonus = hasSkill(state, 'heavy-hand') && effPower >= 10 ? (multi ? 1 : 2) : 0;
-    const ambushBonus = hasSkill(state, 'ambush-blade') && (state.weaponStrikesThisRoom || 0) === 0 ? (multi ? 1 : 2) : 0;
+    const hhR = getSkillRank(state, 'heavy-hand');
+    const heavyBonus =
+      hhR > 0 && effPower >= 10
+        ? hhR === 3 ? (multi ? 2 : 4) : hhR === 2 ? (multi ? 2 : 3) : (multi ? 1 : 2)
+        : 0;
+    const bfBossBonus = monsterCard.isBoss && getSkillRank(state, 'bloodforged-edge') === 2 ? 1 : 0;
+    const abR = getSkillRank(state, 'ambush-blade');
+    const strikes = state.weaponStrikesThisRoom || 0;
+    const ambushDelta =
+      abR > 0
+        ? strikes === 0
+          ? abR === 3 ? (multi ? 2 : 4) : abR === 2 ? (multi ? 2 : 3) : (multi ? 1 : 2)
+          : abR === 3 ? -1 : 0
+        : 0;
     const salvePen = hasSkill(state, 'soothing-salve') ? -1 : 0;
-    const weaponAtk = Math.max(1, state.weapon.card.value + oilBonus + heavyBonus + ambushBonus + salvePen);
-    const rawDmg = Math.max(0, effPower + overflowPen - weaponAtk);
+    const salveStrikeBonus = state.salveNextStrikeBonus || 0;
+    const weaponAtk = Math.max(
+      1,
+      state.weapon.card.value + oilBonus + heavyBonus + bfBossBonus + ambushDelta + salvePen + salveStrikeBonus
+    );
+    const rawDmg = Math.max(0, effPower + overflowPen + bitterPen - weaponAtk);
     return rawDmg > 0 ? Math.max(0, rawDmg - bulwarkBlock) : 0;
   }
   const brawlerBlock = hasSkill(state, 'iron-knuckles') ? (multi ? 2 : 3) : state.archetypeId === 'brawler' ? 3 : 0;
   const boonBlock = hasBoon(state, 'boon-iron-knuckles') ? 2 : 0;
   const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock + bulwarkBlock);
-  const sleightPen = hasSkill(state, 'sleight-of-hand') && (state.barehandedThisRoom || 0) === 0 ? 1 : 0;
-  const temperedPen = hasSkill(state, 'tempered-steel') ? 2 : 0;
+  const sohR = getSkillRank(state, 'sleight-of-hand');
+  const sleightPen = sohR > 0 && (state.barehandedThisRoom || 0) === 0 ? (sohR >= 2 ? 2 : 1) : 0;
+  const tsR = getSkillRank(state, 'tempered-steel');
+  const temperedPen = tsR === 3 ? 4 : tsR === 2 ? 3 : tsR === 1 ? 2 : 0;
+  const hhBarePen = getSkillRank(state, 'heavy-hand') >= 2 ? 1 : 0;
   const dailyPen = (state.dailyModifier?.barehandedPenalty || 0) + (state.sealMods?.barehandedPenalty || 0);
   const bossPassive = monsterCard.isBoss ? getActiveRoomBossPassive(state) : null;
   const bossBarePen = bossPassive?.barehandedBonusDmg || 0;
-  return Math.max(0, effPower + overflowPen - totalBareBlock + sleightPen + temperedPen + dailyPen + bossBarePen);
+  return Math.max(0, effPower + overflowPen + bitterPen - totalBareBlock + sleightPen + temperedPen + hhBarePen + dailyPen + bossBarePen);
 }
 
 export function useRunesmithReforge(state) {
   if (!state || state.status !== 'playing') return { state, ok: false, reason: 'Run not active.' };
-  if (state.archetypeId !== 'runesmith' && !hasSkill(state, 'runesmith-reforge')) {
+  const rrRank = getSkillRank(state, 'runesmith-reforge');
+  if (state.archetypeId !== 'runesmith' && rrRank <= 0) {
     return { state, ok: false, reason: 'Requires Runesmith’s Reforge.' };
   }
-  if (state.reforgeUsed) return { state, ok: false, reason: 'Reforge already used this run.' };
-  if (!state.weapon || !state.weapon.slain?.length) {
+  const charges =
+    typeof state.reforgeChargesLeft === 'number'
+      ? state.reforgeChargesLeft
+      : state.reforgeUsed
+      ? 0
+      : rrRank >= 2
+      ? 2
+      : 1;
+  if (charges <= 0) return { state, ok: false, reason: 'No Reforge charges remaining this run.' };
+  if (!state.weapon || (!state.weapon.slain?.length && rrRank < 3)) {
     return { state, ok: false, reason: 'Weapon MAX is already ANY.' };
   }
   const next = cloneState(state);
   next.weapon.slain = [];
-  next.reforgeUsed = true;
+  if (rrRank >= 3) {
+    next.weapon.card.value = Math.min(12, (next.weapon.card.value || 0) + 1);
+  }
+  const remaining = Math.max(0, charges - 1);
+  next.reforgeChargesLeft = remaining;
+  next.reforgeUsed = remaining <= 0;
+  const atkNote = rrRank >= 3 ? ' & +1 ATK!' : '!';
   next.lastEvent = {
     type: 'shrine-reforge',
-    text: 'Runesmith Reforge: Weapon MAX reset to ANY!',
+    text: `Runesmith Reforge: Weapon MAX reset to ANY${atkNote}`,
   };
-  appendJournal(next, 'shrine-reforge', 'Invoked the Runesmith’s Anvil — weapon MAX restored to ANY.');
+  appendJournal(
+    next,
+    'shrine-reforge',
+    rrRank >= 3
+      ? 'Invoked the Master Runesmith’s Anvil — weapon MAX restored to ANY and honed +1 ATK.'
+      : 'Invoked the Runesmith’s Anvil — weapon MAX restored to ANY.'
+  );
   next.updatedAt = Date.now();
   return { state: next, ok: true };
 }
@@ -1244,10 +1339,11 @@ export function resolveCard(state, cardId, options = {}) {
 
   if (card.type === 'weapon') {
     const multi = isMulticlassState(next);
-    if (hasSkill(next, 'iron-knuckles')) {
+    const ikRank = getSkillRank(next, 'iron-knuckles');
+    if (ikRank > 0) {
       next.discard.push(card);
       const prevHp = next.hp;
-      const shatterHeal = 1;
+      const shatterHeal = ikRank === 3 ? 3 : ikRank === 2 ? 2 : 1;
       next.hp = Math.min(next.maxHp, next.hp + shatterHeal);
       deltaHp = next.hp - prevHp;
       const wepLabel = getCardFlavorName(card);
@@ -1261,8 +1357,11 @@ export function resolveCard(state, cardId, options = {}) {
       if (next.weapon) {
         next.discard.push(next.weapon.card, ...next.weapon.slain);
       }
-      const bloodBonus = hasSkill(next, 'bloodforged-edge') ? (multi ? 1 : 2) : 0;
-      const temperedBonus = hasSkill(next, 'tempered-steel') && !multi ? 1 : 0;
+      const bfR = getSkillRank(next, 'bloodforged-edge');
+      const tsR = getSkillRank(next, 'tempered-steel');
+      const bloodBonus = bfR === 3 ? (multi ? 2 : 3) : bfR >= 1 ? (multi ? 1 : 2) : 0;
+      const temperedBonus =
+        tsR === 3 ? (multi ? 1 : 2) : tsR === 2 ? 1 : tsR === 1 && !multi ? 1 : 0;
       const equipBonus = bloodBonus + temperedBonus;
       const equippedCard =
         equipBonus > 0
@@ -1289,7 +1388,8 @@ export function resolveCard(state, cardId, options = {}) {
   } else if (card.type === 'potion') {
     next.discard.push(card);
     const potLabel = getCardFlavorName(card);
-    const maxPotions = next.archetypeId === 'alchemist' || hasSkill(next, 'double-draught') ? 2 : 1;
+    const ddRank = getSkillRank(next, 'double-draught');
+    const maxPotions = ddRank === 3 ? 99 : next.archetypeId === 'alchemist' || ddRank >= 1 ? 2 : 1;
     const usedSoFar = typeof next.potionsUsedThisRoom === 'number'
       ? next.potionsUsedThisRoom
       : next.potionUsedThisRoom
@@ -1299,17 +1399,20 @@ export function resolveCard(state, cardId, options = {}) {
       next.wastedPotions = (next.wastedPotions || 0) + 1;
       const wasteTag = `${potLabel} (${card.rank}♥)`;
       const multi = isMulticlassState(next);
+      const pvRank = getSkillRank(next, 'panacea-vessel');
+      const pvSalvage =
+        pvRank === 3 ? (multi ? 2 : 4) : pvRank === 2 ? (multi ? 2 : 3) : pvRank === 1 ? (multi ? 1 : 2) : 0;
       const salvageHeal =
-        (hasBoon(next, 'boon-alchemist-residue') ? 2 : 0) +
-        (hasSkill(next, 'panacea-vessel') ? (multi ? 1 : 2) : 0);
+        (hasBoon(next, 'boon-alchemist-residue') ? 2 : 0) + pvSalvage;
       if (salvageHeal > 0) {
         const prevHp = next.hp;
         const rawNextHp = next.hp + salvageHeal;
         next.hp = Math.min(next.maxHp, rawNextHp);
         deltaHp = next.hp - prevHp;
         let salvageShield = 0;
-        if (hasSkill(next, 'overflow-elixir') && rawNextHp > next.maxHp) {
-          const shieldCap = multi ? 4 : 6;
+        const oeRank = getSkillRank(next, 'overflow-elixir');
+        if (oeRank > 0 && rawNextHp > next.maxHp) {
+          const shieldCap = oeRank === 3 ? (multi ? 6 : 10) : oeRank === 2 ? (multi ? 5 : 8) : (multi ? 4 : 6);
           const prevShield = next.overhealShield || 0;
           next.overhealShield = Math.min(shieldCap, prevShield + (rawNextHp - next.maxHp));
           salvageShield = next.overhealShield - prevShield;
@@ -1355,10 +1458,19 @@ export function resolveCard(state, cardId, options = {}) {
     } else {
       const multi = isMulticlassState(next);
       const archHealDelta = next.archetypeId === 'alchemist' ? -2 : 0;
+      const btR = getSkillRank(next, 'bitter-tonic');
+      const bfR = getSkillRank(next, 'bloodforged-edge');
+      const abR = getSkillRank(next, 'ambush-blade');
+      const rrR = getSkillRank(next, 'runesmith-reforge');
+      const caR = getSkillRank(next, 'crimson-alchemist');
+      const ddExtra = usedSoFar >= 1 ? (ddRank === 3 ? 3 : ddRank === 2 ? 2 : 0) : 0;
       const skillHealDelta =
-        (hasSkill(next, 'bitter-tonic') ? (multi ? 2 : 3) : 0) +
-        (hasSkill(next, 'bloodforged-edge') ? -2 : 0) +
-        (hasSkill(next, 'ambush-blade') ? -1 : 0);
+        (btR === 3 ? (multi ? 3 : 5) : btR === 2 ? (multi ? 3 : 4) : btR === 1 ? (multi ? 2 : 3) : 0) +
+        (bfR === 3 ? -3 : bfR >= 1 ? -2 : 0) +
+        (abR >= 2 ? -2 : abR === 1 ? -1 : 0) +
+        (rrR === 3 ? -1 : 0) +
+        (caR >= 2 ? -1 : 0) +
+        ddExtra;
       const dailyHealBonus = next.dailyModifier?.potionBonus || 0;
       const bossPotionDelta = activeBossPassive?.potionDelta || 0;
       const sealPotionPen = getSovereignSealByLevel(next.sovereignSeal)?.mods?.potionHealPenalty || 0;
@@ -1369,23 +1481,31 @@ export function resolveCard(state, cardId, options = {}) {
             1,
             card.value + archHealDelta + skillHealDelta + dailyHealBonus + bossPotionDelta + chaliceBonus - sealPotionPen
           );
-      const fizzled = hasSkill(next, 'loaded-dice') && skillRoll(next, card.id, 'pot') < 0.25;
+      const ldR = getSkillRank(next, 'loaded-dice');
+      const fizzleChance = ldR === 3 ? 0.3 : ldR === 2 ? 0.28 : ldR === 1 ? 0.25 : 0;
+      const fizzled = fizzleChance > 0 && skillRoll(next, card.id, 'pot') < fizzleChance;
       if (fizzled) {
-        healAmount = Math.max(1, healAmount - 2);
+        healAmount = Math.max(1, healAmount - (ldR === 3 ? 3 : 2));
       }
       const prevHp = next.hp;
       const rawNextHp = next.hp + healAmount;
       next.hp = Math.min(next.maxHp, rawNextHp);
       deltaHp = next.hp - prevHp;
-      if (hasSkill(next, 'overflow-elixir') && rawNextHp > next.maxHp) {
+      const oeR = getSkillRank(next, 'overflow-elixir');
+      if (oeR > 0 && rawNextHp > next.maxHp) {
         const overflow = rawNextHp - next.maxHp;
-        const shieldCap = multi ? 4 : 6;
+        const shieldCap = oeR === 3 ? (multi ? 6 : 10) : oeR === 2 ? (multi ? 5 : 8) : (multi ? 4 : 6);
         next.overhealShield = Math.min(shieldCap, (next.overhealShield || 0) + overflow);
       }
-      if (hasSkill(next, 'soothing-salve')) {
-        const salveShield = multi ? 1 : 2;
-        const shieldCap = multi ? 4 : 6;
+      const ssR = getSkillRank(next, 'soothing-salve');
+      if (ssR > 0) {
+        const salveShield = ssR === 3 ? (multi ? 2 : 4) : ssR === 2 ? (multi ? 2 : 3) : (multi ? 1 : 2);
+        const shieldCap = ssR === 3 ? (multi ? 6 : 10) : ssR === 2 ? (multi ? 5 : 8) : (multi ? 4 : 6);
         next.overhealShield = Math.min(shieldCap, (next.overhealShield || 0) + salveShield);
+        if (ssR >= 2) {
+          const strikeBonus = ssR === 3 ? (multi ? 1 : 2) : 1;
+          next.salveNextStrikeBonus = Math.max(next.salveNextStrikeBonus || 0, strikeBonus);
+        }
       }
       next.potionsUsedThisRoom = usedSoFar + 1;
       next.potionsDrankCount = (next.potionsDrankCount || 0) + 1;
@@ -1469,7 +1589,7 @@ export function resolveCard(state, cardId, options = {}) {
           text: `Shrine reforged your blade to DEF/ATK ${boosted} (MAX restored to ANY)!`,
         };
       } else {
-        const forgedPick = pickStyledWeaponForRank(6, next.enabledWeaponStyles, next.shrinesUsed || 1);
+        const forgedPick = pickStyledWeaponForRank(6, next.enabledWeaponStyles, next.shrinesUsed || 1, next.unlockedWeapons);
         next.weapon = {
           card: {
             id: `shrine-blade-${next.turnsTaken}`,
@@ -1522,19 +1642,49 @@ export function resolveCard(state, cardId, options = {}) {
     let shadowDodgeTriggered = false;
     let critTriggered = false;
     const multi = isMulticlassState(next);
-    const baseCritChance = hasSkill(next, 'loaded-dice') ? (multi ? 0.18 : 0.25) : 0;
-    const bossCritBonus = card.isBoss && hasSkill(next, 'shadow-gambit') && !multi ? 0.2 : 0;
+    const ldR = getSkillRank(next, 'loaded-dice');
+    const sgR = getSkillRank(next, 'shadow-gambit');
+    const baseCritChance =
+      ldR === 3 ? (multi ? 0.22 : 0.32) : ldR === 2 ? (multi ? 0.2 : 0.28) : ldR === 1 ? (multi ? 0.18 : 0.25) : 0;
+    const bossCritBonus =
+      card.isBoss && sgR > 0
+        ? sgR === 3 ? (multi ? 0.18 : 0.35) : sgR === 2 ? (multi ? 0.12 : 0.28) : (multi ? 0 : 0.2)
+        : 0;
     const critChance = Math.min(0.65, baseCritChance + bossCritBonus);
-    const overflowPen = hasSkill(next, 'overflow-elixir') && effPower >= 12 ? 1 : 0;
-    const bulwarkBlock = hasSkill(next, 'warlord-bulwark') && (next.monsterHitsThisRoom || 0) === 0 ? (multi ? 1 : 2) : 0;
+    const oeR = getSkillRank(next, 'overflow-elixir');
+    const btR = getSkillRank(next, 'bitter-tonic');
+    const overflowPen = (oeR === 3 && effPower >= 11) || (oeR >= 1 && effPower >= 12) ? 1 : 0;
+    const bitterPen = btR === 3 && effPower >= 13 ? 1 : 0;
+    const wbR = getSkillRank(next, 'warlord-bulwark');
+    const bulwarkBlock =
+      wbR > 0 && (next.monsterHitsThisRoom || 0) === 0
+        ? wbR >= 2 ? (multi ? 2 : 3) : (multi ? 1 : 2)
+        : 0;
     if (usedWeapon) {
       const isFresh = !next.weapon.slain || next.weapon.slain.length === 0;
       const oilBonus = isFresh && hasBoon(next, 'boon-first-strike') ? 2 : 0;
-      const heavyBonus = hasSkill(next, 'heavy-hand') && effPower >= 10 ? (multi ? 1 : 2) : 0;
-      const ambushBonus = hasSkill(next, 'ambush-blade') && (next.weaponStrikesThisRoom || 0) === 0 ? (multi ? 1 : 2) : 0;
+      const hhR = getSkillRank(next, 'heavy-hand');
+      const heavyBonus =
+        hhR > 0 && effPower >= 10
+          ? hhR === 3 ? (multi ? 2 : 4) : hhR === 2 ? (multi ? 2 : 3) : (multi ? 1 : 2)
+          : 0;
+      const bfBossBonus = card.isBoss && getSkillRank(next, 'bloodforged-edge') === 2 ? 1 : 0;
+      const abR = getSkillRank(next, 'ambush-blade');
+      const strikes = next.weaponStrikesThisRoom || 0;
+      const ambushDelta =
+        abR > 0
+          ? strikes === 0
+            ? abR === 3 ? (multi ? 2 : 4) : abR === 2 ? (multi ? 2 : 3) : (multi ? 1 : 2)
+            : abR === 3 ? -1 : 0
+          : 0;
       const salvePen = hasSkill(next, 'soothing-salve') ? -1 : 0;
-      const weaponAtk = Math.max(1, next.weapon.card.value + oilBonus + heavyBonus + ambushBonus + salvePen);
-      const rawDamage = Math.max(0, effPower + overflowPen - weaponAtk);
+      const salveStrikeBonus = next.salveNextStrikeBonus || 0;
+      if (salveStrikeBonus > 0) next.salveNextStrikeBonus = 0;
+      const weaponAtk = Math.max(
+        1,
+        next.weapon.card.value + oilBonus + heavyBonus + bfBossBonus + ambushDelta + salvePen + salveStrikeBonus
+      );
+      const rawDamage = Math.max(0, effPower + overflowPen + bitterPen - weaponAtk);
       damage = rawDamage > 0 ? Math.max(0, rawDamage - bulwarkBlock) : 0;
       if (rawDamage > 0) next.monsterHitsThisRoom = (next.monsterHitsThisRoom || 0) + 1;
       if (damage > 0 && critChance > 0 && skillRoll(next, card.id, 'crit') < critChance) {
@@ -1570,11 +1720,14 @@ export function resolveCard(state, cardId, options = {}) {
       const brawlerBlock = hasSkill(next, 'iron-knuckles') ? (multi ? 2 : 3) : next.archetypeId === 'brawler' ? 3 : 0;
       const boonBlock = hasBoon(next, 'boon-iron-knuckles') ? 2 : 0;
       const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock + bulwarkBlock);
-      const sleightPen = hasSkill(next, 'sleight-of-hand') && (next.barehandedThisRoom || 0) === 0 ? 1 : 0;
-      const temperedPen = hasSkill(next, 'tempered-steel') ? 2 : 0;
+      const sohR = getSkillRank(next, 'sleight-of-hand');
+      const sleightPen = sohR > 0 && (next.barehandedThisRoom || 0) === 0 ? (sohR >= 2 ? 2 : 1) : 0;
+      const tsR = getSkillRank(next, 'tempered-steel');
+      const temperedPen = tsR === 3 ? 4 : tsR === 2 ? 3 : tsR === 1 ? 2 : 0;
+      const hhBarePen = getSkillRank(next, 'heavy-hand') >= 2 ? 1 : 0;
       const dailyPen = (next.dailyModifier?.barehandedPenalty || 0) + (next.sealMods?.barehandedPenalty || 0);
       const bossBarePen = card.isBoss ? activeBossPassive?.barehandedBonusDmg || 0 : 0;
-      const rawDamage = Math.max(0, effPower + overflowPen - totalBareBlock + sleightPen + temperedPen + dailyPen + bossBarePen);
+      const rawDamage = Math.max(0, effPower + overflowPen + bitterPen - totalBareBlock + sleightPen + temperedPen + hhBarePen + dailyPen + bossBarePen);
       damage = rawDamage;
       if (rawDamage > 0 || bulwarkBlock > 0) next.monsterHitsThisRoom = (next.monsterHitsThisRoom || 0) + 1;
       if (damage > 0 && critChance > 0 && skillRoll(next, card.id, 'crit') < critChance) {
@@ -1595,12 +1748,17 @@ export function resolveCard(state, cardId, options = {}) {
       hpDamage -= absorbed;
     }
 
-    // Shadow Gambit: once per dungeon, dodge a lethal hit completely (0 damage)
-    if (hpDamage >= next.hp && hasSkill(next, 'shadow-gambit') && !next.shadowGambitUsed) {
+    // Shadow Gambit: once per dungeon, dodge a lethal hit completely (Rank III also restores +3 HP!)
+    if (hpDamage >= next.hp && sgR > 0 && !next.shadowGambitUsed) {
       hpDamage = 0;
       damage = 0;
       next.shadowGambitUsed = true;
       shadowDodgeTriggered = true;
+      if (sgR === 3 && next.hp < next.maxHp) {
+        const prev = next.hp;
+        next.hp = Math.min(next.maxHp, next.hp + 3);
+        vampHeal += next.hp - prev;
+      }
     }
 
     next.hp -= hpDamage;
@@ -1615,16 +1773,19 @@ export function resolveCard(state, cardId, options = {}) {
       next.runXpFromMonsters = (next.runXpFromMonsters || 0) + (card.isBoss ? effPower * 2 : effPower);
       if (!usedWeapon) {
         next.barehandedKills = (next.barehandedKills || 0) + 1;
-        if (hasSkill(next, 'iron-knuckles')) {
-          const unarmedBonus = Math.round(effPower * (next.scoreMultiplier || 1));
+        const ikR = getSkillRank(next, 'iron-knuckles');
+        if (ikR > 0) {
+          const ikMult = ikR === 3 ? 2.0 : ikR === 2 ? 1.5 : 1.0;
+          const unarmedBonus = Math.round(effPower * ikMult * (next.scoreMultiplier || 1));
           next.comboScoreBonus = (next.comboScoreBonus || 0) + unarmedBonus;
           if (next.isEndless) next.endlessScore = (next.endlessScore || 0) + unarmedBonus;
         }
       }
       if (card.rarity === 'mythic') next.mythicsSlain = (next.mythicsSlain || 0) + 1;
-      if (hasSkill(next, 'crimson-alchemist') && (card.isBoss || effPower >= 11) && next.hp < next.maxHp) {
+      const caR = getSkillRank(next, 'crimson-alchemist');
+      if (caR > 0 && (card.isBoss || effPower >= 11) && next.hp < next.maxHp) {
         const prev = next.hp;
-        const crimHeal = isMulticlassState(next) ? 2 : 3;
+        const crimHeal = caR === 3 ? (multi ? 3 : 5) : caR === 2 ? (multi ? 3 : 4) : (multi ? 2 : 3);
         next.hp = Math.min(next.maxHp, next.hp + crimHeal);
         vampHeal += next.hp - prev;
       }
@@ -1841,7 +2002,7 @@ export function appendEndlessWave(state) {
   const waveStyles = normalizeEnabledWeaponStyles(state.enabledWeaponStyles);
   waveDeck.forEach((c, idx) => {
     if (c && c.type === 'weapon') {
-      const pick = pickStyledWeaponForRank(c.value, waveStyles, (c.artVariant || 0) + idx + nextWave * 7);
+      const pick = pickStyledWeaponForRank(c.value, waveStyles, (c.artVariant || 0) + idx + nextWave * 7, state.unlockedWeapons);
       if (pick) {
         c.customWeaponFile = pick.file;
         c.customWeaponName = pick.name;
