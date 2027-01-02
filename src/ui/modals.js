@@ -2728,8 +2728,10 @@ export function renderDungeonEntryModal({
   seedValue = '',
   packedProvisions = [],
   sovereignSeal = 0,
+  shrinelessChallenge = false,
   onSelectEndlessDiff,
   onSelectSeal,
+  onToggleShrineless,
   onJumpToDungeon,
   onToggleProvision,
   onChangeSeed,
@@ -2976,17 +2978,31 @@ export function renderDungeonEntryModal({
     if (chGildedUnlocked) {
       const isGilded = Array.isArray(profile?.gildedDungeonIds) && profile.gildedDungeonIds.includes(dungeon.id);
       gildedBadgeHtml = `
-        <div class="entry-gilded-badge ${isGilded ? 'is-gilded' : 'is-pending'}">
+        <button
+          type="button"
+          class="entry-gilded-badge ${isGilded ? 'is-gilded' : 'is-pending'} ${shrinelessChallenge ? 'is-armed' : ''}"
+          data-toggle-shrineless
+          aria-pressed="${shrinelessChallenge ? 'true' : 'false'}"
+        >
           <span class="egb-crest" aria-hidden="true">★</span>
           <div class="egb-copy">
-            <strong>${isGilded ? 'Gilded Vault · Shrineless Mastered' : 'Gilded Challenge · Shrineless'}</strong>
+            <strong>${
+              shrinelessChallenge
+                ? 'Shrineless Challenge · ARMED (0 Shrines)'
+                : isGilded
+                ? 'Gilded Vault · Shrineless Mastered'
+                : 'Gilded Challenge · Shrineless'
+            }</strong>
             <small>${
-              isGilded
-                ? 'Conquered without touching a single Sanctuary Shrine.'
-                : 'Clear this dungeon without using any Sanctuary Shrine to gild it.'
+              shrinelessChallenge
+                ? 'All Sanctuary Shrines removed from this run — tap again to disable.'
+                : isGilded
+                ? 'Conquered without Sanctuary Shrines. Tap to run Shrineless again.'
+                : 'Tap to remove all Sanctuary Shrines & gild this vault on victory.'
             }</small>
           </div>
-        </div>
+          <span class="egb-pill">${shrinelessChallenge ? 'ON' : 'OFF'}</span>
+        </button>
       `;
     }
   }
@@ -3067,7 +3083,7 @@ export function renderDungeonEntryModal({
           data-entry-action="enter"
           ${unlocked ? '' : 'disabled'}
         >
-          ${unlocked ? 'Enter Dungeon' : 'Locked'}
+          ${unlocked ? (shrinelessChallenge ? 'Enter Shrineless Vault' : 'Enter Dungeon') : 'Locked'}
         </button>
       </div>
     </div>
@@ -3120,6 +3136,9 @@ export function renderDungeonEntryModal({
   });
   bodyEl.querySelector('[data-entry-action="open-seals"]')?.addEventListener('click', () => {
     onOpenSovereignSeals && onOpenSovereignSeals();
+  });
+  bodyEl.querySelector('[data-toggle-shrineless]')?.addEventListener('click', () => {
+    onToggleShrineless && onToggleShrineless();
   });
 }
 

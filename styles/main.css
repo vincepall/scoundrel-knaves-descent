@@ -13468,6 +13468,7 @@ body.graphics-mode[data-bg="starry-night"]::after {
 .entry-gilded-badge {
   position: relative;
   overflow: hidden;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -13475,11 +13476,41 @@ body.graphics-mode[data-bg="starry-night"]::after {
   border-radius: 9px;
   border: 1px solid rgba(180, 184, 194, 0.3);
   background: rgba(18, 16, 22, 0.9);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, filter 0.14s ease, background 0.14s ease;
 }
 
-.entry-gilded-badge.is-pending {
+.entry-gilded-badge.is-pending:not(.is-armed) {
   filter: grayscale(1);
   opacity: 0.84;
+}
+
+.entry-gilded-badge.is-armed {
+  filter: none;
+  opacity: 1;
+  border-color: #ffe28a;
+  background: linear-gradient(135deg, rgba(164, 118, 34, 0.48), rgba(32, 22, 14, 0.96));
+}
+
+.egb-pill {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  border: 1px solid rgba(214, 170, 92, 0.4);
+  background: rgba(12, 9, 18, 0.85);
+  color: #cfc1aa;
+}
+
+.entry-gilded-badge.is-armed .egb-pill {
+  border-color: #ffe28a;
+  background: linear-gradient(180deg, #e5b34c, #9c6818);
+  color: #16100a;
 }
 
 .entry-gilded-badge.is-gilded {

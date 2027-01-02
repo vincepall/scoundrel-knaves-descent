@@ -144,7 +144,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v308';
+const APP_VERSION = 'v309';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -524,6 +524,7 @@ function startNewDungeon(dungeonId, seedInput = null, extraOptions = {}) {
       !isPureOrDaily && isSovereignSealsUnlocked(appState.profile)
         ? Math.max(0, Number(appState.selectedSovereignSeal || 0))
         : 0,
+    shrinelessChallenge: !isPureOrDaily && Boolean(appState.shrinelessChallenge),
     enabledWeaponStyles: appState.profile.enabledWeaponStyles,
     unlockedWeapons: Array.isArray(appState.profile.unlockedWeapons) ? appState.profile.unlockedWeapons : [],
     equippedGear: normalizeEquippedGear(appState.profile.equippedGear, appState.profile.ownedGear),
@@ -2251,7 +2252,7 @@ function handleRunFinished(runState) {
     !runState.isEndless &&
     !runState.isDailyDeal &&
     !runState.puristMode &&
-    (runState.shrinesUsed || 0) === 0
+    (runState.shrinelessChallenge || (runState.shrinesUsed || 0) === 0)
   ) {
     const dObj = getDungeonById(runState.dungeonId);
     const ch = dObj?.chapter || 1;
@@ -4369,6 +4370,10 @@ function openWeaponStylesModal() {
 function openDungeonEntryModal(dungeonId) {
   const dungeon = getDungeonById(dungeonId || appState.selectedDungeonId);
   if (!dungeon) return;
+  if (appState.lastEntryDungeonId !== dungeon.id) {
+    appState.shrinelessChallenge = false;
+    appState.lastEntryDungeonId = dungeon.id;
+  }
   const render = () => {
     renderDungeonEntryModal({
       bodyEl: dom.modalBody,
@@ -4378,6 +4383,12 @@ function openDungeonEntryModal(dungeonId) {
       seedValue: appState.pendingSeed,
       packedProvisions: appState.packedProvisions,
       sovereignSeal: appState.selectedSovereignSeal || 0,
+      shrinelessChallenge: Boolean(appState.shrinelessChallenge),
+      onToggleShrineless: () => {
+        appState.shrinelessChallenge = !appState.shrinelessChallenge;
+        playSfx('card', appState.profile.soundEnabled);
+        render();
+      },
       onSelectEndlessDiff: (diffId) => {
         appState.endlessDifficulty = diffId;
         playSfx('card', appState.profile.soundEnabled);

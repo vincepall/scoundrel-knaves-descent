@@ -698,11 +698,15 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
   }
 
   // Insert deterministic Sanctuary Shrine cards in Adventure mode (never in Encounter 1)
-  const baseShrines = puristMode ? 0 : endlessPreset ? endlessPreset.shrineCount : dungeon.shrineCount || 0;
-  const shrineCount =
-    typeof dailyMod?.overrideShrines === 'number'
-      ? dailyMod.overrideShrines
-      : Math.max(0, baseShrines + (dailyMod?.shrineBonus || 0) - (sealMods.shrineCountPenalty || 0));
+  const shrinelessChallenge = Boolean(
+    options.shrinelessChallenge && !puristMode && !dungeon.isTutorial && !dungeon.isEndless && !options.dailyDeal
+  );
+  const baseShrines = puristMode || shrinelessChallenge ? 0 : endlessPreset ? endlessPreset.shrineCount : dungeon.shrineCount || 0;
+  const shrineCount = shrinelessChallenge
+    ? 0
+    : typeof dailyMod?.overrideShrines === 'number'
+    ? dailyMod.overrideShrines
+    : Math.max(0, baseShrines + (dailyMod?.shrineBonus || 0) - (sealMods.shrineCountPenalty || 0));
   for (let s = 0; s < shrineCount; s++) {
     const shrineCard = {
       id: `shrine-${s + 1}`,
@@ -790,6 +794,7 @@ export function createNewRun(dungeonId = 'whispering-crypt', seedOrRng = null, o
     skillRanks,
     sovereignSeal,
     sealMods,
+    shrinelessChallenge,
     enabledWeaponStyles,
     unlockedWeapons,
     equippedGear: options.equippedGear && typeof options.equippedGear === 'object' ? { ...options.equippedGear } : null,
