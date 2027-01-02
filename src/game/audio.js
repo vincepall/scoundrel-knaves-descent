@@ -1326,6 +1326,7 @@ let bgAudioEl = null;
 let bgFadeTimer = null;
 let bgSourceNode = null;
 let bgGainNode = null;
+let bgActiveTrackId = null;
 let bgLoadToken = 0;
 const decodedMusicCache = new Map();
 const BG_MUSIC_TARGET_VOL = 0.42;
@@ -1346,6 +1347,7 @@ function stopWebAudioLoop(fadeSec = 0.25) {
   }
   const srcToStop = bgSourceNode;
   bgSourceNode = null;
+  bgActiveTrackId = null;
   if (srcToStop) {
     setTimeout(() => {
       try {
@@ -1450,7 +1452,11 @@ export function startBackgroundMusic(biome = null) {
   const activeBiome = SOUNDTRACKS.some((s) => s.id === musicState.biome) ? musicState.biome : 'crypt';
   const url = getTrackUrl(activeBiome);
 
-  if (musicState.playing && musicState.biome === activeBiome && (bgSourceNode || (bgAudioEl && bgAudioEl.dataset?.trackId === activeBiome))) {
+  if (
+    musicState.playing &&
+    ((bgSourceNode && bgActiveTrackId === activeBiome) ||
+      (bgAudioEl && !bgSourceNode && bgAudioEl.dataset?.trackId === activeBiome))
+  ) {
     if (audioCtx && audioCtx.state === 'suspended' && !document.hidden) {
       audioCtx.resume().catch(() => {});
     }
@@ -1506,6 +1512,7 @@ export function startBackgroundMusic(biome = null) {
       src.start(now, audioBuf.duration > 1.0 ? 0.026 : 0);
       bgSourceNode = src;
       bgGainNode = gain;
+      bgActiveTrackId = activeBiome;
     } catch {
       startHtmlAudioFallback(activeBiome, url);
     }
