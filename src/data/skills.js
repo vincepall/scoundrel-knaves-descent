@@ -111,13 +111,13 @@ export const SKILLS = [
         con: 'Weapons degrade 1 lower after each kill.',
       },
       2: {
-        pro: 'Weapons deal +3 Power vs. Monsters 10+.',
-        multiPro: 'Weapons deal +2 Power vs. Monsters 10+.',
+        pro: 'Weapons deal +3 Power vs. Monsters 9+.',
+        multiPro: 'Weapons deal +2 Power vs. Monsters 9+.',
         con: 'Weapons degrade 1 lower & barehanded takes +1 dmg.',
       },
       3: {
-        pro: 'Weapons deal +4 Power vs. Monsters 10+.',
-        multiPro: 'Weapons deal +2 Power vs. Monsters 10+.',
+        pro: 'Weapons deal +4 Power vs. Monsters 9+.',
+        multiPro: 'Weapons deal +2 Power vs. Monsters 9+.',
         con: 'Weapons degrade 2 lower & barehanded takes +1 dmg.',
       },
     },
@@ -147,8 +147,8 @@ export const SKILLS = [
         con: 'No weapons & Max HP -1.',
       },
       3: {
-        pro: 'Barehanded takes -3 damage, 3× score & ♦ shatter heals +3 HP.',
-        multiPro: 'Barehanded takes -2 damage, 3× score & ♦ shatter heals +3 HP.',
+        pro: 'Barehanded takes -4 damage, 3× score & ♦ shatter heals +3 HP.',
+        multiPro: 'Barehanded takes -3 damage, 3× score & ♦ shatter heals +3 HP.',
         con: 'No weapons & Max HP -2.',
       },
     },
@@ -792,9 +792,9 @@ export function isSkillsUnlocked(profile) {
 export function isDailyUnlocked(profile) {
   const prog = getLevelProgress(profile?.xp || 0);
   return (
-    prog.level >= 4 ||
+    prog.level >= 5 ||
     (Array.isArray(profile?.dailyDealsCompleted) && profile.dailyDealsCompleted.length > 0) ||
-    (profile?.dungeonsCleared || 0) >= 2
+    (profile?.dungeonsCleared || 0) >= 3
   );
 }
 

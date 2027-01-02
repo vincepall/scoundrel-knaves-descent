@@ -146,7 +146,7 @@ import {
 import { ScroundrelFX, spawnFloatingCallout } from './ui/fxCanvas.js';
 import { getSuitSvg, getCardArtSvg, getCardArtPath, getCardFlavorName } from './ui/cardArt.js';
 
-const APP_VERSION = 'v314';
+const APP_VERSION = 'v315';
 const preloadedArt = new Set();
 function preloadUpcomingCards(run) {
   if (!run || !Array.isArray(run.deck)) return;
@@ -913,11 +913,40 @@ function renderGameTable() {
       const canUseWep = canUseWeaponOnMonster(run.weapon, card, run.archetypeId, run);
       const wepDmg = canUseWep ? previewMonsterDamage(run, card, true) : null;
       const bareDmg = previewMonsterDamage(run, card, false);
-      const hasHeavyHand = !run.puristMode && !run.isDailyDeal && (run.activeSkills || []).includes('heavy-hand');
-      const step = (run.archetypeId === 'brawler' ? 2 : 1) + (hasHeavyHand ? 1 : 0) + (activeBossPassive?.extraMaxDecay || 0);
+      const runSkillsM = !run.puristMode && (!run.isDailyDeal || run.dailyFeaturedSkill) ? run.activeSkills || [] : [];
+      const mMulti = isMulticlassState(run);
+      const mRank = (id) => (runSkillsM.includes(id) ? Math.max(1, Number(run.skillRanks?.[id] || 1)) : 0);
+      const hhRM = mRank('heavy-hand');
+      const hasHeavyHand = hhRM > 0;
+      const step = (run.archetypeId === 'brawler' ? 2 : 1) + (hhRM >= 3 ? 2 : hhRM > 0 ? 1 : 0) + (activeBossPassive?.extraMaxDecay || 0);
       const nextMax = Math.max(0, effPower - step);
       const curMax = getWeaponMaxTarget(run.weapon, run.archetypeId, run);
       const carryoverCls = run.carryoverCardId === card.id ? 'is-carryover' : '';
+
+      // Per-card passive skill cues so players immediately see when a skill modifies this monster
+      const cardSkillCues = [];
+      if (canUseWep) {
+        const hhThresh = hhRM >= 2 ? 9 : 10;
+        if (hhRM > 0 && effPower >= hhThresh) {
+          const hhAmt = hhRM === 3 ? (mMulti ? 2 : 4) : hhRM === 2 ? (mMulti ? 2 : 3) : (mMulti ? 1 : 2);
+          cardSkillCues.push(`Heavy +${hhAmt}`);
+        }
+        const abRM = mRank('ambush-blade');
+        if (abRM > 0 && (run.weaponStrikesThisRoom || 0) === 0) {
+          const abAmt = abRM === 3 ? (mMulti ? 2 : 4) : abRM === 2 ? (mMulti ? 2 : 3) : (mMulti ? 1 : 2);
+          cardSkillCues.push(`Ambush +${abAmt}`);
+        }
+        if ((run.salveNextStrikeBonus || 0) > 0) {
+          cardSkillCues.push(`Salve +${run.salveNextStrikeBonus}`);
+        }
+      }
+      if (mRank('warlord-bulwark') > 0 && (run.monsterHitsThisRoom || 0) === 0) {
+        cardSkillCues.push('Bulwark');
+      }
+      const monsterSkillCueHtml =
+        cardSkillCues.length > 0
+          ? `<span class="card-skill-cue" title="Active skill modifiers on this target">✦ ${esc(cardSkillCues.slice(0, 2).join(' · '))}</span>`
+          : '';
 
       const effectiveHp = run.hp + Math.max(0, run.overhealShield || 0);
       let wepMain = 'No Blade';
@@ -988,6 +1017,7 @@ function renderGameTable() {
                     })()
                   : ''
               }
+              ${monsterSkillCueHtml}
             </div>
           </div>
 
@@ -1045,16 +1075,20 @@ function renderGameTable() {
       } else if (card.type === 'potion') {
         const runSkills = !run.puristMode && (!run.isDailyDeal || run.dailyFeaturedSkill) ? run.activeSkills || [] : [];
         const isMulti = isMulticlassState(run);
-        const maxPotions = run.archetypeId === 'alchemist' || runSkills.includes('double-draught') ? 2 : 1;
+        const pRank = (id) => (runSkills.includes(id) ? Math.max(1, Number(run.skillRanks?.[id] || 1)) : 0);
+        const ddR = pRank('double-draught');
+        const maxPotions = ddR >= 3 ? 99 : run.archetypeId === 'alchemist' || ddR > 0 ? 2 : 1;
+        const oeR = pRank('overflow-elixir');
+        const shieldCap = oeR === 3 ? (isMulti ? 6 : 10) : oeR === 2 ? (isMulti ? 5 : 8) : (isMulti ? 4 : 6);
         if (run.potionUsedThisRoom) {
+          const pvR = pRank('panacea-vessel');
+          const pvSalvage = pvR === 3 ? (isMulti ? 2 : 4) : pvR === 2 ? (isMulti ? 2 : 3) : pvR === 1 ? (isMulti ? 1 : 2) : 0;
           const salvageHeal =
-            (!run.puristMode && (run.activeBoons || []).includes('boon-alchemist-residue') ? 2 : 0) +
-            (runSkills.includes('panacea-vessel') ? (isMulti ? 1 : 2) : 0);
+            (!run.puristMode && (run.activeBoons || []).includes('boon-alchemist-residue') ? 2 : 0) + pvSalvage;
           if (salvageHeal > 0) {
-            const shieldCap = isMulti ? 4 : 6;
             const healAmt = Math.min(run.maxHp - run.hp, salvageHeal);
             const overflowAmt =
-              runSkills.includes('overflow-elixir') && run.hp + salvageHeal > run.maxHp
+              oeR > 0 && pvR === 0 && run.hp + salvageHeal > run.maxHp
                 ? Math.min(shieldCap - (run.overhealShield || 0), run.hp + salvageHeal - run.maxHp)
                 : 0;
             statTone = 'tone-heal';
@@ -1072,21 +1106,33 @@ function renderGameTable() {
           }
         } else {
           const archHealDelta = run.archetypeId === 'alchemist' ? -2 : 0;
+          const btR = pRank('bitter-tonic');
+          const bfR = pRank('bloodforged-edge');
+          const abR = pRank('ambush-blade');
+          const caR = pRank('crimson-alchemist');
+          const rrR = pRank('runesmith-reforge');
+          const ddBonus =
+            ddR >= 2 && (run.potionsUsedThisRoom || 0) >= 1
+              ? ddR >= 3 ? 3 : 2
+              : 0;
           const skillHealDelta =
-            (runSkills.includes('bitter-tonic') ? (isMulti ? 2 : 3) : 0) +
-            (runSkills.includes('bloodforged-edge') ? -2 : 0) +
-            (runSkills.includes('ambush-blade') ? -1 : 0);
+            (btR === 3 ? (isMulti ? 3 : 5) : btR === 2 ? (isMulti ? 3 : 4) : btR === 1 ? (isMulti ? 2 : 3) : 0) +
+            ddBonus +
+            (bfR >= 3 ? -3 : bfR > 0 ? -2 : 0) +
+            (abR >= 2 ? -2 : abR === 1 ? -1 : 0) +
+            (caR >= 2 ? -1 : 0) +
+            (rrR >= 3 ? -1 : 0);
           const chaliceBonus = !run.puristMode && (run.activeBoons || []).includes('boon-sovereign-chalice') ? 2 : 0;
           const dailyHealBonus = run.dailyModifier?.potionBonus || 0;
           const bossPotionDelta = activeBossPassive?.potionDelta || 0;
-          const totalPotMod = archHealDelta + skillHealDelta + chaliceBonus + dailyHealBonus + bossPotionDelta;
+          const sealPotionPen = run.sealMods?.potionPenalty || 0;
+          const totalPotMod = archHealDelta + skillHealDelta + chaliceBonus + dailyHealBonus + bossPotionDelta - sealPotionPen;
           const rawHeal = activeBossPassive?.suppressPotions
             ? 1 + chaliceBonus
             : Math.max(1, card.value + totalPotMod);
           const healAmt = Math.min(run.maxHp - run.hp, rawHeal);
-          const shieldCap = isMulti ? 4 : 6;
           const overflowAmt =
-            runSkills.includes('overflow-elixir') && run.hp + rawHeal > run.maxHp
+            oeR > 0 && run.hp + rawHeal > run.maxHp
               ? Math.min(shieldCap - (run.overhealShield || 0), run.hp + rawHeal - run.maxHp)
               : 0;
           const potModChip =
@@ -2208,7 +2254,7 @@ function handleRunFinished(runState) {
     if (beforeLvProg.level < 3 && afterLvProg.level >= 3) {
       levelUnlockNotes.push('Skill Tree & Slot 1 unlocked — tap your Portrait to spend your Skill Point!');
     }
-    if (beforeLvProg.level < 4 && afterLvProg.level >= 4) {
+    if (beforeLvProg.level < 5 && afterLvProg.level >= 5) {
       levelUnlockNotes.push('Daily Deal & Weekly Bounties unlocked on the World Map!');
     }
     if (beforeLvProg.level < 6 && afterLvProg.level >= 6) {
@@ -2222,6 +2268,21 @@ function handleRunFinished(runState) {
   updateDockPortraitButton();
   const newContracts = evaluateContracts(appState.profile, runState, dungeonObj);
   const weeklyResult = evaluateWeeklyBounties(appState.profile, runState, dungeonObj);
+  if ((weeklyResult.newlyCompleted || []).length > 0) {
+    const bountyGold = weeklyResult.newlyCompleted.length * 30 + (weeklyResult.earnedCrown ? 75 : 0);
+    const bountyXp = weeklyResult.newlyCompleted.length * 40;
+    appState.profile.gold = (appState.profile.gold || 0) + bountyGold;
+    appState.profile.xp = (appState.profile.xp || 0) + bountyXp;
+    goldEarned += bountyGold;
+    xpEarned += bountyXp;
+    setTimeout(() => {
+      showToast(
+        weeklyResult.earnedCrown
+          ? `Weekly Crown Earned! +${bountyGold} G · +${bountyXp} XP`
+          : `Weekly Bounty Cleared! +${bountyGold} G · +${bountyXp} XP`
+      );
+    }, 650);
+  }
   if (newContracts.length > 0 || weeklyResult.newlyCompleted.length > 0) {
     setTimeout(() => playSfx('unlock', appState.profile.soundEnabled), 500);
   }
@@ -2693,6 +2754,8 @@ function renderPopupMenu() {
         <span class="menu-pill is-gold">Change</span>
       </button>
       ${(() => {
+        const showAdvancedCust = (appState.profile.dungeonsCleared || 0) >= 1 || lvProg.level >= 2;
+        if (!showAdvancedCust) return '';
         const ownedGearIds = Array.isArray(appState.profile.ownedGear) ? appState.profile.ownedGear : [];
         const eqGear = normalizeEquippedGear(appState.profile.equippedGear, ownedGearIds);
         const wornCount = Object.values(eqGear).filter(Boolean).length;
@@ -2701,7 +2764,7 @@ function renderPopupMenu() {
             <div class="popup-customize-thumb is-music">${iconSvg('sparkle', 'btn-ico')}</div>
             <span class="menu-rich-text">
               <strong>Roleplay Gear (${ownedGearIds.length}/${ROLEPLAY_GEAR.length})</strong>
-              <small>${wornCount > 0 ? `${wornCount}/4 Curios Worn · Zero Stats` : '4 Slots · Footwear, Amulet, Gloves & Attire'}</small>
+              <small>${wornCount > 0 ? `${wornCount}/4 Worn · Zero Stats` : '4 Slots · Fantasy RPG & Comedy'}</small>
             </span>
             <span class="menu-pill is-gold">Equip</span>
           </button>
@@ -2713,14 +2776,18 @@ function renderPopupMenu() {
         <span>Name &amp; Portrait</span>
         <span class="menu-pill is-gold">${esc((appState.profile.playerName || '').trim() || 'Knave')}</span>
       </button>
-      <button type="button" class="popup-item" data-menu="weapon-styles">
-        ${iconSvg('sword', 'menu-ico')}
-        <span>Weapon Styles</span>
-        <span class="menu-pill is-gold">${(() => {
-          const cnt = normalizeEnabledWeaponStyles(appState.profile.enabledWeaponStyles).length;
-          return cnt >= ALL_WEAPON_STYLE_IDS.length ? 'All 7' : `${cnt}/7`;
-        })()}</span>
-      </button>
+      ${
+        (appState.profile.dungeonsCleared || 0) >= 1 || lvProg.level >= 2
+          ? `<button type="button" class="popup-item" data-menu="weapon-styles">
+               ${iconSvg('sword', 'menu-ico')}
+               <span>Weapon Styles</span>
+               <span class="menu-pill is-gold">${(() => {
+                 const cnt = normalizeEnabledWeaponStyles(appState.profile.enabledWeaponStyles).length;
+                 return cnt >= ALL_WEAPON_STYLE_IDS.length ? 'All 7' : `${cnt}/7`;
+               })()}</span>
+             </button>`
+          : ''
+      }
     `;
   } else {
     bodyHtml = `

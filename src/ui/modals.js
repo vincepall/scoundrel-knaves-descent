@@ -797,7 +797,7 @@ export function renderRulesModal(bodyEl) {
       html: `
         <ul>
           <li><strong>Earn XP Every Run:</strong> Every slain monster grants XP equal to its value (Bosses 2×, Victory +25 XP), even on Defeat.</li>
-          <li><strong>Progressive Unlocks:</strong> <strong>Lv. 2</strong> unlocks Vesper’s Shop · <strong>Lv. 3</strong> unlocks the Skill Tree &amp; Slot 1 · <strong>Lv. 4</strong> unlocks Daily Deals &amp; Weekly Bounties · <strong>Lv. 6 &amp; 11</strong> unlock Slots 2 &amp; 3 for multiclassing.</li>
+          <li><strong>Progressive Unlocks:</strong> <strong>Lv. 2</strong> unlocks Vesper’s Shop · <strong>Lv. 3</strong> unlocks the Skill Tree &amp; Slot 1 · <strong>Lv. 5</strong> unlocks Daily Deals &amp; Weekly Bounties (+30 G &amp; +40 XP per bounty) · <strong>Lv. 6 &amp; 11</strong> unlock Slots 2 &amp; 3 for multiclassing.</li>
           <li><strong>3-Rank Trade-Off Skills:</strong> Invest Skill Points across <strong>Fighter</strong>, <strong>Healer</strong>, and <strong>Rogue</strong> branches. Clearing Chapter 2 unlocks <strong>Rank II</strong> (+1 SP) and Chapter 3 unlocks <strong>Rank III</strong> (+2 SP). Dial any unlocked skill back to a lower rank anytime to fine-tune its drawback, or buy a <strong>Scroll of Unbinding</strong> from Vesper to respec all SP.</li>
         </ul>
       `,

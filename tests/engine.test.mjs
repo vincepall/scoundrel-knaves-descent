@@ -629,8 +629,8 @@ test('knave leveling, progressive unlocks, and 3-branch trade-off skill tree wor
   assert.equal(getLevelProgress(510).maxActiveSlots, 1);
   assert.equal(getLevelProgress(2100).maxActiveSlots, 2);
   assert.equal(getLevelProgress(6950).maxActiveSlots, 3);
-  assert.equal(isDailyUnlocked({ xp: 510, dungeonsCleared: 1 }), false);
-  assert.equal(isDailyUnlocked({ xp: 930, dungeonsCleared: 1 }), true);
+  assert.equal(isDailyUnlocked({ xp: 930, dungeonsCleared: 1 }), false);
+  assert.equal(isDailyUnlocked({ xp: 1460, dungeonsCleared: 1 }), true);
 
   // Skill prerequisites & Skill Point cost checks (1 -> 2 -> 1 -> 2 diamond tree = 18 skills)
   assert.equal(SKILLS.length, 18);
@@ -1283,4 +1283,31 @@ test('AAA Polish v313: conflict-free mergeProfiles, GPGS cloudBridge & Rift +4 H
   appendEndlessWave(puristRift);
   assert.equal(puristRift.waveNumber, 2);
   assert.equal(puristRift.hp, 10); // Purist gets no breather heal!
+
+  // 4. Healer balance: Panacea Vessel salvage heals HP only (does NOT spill into Overflow Elixir Shield)
+  const pvRun = createNewRun('whispering-crypt', 'PVBAL1', {
+    activeSkills: ['panacea-vessel', 'overflow-elixir'],
+    skillRanks: { 'panacea-vessel': 3, 'overflow-elixir': 3 },
+  });
+  pvRun.hp = pvRun.maxHp;
+  pvRun.potionUsedThisRoom = true;
+  pvRun.potionsUsedThisRoom = 1;
+  pvRun.overhealShield = 0;
+  pvRun.room = [
+    { id: 'pot-w', suit: 'hearts', rank: '5', value: 5, type: 'potion' },
+    { id: 'm1', suit: 'spades', rank: '4', value: 4, type: 'monster' },
+    { id: 'm2', suit: 'clubs', rank: '4', value: 4, type: 'monster' },
+    { id: 'm3', suit: 'clubs', rank: '3', value: 3, type: 'monster' },
+  ];
+  const afterSalvage = resolveCard(pvRun, 'pot-w').state;
+  assert.equal(afterSalvage.overhealShield, 0);
+
+  // 5. Fighter balance: Heavy Hand Rank II triggers vs 9+ monsters
+  const hhRun = createNewRun('whispering-crypt', 'HHBAL1', {
+    activeSkills: ['heavy-hand'],
+    skillRanks: { 'heavy-hand': 2 },
+  });
+  hhRun.weapon = { card: { id: 'w-5', suit: 'diamonds', rank: '5', value: 5, type: 'weapon' }, slain: [] };
+  const dmgVs9 = previewMonsterDamage(hhRun, { id: 'm-9', suit: 'spades', rank: '9', value: 9, type: 'monster' }, true);
+  assert.equal(dmgVs9, 1); // 9 - (5 + 3 Heavy Hand R2) = 1 damage!
 });

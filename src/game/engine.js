@@ -100,10 +100,10 @@ export function getEndlessWaveConfig(waveNumber = 1) {
   const w = Math.max(1, waveNumber);
   const entry = ENDLESS_WAVE_LADDER[(w - 1) % ENDLESS_WAVE_LADDER.length];
   const loopBonus = Math.floor((w - 1) / ENDLESS_WAVE_LADDER.length) * 3;
-  // Starting at Wave 2, face-card monsters (J/Q/K/A) gain +1 power every wave (capped at +8)
-  const faceCardBonus = w >= 2 ? Math.min(8, w - 1) : 0;
-  // Starting at Wave 4, regular monsters (2–10) gain +1 power every 2 waves (capped at +3)
-  const regularMonsterBonus = w >= 4 ? Math.min(3, Math.floor((w - 2) / 2)) : 0;
+  // Smoothed Wave 2+ ramp: face cards gain +1 roughly every 1.5 waves (capped at +7)
+  const faceCardBonus = w >= 2 ? Math.min(7, Math.floor((w * 2) / 3)) : 0;
+  // Regular monsters (2–10) begin scaling gently at Wave 5+ (capped at +3)
+  const regularMonsterBonus = w >= 5 ? Math.min(3, Math.floor((w - 3) / 2)) : 0;
   return {
     biome: entry.biome,
     boss: { ...entry.boss },
@@ -1249,8 +1249,9 @@ export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
     const isFresh = !state.weapon.slain || state.weapon.slain.length === 0;
     const oilBonus = isFresh && hasBoon(state, 'boon-first-strike') ? 2 : 0;
     const hhR = getSkillRank(state, 'heavy-hand');
+    const hhThreshold = hhR >= 2 ? 9 : 10;
     const heavyBonus =
-      hhR > 0 && effPower >= 10
+      hhR > 0 && effPower >= hhThreshold
         ? hhR === 3 ? (multi ? 2 : 4) : hhR === 2 ? (multi ? 2 : 3) : (multi ? 1 : 2)
         : 0;
     const bfBossBonus = monsterCard.isBoss && getSkillRank(state, 'bloodforged-edge') === 2 ? 1 : 0;
@@ -1271,7 +1272,8 @@ export function previewMonsterDamage(state, monsterCard, useWeapon = true) {
     const rawDmg = Math.max(0, effPower + overflowPen + bitterPen - weaponAtk);
     return rawDmg > 0 ? Math.max(0, rawDmg - bulwarkBlock) : 0;
   }
-  const brawlerBlock = hasSkill(state, 'iron-knuckles') ? (multi ? 2 : 3) : state.archetypeId === 'brawler' ? 3 : 0;
+  const ikRPrev = getSkillRank(state, 'iron-knuckles');
+  const brawlerBlock = ikRPrev >= 3 ? (multi ? 3 : 4) : ikRPrev > 0 ? (multi ? 2 : 3) : state.archetypeId === 'brawler' ? 3 : 0;
   const boonBlock = hasBoon(state, 'boon-iron-knuckles') ? 2 : 0;
   const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock + bulwarkBlock);
   const sohR = getSkillRank(state, 'sleight-of-hand');
@@ -1425,9 +1427,10 @@ export function resolveCard(state, cardId, options = {}) {
         const rawNextHp = next.hp + salvageHeal;
         next.hp = Math.min(next.maxHp, rawNextHp);
         deltaHp = next.hp - prevHp;
+        // Balance: Panacea Vessel salvage restores HP only (does not spill into Overflow Elixir Shield)
         let salvageShield = 0;
         const oeRank = getSkillRank(next, 'overflow-elixir');
-        if (oeRank > 0 && rawNextHp > next.maxHp) {
+        if (oeRank > 0 && pvRank === 0 && rawNextHp > next.maxHp) {
           const shieldCap = oeRank === 3 ? (multi ? 6 : 10) : oeRank === 2 ? (multi ? 5 : 8) : (multi ? 4 : 6);
           const prevShield = next.overhealShield || 0;
           next.overhealShield = Math.min(shieldCap, prevShield + (rawNextHp - next.maxHp));
@@ -1680,8 +1683,9 @@ export function resolveCard(state, cardId, options = {}) {
       const isFresh = !next.weapon.slain || next.weapon.slain.length === 0;
       const oilBonus = isFresh && hasBoon(next, 'boon-first-strike') ? 2 : 0;
       const hhR = getSkillRank(next, 'heavy-hand');
+      const hhThreshold = hhR >= 2 ? 9 : 10;
       const heavyBonus =
-        hhR > 0 && effPower >= 10
+        hhR > 0 && effPower >= hhThreshold
           ? hhR === 3 ? (multi ? 2 : 4) : hhR === 2 ? (multi ? 2 : 3) : (multi ? 1 : 2)
           : 0;
       const bfBossBonus = card.isBoss && getSkillRank(next, 'bloodforged-edge') === 2 ? 1 : 0;
@@ -1733,7 +1737,8 @@ export function resolveCard(state, cardId, options = {}) {
         }
       }
     } else {
-      const brawlerBlock = hasSkill(next, 'iron-knuckles') ? (multi ? 2 : 3) : next.archetypeId === 'brawler' ? 3 : 0;
+      const ikRHit = getSkillRank(next, 'iron-knuckles');
+      const brawlerBlock = ikRHit >= 3 ? (multi ? 3 : 4) : ikRHit > 0 ? (multi ? 2 : 3) : next.archetypeId === 'brawler' ? 3 : 0;
       const boonBlock = hasBoon(next, 'boon-iron-knuckles') ? 2 : 0;
       const totalBareBlock = Math.min(multi ? 4 : 5, brawlerBlock + boonBlock + bulwarkBlock);
       const sohR = getSkillRank(next, 'sleight-of-hand');
